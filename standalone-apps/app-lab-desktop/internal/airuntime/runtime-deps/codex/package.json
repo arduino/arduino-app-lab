@@ -1,0 +1,10 @@
+{
+  "name": "arduino-app-lab-ai-runtime-codex",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Pinned AI agent runtime packages for Arduino App Lab (Codex agent). Installed with `npm ci` into a per-user app-data runtime directory by internal/airuntime. Versions are pinned EXACTLY (no ^/~/latest) and bumped deliberately \u2014 see internal/airuntime/VERSIONING.md.",
+  "dependencies": {
+    "@agentclientprotocol/codex-acp": "1.12.0",
+    "@openai/codex": "0.154.0"
+  }
+}

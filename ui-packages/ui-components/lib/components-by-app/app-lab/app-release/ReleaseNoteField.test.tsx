@@ -35,6 +35,14 @@ describe('ReleaseNoteField', () => {
     expect(screen.queryByRole('button')).not.toBeInTheDocument();
   });
 
+  it('lets Enter start a new line', () => {
+    renderField();
+
+    expect(
+      fireEvent.keyDown(screen.getByRole('textbox'), { key: 'Enter' }),
+    ).toBe(true);
+  });
+
   it('points its label at the editor', () => {
     renderField();
 

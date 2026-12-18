@@ -60,6 +60,8 @@ export interface AgentAuthFlowState {
   signingIn: boolean;
   // Sign-in URL shown while waiting for confirmation; undefined when idle.
   authUrl?: string;
+  // The one-time code to type on that page; set only by a device-code login.
+  loginCode?: string;
   verifying: boolean;
   // True once "Paste token" was clicked: the waiting screen swaps its hint row
   // for the token field.
@@ -104,6 +106,7 @@ export const useAgentAuthFlow = ({
   const [apiKeyError, setApiKeyError] = useState(false);
   const [signingIn, setSigningIn] = useState(false);
   const [authUrl, setAuthUrl] = useState<string>();
+  const [loginCode, setLoginCode] = useState<string>();
   const [verifying, setVerifying] = useState(false);
   const [tokenEntry, setTokenEntry] = useState(false);
   const [loginToken, setLoginTokenValue] = useState('');
@@ -160,6 +163,7 @@ export const useAgentAuthFlow = ({
     releaseSignInSlot();
     setSigningIn(false);
     setAuthUrl(undefined);
+    setLoginCode(undefined);
     setApiKeyValue('');
     setApiKeyError(false);
     setAuthTab(undefined);
@@ -198,10 +202,12 @@ export const useAgentAuthFlow = ({
     clearTokenEntry();
     setSigningIn(true);
     setAuthUrl(undefined);
+    setLoginCode(undefined);
     // The agent CLI prints its OAuth URL; surface it as the copyable link.
-    const unsubscribe = onLoginUrl((url) => {
+    const unsubscribe = onLoginUrl((url, code) => {
       if (!stale()) {
         setAuthUrl(url);
+        setLoginCode(code);
       }
     });
     try {
@@ -242,6 +248,7 @@ export const useAgentAuthFlow = ({
       if (!stale()) {
         setSigningIn(false);
         setAuthUrl(undefined);
+        setLoginCode(undefined);
         // The login process is gone either way: drop the field (keeping any
         // error) so a retry starts a fresh browser flow.
         tokenSubmittedRef.current = false;
@@ -339,6 +346,7 @@ export const useAgentAuthFlow = ({
     apiKeyError,
     signingIn,
     authUrl,
+    loginCode,
     verifying,
     tokenEntry,
     showTokenEntry,

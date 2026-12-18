@@ -133,7 +133,11 @@
 }
 
 .empty-lottie {
+  // The player draws into a canvas, which carries no intrinsic size, so the box
+  // has to state the animation's own 327x200 ratio.
+  width: 100%;
   max-width: 300px;
+  aspect-ratio: 327 / 200;
   opacity: 0.5;
 }
 

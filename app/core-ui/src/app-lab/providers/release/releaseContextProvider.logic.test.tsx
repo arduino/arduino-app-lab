@@ -1,7 +1,7 @@
 import { StreamEventType } from '@cloud-editor-mono/infrastructure';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, renderHook, waitFor } from '@testing-library/react';
-import { PropsWithChildren } from 'react';
+import { PropsWithChildren, ReactElement } from 'react';
 import { createIntl } from 'react-intl';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -50,7 +50,7 @@ import { useRelease } from './releaseContextProvider.logic';
 
 let queryClient = new QueryClient();
 
-const wrapper = ({ children }: PropsWithChildren): JSX.Element => (
+const wrapper = ({ children }: PropsWithChildren): ReactElement => (
   <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
 );
 
@@ -602,5 +602,35 @@ describe('useRelease', () => {
         variant: 'error',
       });
     });
+
+    it.each([
+      [
+        'model',
+        'failed to download the model "llamacpp:empero-ai/Qwen3.8-4B-Distill-GGUF/Qwen3.8-4B-Q8_0": insufficient storage to install model: model needs 4500000000 bytes, 3690143744 bytes free',
+      ],
+      [
+        'containers',
+        'failed to download the containers of the release: not enough disk space to pull the docker image',
+      ],
+    ])(
+      'reports a %s download that failed because the board storage is full',
+      async (_step, message) => {
+        const { result } = renderHook(() => useRelease(), { wrapper });
+        act(() => result.current.startPreparation('app-1', 'Fortune Cookie'));
+        await waitFor(() => expect(prepareApp).toHaveBeenCalled());
+
+        emit(
+          StreamEventType.Error,
+          { code: 'INTERNAL_SERVER_ERROR', message },
+          prepareStream,
+        );
+
+        expect(sendAppLabNotification).toHaveBeenCalledWith({
+          message:
+            'Couldn’t install the dependencies of Fortune Cookie. The board storage is full.',
+          variant: 'error',
+        });
+      },
+    );
   });
 });

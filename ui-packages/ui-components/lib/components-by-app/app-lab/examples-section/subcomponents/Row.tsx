@@ -1,5 +1,6 @@
 import { IconNavigationArrowRight } from '@cloud-editor-mono/images/assets/icons';
 import clsx from 'clsx';
+import { ReactElement } from 'react';
 
 import { useI18n } from '../../../../i18n/useI18n';
 import { XXSmall } from '../../../shared';
@@ -19,7 +20,7 @@ export const Row = ({
   description,
   onSelect,
   className,
-}: RowProps): JSX.Element => {
+}: RowProps): ReactElement => {
   const { formatMessage } = useI18n();
 
   const { props: titleTooltipProps, renderTooltip: renderTitleTooltip } =

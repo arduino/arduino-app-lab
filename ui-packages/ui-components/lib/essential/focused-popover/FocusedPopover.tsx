@@ -2,12 +2,13 @@ import { setCSSVariable } from '@cloud-editor-mono/common';
 import clsx from 'clsx';
 import { ReactNode } from 'react';
 
+import type { NullableRef } from '../../common/react';
 import { Dialog } from '../dialog';
 import styles from './focused-popover.module.scss';
 
 export interface FocusedPopoverProps {
   children?: ReactNode;
-  dialogRef: React.RefObject<HTMLDivElement>;
+  dialogRef: NullableRef<HTMLDivElement>;
   themeClass?: string;
   reactModalProps: ReactModal.Props;
   setIsOpen: (open: boolean) => void;

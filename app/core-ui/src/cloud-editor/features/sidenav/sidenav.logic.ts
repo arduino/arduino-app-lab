@@ -42,7 +42,6 @@ import {
   DeleteFileHandler,
   RenameFileHandler,
 } from '@cloud-editor-mono/ui-components';
-import { PressEvent } from '@react-aria/interactions';
 import { useNavigate, useSearch } from '@tanstack/react-location';
 import {
   UseMutateFunction,
@@ -60,6 +59,7 @@ import {
   useMemo,
   useState,
 } from 'react';
+import { PressEvent } from 'react-aria';
 
 import {
   usePreferenceObservable,

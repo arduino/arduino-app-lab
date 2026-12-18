@@ -1,7 +1,7 @@
 import { AIModelItem } from '@cloud-editor-mono/infrastructure';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, renderHook, waitFor } from '@testing-library/react';
-import { ReactNode } from 'react';
+import { ReactElement, ReactNode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { BoardScopedQuery } from '../boardScopedQuery';
@@ -56,7 +56,7 @@ const ENCODED_EI_MODEL: AIModelItem = {
 
 let queryClient: QueryClient;
 
-const wrapper = ({ children }: { children: ReactNode }): JSX.Element => (
+const wrapper = ({ children }: { children: ReactNode }): ReactElement => (
   <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
 );
 

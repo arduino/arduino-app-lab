@@ -1,5 +1,5 @@
 import clsx from 'clsx';
-import { useRef } from 'react';
+import { ReactElement, useRef } from 'react';
 import { AriaButtonProps, useButton, VisuallyHidden } from 'react-aria';
 
 import { WrapperTitle } from '../wrapper-title';
@@ -36,7 +36,7 @@ const IconButton: React.FC<IconButtonProps> = (props: IconButtonProps) => {
   const ref = useRef<HTMLButtonElement>(null);
   const { buttonProps } = useButton(props, ref);
 
-  const renderIconButton = (): JSX.Element => (
+  const renderIconButton = (): ReactElement => (
     <button
       {...buttonProps}
       onMouseEnter={onMouseEnter}

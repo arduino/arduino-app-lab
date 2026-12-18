@@ -1,0 +1,92 @@
+@use "../../../../../typography/typography.module.scss";
+
+.meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  color: var(--text-subtle);
+}
+
+.item {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+
+.icon {
+  flex-shrink: 0;
+  width: 14px;
+  height: 14px;
+}
+
+.label,
+.separator {
+  color: var(--text-subtle);
+  white-space: nowrap;
+}
+
+.label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.link {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 20px;
+  color: var(--text-accent);
+  text-decoration: none;
+}
+
+.link-label {
+  color: var(--text-accent);
+  white-space: nowrap;
+}
+
+.link-icon {
+  flex-shrink: 0;
+  width: 16px;
+  height: 16px;
+}
+
+// The banner token is translucent, so it is layered over the baseline fill.
+.badge {
+  gap: 2px;
+  height: 20px;
+  min-width: 24px;
+  padding: 0 4px;
+  border-radius: 4px;
+  box-sizing: border-box;
+  background:
+    linear-gradient(var(--component-bg-banner), var(--component-bg-banner)),
+    var(--component-bg-baseline);
+}
+
+.badge-icon {
+  flex-shrink: 0;
+  width: 12px;
+  height: 12px;
+  color: var(--icon-accent-strong);
+
+  path {
+    fill: currentColor;
+  }
+}
+
+// Two classes before the label outrank `.text.xxx-small`, which sets the
+// font family, weight, letter-spacing and line-height of XXXSmall.
+.item.badge .badge-label {
+  // letter-spacing also adds space after the last letter; this removes it so
+  // the two sides of the badge match.
+  margin-right: -0.1em;
+  color: var(--text-accent-strong);
+  font-family: typography.$roboto-mono-font-family;
+  font-weight: 500;
+  line-height: 170%;
+  letter-spacing: 10%;
+  text-transform: uppercase;
+  white-space: nowrap;
+}

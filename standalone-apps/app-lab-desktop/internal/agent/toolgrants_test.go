@@ -329,6 +329,7 @@ func TestAGrantThatCoversManyTargetsIsNeitherKeptNorHonoured(t *testing.T) {
 		"an edit on two files": {Title: "2 files", Kind: "edit", Paths: []string{"/m/a/x.py", "/m/b/y.py"}},
 		"board_exec":           {Title: "arduino-board_board_exec", Kind: "other", Input: map[string]any{"command": "ls"}},
 		"an app tool, no app":  {Title: "arduino-board_apps_start", Kind: "other", Input: map[string]any{}},
+		"a plan approval":      {Title: "Ready to code?", Kind: "switch_mode", Input: map[string]any{"plan": "Add a comment"}},
 	}
 	for name, tc := range wide {
 		var g toolGrants
@@ -339,8 +340,8 @@ func TestAGrantThatCoversManyTargetsIsNeitherKeptNorHonoured(t *testing.T) {
 	}
 
 	var g toolGrants
-	g.attach(&fakeGrantStore{loaded: map[string][]string{"app-x": {"read\x00read\x00", "other\x00doom_loop\x00"}}}) // what an older build saved
-	for _, tc := range []*ToolCall{wide["a loop of any tool"], {Title: "read", Kind: "read", Input: map[string]any{"filePath": "/m/a/.env"}}} {
+	g.attach(&fakeGrantStore{loaded: map[string][]string{"app-x": {"read\x00read\x00", "other\x00doom_loop\x00", "switch_mode\x00Ready to code?\x00"}}}) // what an older build saved
+	for _, tc := range []*ToolCall{wide["a loop of any tool"], {Title: "read", Kind: "read", Input: map[string]any{"filePath": "/m/a/.env"}}, wide["a plan approval"]} {
 		if _, ok, _ := g.autoAllow("app-x", req(tc)); ok {
 			t.Errorf("%s: a saved wide grant answered it", tc.Title)
 		}

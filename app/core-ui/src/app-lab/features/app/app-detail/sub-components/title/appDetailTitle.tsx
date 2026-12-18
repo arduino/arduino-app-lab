@@ -4,6 +4,7 @@ import {
   exportApp,
 } from '@cloud-editor-mono/domain/src/services/services-by-app/app-lab';
 import {
+  APP_NAME_INVALID_ERROR,
   AppDetailedInfo,
   AppStatus,
   CloneAppRequest,
@@ -11,6 +12,7 @@ import {
 } from '@cloud-editor-mono/infrastructure';
 import {
   AppAction,
+  AppNameError,
   AppsSection,
   AppTitleLogic,
   CreateAppDialogLogic,
@@ -69,7 +71,7 @@ export const useCreateAppTitleLogic: UseCreateAppTitleLogic = function (
   const [releaseInfoDialogOpen, setReleaseInfoDialogOpen] = useState(false);
   const [name, setName] = useState(app?.name ?? '');
   const [editing, setEditing] = useState(false);
-  const [hasError, setHasError] = useState(false);
+  const [nameError, setNameError] = useState<AppNameError>();
 
   const useDeleteAppDialogLogic = (): ReturnType<DeleteAppDialogLogic> => {
     const { mutateAsync: handleDeleteApp } = useMutation({
@@ -224,7 +226,7 @@ export const useCreateAppTitleLogic: UseCreateAppTitleLogic = function (
 
   const onAppNameChange = useCallback((value: string): void => {
     setName(value);
-    setHasError(false);
+    setNameError(undefined);
   }, []);
 
   useEffect((): void => {
@@ -271,7 +273,7 @@ export const useCreateAppTitleLogic: UseCreateAppTitleLogic = function (
 
   const onResetAppName = useCallback((): void => {
     setEditing(false);
-    setHasError(false);
+    setNameError(undefined);
     setName(app?.name ?? '');
   }, [app?.name]);
 
@@ -284,14 +286,22 @@ export const useCreateAppTitleLogic: UseCreateAppTitleLogic = function (
       onResetAppName();
       return;
     }
-    const result = await updateApp({
-      name: trimmedName,
-    });
-    if (result) {
-      setName(trimmedName);
-      setEditing(false);
-    } else {
-      setHasError(true);
+    try {
+      const result = await updateApp({
+        name: trimmedName,
+      });
+      if (result) {
+        setName(trimmedName);
+        setEditing(false);
+      } else {
+        setNameError(AppNameError.InUse);
+      }
+    } catch (error) {
+      setNameError(
+        error instanceof Error && error.message === APP_NAME_INVALID_ERROR
+          ? AppNameError.Invalid
+          : AppNameError.InUse,
+      );
     }
   }, [updateApp, name, onResetAppName]);
 
@@ -312,7 +322,7 @@ export const useCreateAppTitleLogic: UseCreateAppTitleLogic = function (
       createReleaseDisabledReason,
       name,
       editing,
-      hasError,
+      nameError,
       defaultApp,
       setAsDefaultApp,
       openApp,
@@ -333,7 +343,7 @@ export const useCreateAppTitleLogic: UseCreateAppTitleLogic = function (
       createReleaseDisabledReason,
       name,
       editing,
-      hasError,
+      nameError,
       defaultApp,
       setAsDefaultApp,
       openApp,

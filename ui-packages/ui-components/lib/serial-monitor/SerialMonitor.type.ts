@@ -1,6 +1,9 @@
+import {
+  ConsoleClipboard,
+  ConsoleView,
+} from '@cloud-editor-mono/ide-toolkit/lib/console';
+import { RefObject } from 'react';
 import { BehaviorSubject, Subject } from 'rxjs';
-
-import { UseMonitorCodeMirror } from './hooks/useMonitorCodeMirror';
 
 export enum SerialMonitorStatus {
   Connecting = 'connecting',
@@ -42,8 +45,16 @@ export type SerialMonitorLogic = <T = unknown>(
   subject?: BehaviorSubject<T> | Subject<T>,
 ) => SerialMonitorLogicResult;
 
+export type ShowTooltipHandle = {
+  showTooltip: (value: boolean) => void;
+};
+
 export type SerialMonitorProps<T = unknown> = {
   serialMonitorLogic: SerialMonitorLogic;
+  // Defaults to navigator.clipboard.
+  clipboard?: ConsoleClipboard;
+  // Off where the bundle cannot load a module worker; the search then shows no match count.
+  useWebWorker?: boolean;
   classes?: {
     wrapper?: string;
     contents?: {
@@ -74,28 +85,12 @@ export type SerialMonitorToolbarProps = Pick<
 > & {
   clearLog: VoidFunction;
 } & {
-  onToggleTimestamps: ReturnType<UseMonitorCodeMirror>['toggleTimestamps'];
-  timestampsActive: ReturnType<UseMonitorCodeMirror>['timestampsActive'];
-  onFileExport: ReturnType<UseMonitorCodeMirror>['exportFile'];
-  onToggleSearchPanel: ReturnType<UseMonitorCodeMirror>['toggleSearchPanel'];
-  searchBtnRef: ReturnType<UseMonitorCodeMirror>['searchBtnRef'];
+  onToggleTimestamps: ConsoleView['toggleTimestamps'];
+  timestampsActive: ConsoleView['timestampsActive'];
+  onFileExport: ConsoleView['exportFile'];
+  onToggleSearchPanel: ConsoleView['toggleSearchPanel'];
+  searchBtnRef: RefObject<ShowTooltipHandle>;
 };
-
-export type SerialMonitorContentsProps = Pick<
-  SerialMonitorLogicResult,
-  'status'
-> &
-  Pick<
-    ReturnType<UseMonitorCodeMirror>,
-    'lastLineIsVisible' | 'scrollToBottom' | 'viewInstance'
-  > & {
-    classes?: {
-      content?: string;
-      wrapper?: string;
-      viewNewDataButton?: string;
-    };
-    codeMirrorRef: ReturnType<UseMonitorCodeMirror>['rootRef'];
-  };
 
 export type SerialMonitorActionsProps = Pick<
   SerialMonitorLogicResult,
@@ -106,7 +101,7 @@ export type SerialMonitorActionsProps = Pick<
   | 'status'
   | 'onMessageSend'
 > &
-  Pick<ReturnType<UseMonitorCodeMirror>, 'scrollToBottom'> & {
+  Pick<ConsoleView, 'scrollToBottom'> & {
     classes?: {
       wrapper?: string;
       selector?: { wrapper?: string; menu?: string; menuPopover?: string };
@@ -114,6 +109,11 @@ export type SerialMonitorActionsProps = Pick<
     };
     placeholder?: string;
   };
+
+export type SerialMonitorSendRowProps = Pick<
+  SerialMonitorActionsProps,
+  'onMessageSend' | 'scrollToBottom' | 'disabled' | 'placeholder' | 'classes'
+>;
 
 export const LINE_ENDINGS = [
   'newLine',

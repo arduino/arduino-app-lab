@@ -1,25 +1,24 @@
-@use "../../../../public/shared.module.scss";
 @use "../../../typography/typography.module.scss";
-
-.brick-item-context-menu-trigger[data-state="open"] .brick-item {
-	outline: 1px solid var(--border-accent, #25c2c7);
-}
 
 .brick-item {
 	position: relative;
-	height: 22px;
+	height: 23px;
 	padding: 4px;
 	width: 100%;
 	box-sizing: border-box;
 	display: flex;
 	align-items: center;
-	gap: 8px;
+	gap: 7px;
 	border-radius: 6px;
 	margin: 0 1px;
 	cursor: pointer;
 
 	&:hover {
 		background: var(--component-bg-flexible, #aeb8b826);
+	}
+
+	&[data-open] {
+		outline: 1px solid var(--border-accent);
 	}
 
 	&-name {
@@ -31,8 +30,24 @@
 		font-size: 12px;
 	}
 
+	&-label {
+		display: flex;
+		gap: 4px;
+		min-width: 0;
+	}
+
+	&-suffix {
+		flex-shrink: 1000;
+		min-width: 0;
+		color: var(--text-inverted-subtle);
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+		font-size: 12px;
+	}
+
 	&-selected {
-		background-color: var(--editor-background);
+		background-color: var(--surface-bg-baseline);
 		.brick-item-name {
 			color: var(--text-default, #fff);
 		}
@@ -44,47 +59,15 @@
 		}
 	}
 
+	&.version-not-installed {
+		.brick-item-name {
+			color: var(--feedback-warning-default);
+		}
+	}
+
 	&-tooltip {
 		border-radius: 3px;
 		background: var(--feedback-neutral-default, #aeb8b8);
 		padding: 2px 8px;
-	}
-}
-
-.brick-item-context-menu {
-	background: var(--component-bg-above, #374146);
-	border-radius: 8px;
-	min-width: 180px;
-	padding: 4px;
-	z-index: shared.$zIndex5 !important;
-
-	div[role="separator"] {
-		background-color: var(--grayscale-smoke, #C9D2D2);
-		height: 1px;
-		opacity: 0.1;
-	}
-
-	&-item {
-		border: none;
-		border-radius: 4px;
-		padding: 4px 8px;
-		display: flex;
-		align-items: center;
-		gap: 8px;
-		cursor: pointer;
-		color: var(--text-default, #fff);
-
-		svg {
-			height: 12px;
-			width: 12px;
-		}
-
-		&:hover {
-			background: var(--component-bg-flexible, #aeb8b826);
-		}
-
-		&.is-delete {
-			color: var(--feedback-error-default, #ff8878);
-		}
 	}
 }

@@ -1,0 +1,29 @@
+@use "../../../../../public/shared.module.scss";
+
+.popover {
+  z-index: shared.$zIndexMax;
+  box-sizing: border-box;
+  padding: 4px;
+  border-radius: 8px;
+  background-color: var(--component-bg-above);
+  color: var(--text-default);
+  box-shadow: 0 4px 20px var(--shadow-overlay);
+  outline: none;
+}
+
+.arrow svg {
+  display: block;
+  fill: var(--component-bg-above);
+}
+
+.arrow[data-placement='bottom'] svg {
+  transform: rotate(180deg);
+}
+
+.arrow[data-placement='left'] svg {
+  transform: rotate(-90deg);
+}
+
+.arrow[data-placement='right'] svg {
+  transform: rotate(90deg);
+}

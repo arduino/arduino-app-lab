@@ -1,157 +1,199 @@
 @use "@cloud-editor-mono/arduino-sass/src/typography" as typography;
 
-.container {
+$label-height: 12px;
+
+:where(.select) {
   position: relative;
-  display: grid;
-  grid-template-columns: 1fr auto;
-  align-items: center;
+  display: flex;
+  flex-direction: column;
   box-sizing: border-box;
   height: 36px;
-  padding-right: 11px;
-  border-radius: 4px;
   border: 1px solid transparent;
+  border-radius: 4px;
   background: var(--surface-bg-below-1);
+  color: var(--text-default);
+}
+
+:where(.select.outlined) {
+  border-color: var(--border-default);
+  background: var(--component-bg-baseline);
+}
+
+:where(.select.on-below-1) {
+  background: var(--surface-bg-baseline);
+}
+
+:where(.select.rounded) {
+  border-radius: 100px;
+}
+
+:where(.select:not([data-disabled]):not([data-invalid]):hover) {
+  background-image: linear-gradient(var(--component-bg-hover), var(--component-bg-hover));
+}
+
+:where(.select.outlined:not([data-disabled]):not([data-invalid]):hover) {
+  background-image: none;
+  border-color: var(--border-strong);
+}
+
+:where(.select[data-open], .select[data-focus-visible]) {
+  border-color: var(--border-selected);
+}
+
+:where(.select[data-invalid]) {
+  border-color: var(--feedback-error-default);
+}
+
+:where(.select.outlined[data-invalid]) {
+  background: transparent;
+}
+
+.label {
+  position: absolute;
+  top: 3px;
+  left: 11px;
+  pointer-events: none;
+  color: var(--text-subtle);
+  font-size: typography.$font-size-xxx-small;
+  font-weight: 600;
+  line-height: $label-height;
+  letter-spacing: 0.1px;
+}
+
+.trigger {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  height: 100%;
+  box-sizing: border-box;
+  padding: 3px 11px;
+  border: none;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: typography.$font-size-xx-small;
+  line-height: 1.6;
+  letter-spacing: 0.12px;
+  text-align: left;
+  cursor: pointer;
   outline: none;
 
-  &.outlined {
-    border-color: var(--border-default);
-    background: var(--component-bg-baseline);
+  .has-label & {
+    padding-top: 3px + $label-height;
   }
 
-  &.on-below-1 {
-    background: var(--surface-bg-baseline);
+  &[data-disabled] {
+    cursor: default;
+  }
+}
+
+.value {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+
+  &[data-placeholder] {
+    color: transparent;
+  }
+}
+
+// With no value, the label sits where the value goes.
+.has-label:has(.value[data-placeholder]) {
+  .label {
+    top: 50%;
+    transform: translateY(-50%);
+    font-size: typography.$font-size-xx-small;
+    font-weight: 400;
+    letter-spacing: 0.12px;
   }
 
-  &.rounded {
-    border-radius: 100px;
+  .trigger {
+    padding-top: 3px;
+  }
+}
+
+.caret {
+  flex-shrink: 0;
+  width: 16px;
+  height: 16px;
+  color: var(--icon-default);
+
+  path {
+    fill: currentColor;
   }
 
-  &.has-error {
-    border-color: var(--feedback-error-default);
+  .select[data-open] & {
+    transform: rotate(180deg);
   }
 
-  &.outlined.has-error {
-    background: transparent;
+  .has-label:not(.small):not(:has(.value[data-placeholder])) & {
+    margin-top: -$label-height;
+  }
+}
+
+.select[data-disabled] {
+  .label,
+  .value,
+  .caret {
+    opacity: 0.5;
+  }
+}
+
+.error {
+  position: absolute;
+  top: calc(100% + 5px);
+  left: -2px;
+  right: -2px;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 4px 2px;
+  color: var(--feedback-error-default);
+  line-height: 1.6;
+  letter-spacing: 0.1px;
+  overflow-wrap: anywhere;
+}
+
+.error-icon {
+  flex-shrink: 0;
+  margin: 0 1px;
+}
+
+// No room for a label above the value.
+:where(.select.small) {
+  height: 28px;
+}
+
+.small {
+  .trigger,
+  &.has-label .trigger {
+    padding: 0 11px 0 7px;
   }
 
-  &:not(.disabled):not(.has-error) {
-    &:hover {
-      background-image: linear-gradient(var(--component-bg-hover), var(--component-bg-hover));
-    }
-
-    &.outlined:hover {
-      background-image: none;
-      border-color: var(--border-strong);
-    }
-
-    // :focus-visible, not :focus: a click also focuses the inner input, and only keyboard focus should show the border.
-    &.open,
-    &:focus-visible {
-      border-color: var(--border-selected);
-    }
+  &.has-label:not(:has(.value[data-placeholder])) .label {
+    display: none;
   }
 
-  &:not(.disabled) {
-    &:focus-visible {
-      outline: none;
-    }
-
-    .input,
-    .input-label {
-      cursor: pointer !important;
-    }
+  &.has-label .label {
+    left: 7px;
   }
+}
 
-  &.disabled {
-    .input,
-    .dropdown-menu-icon {
-      opacity: 0.5;
-    }
-  }
+.popover {
+  display: flex;
+  flex-direction: column;
+  min-width: var(--trigger-width);
+  max-width: 320px;
+}
 
-  .input {
-    border: none !important;
-    background: none !important;
-  }
+.item[data-selected] {
+  font-weight: 600;
+}
 
-  .dropdown-menu-icon,
-  .dropdown-menu svg {
-    width: 16px;
-    height: 16px;
-
-    path {
-      fill: var(--icon-default);
-    }
-  }
-
-  .dropdown-menu {
-    max-height: 200px !important;
-    overflow-y: auto;
-    box-sizing: border-box;
-    width: max-content;
-    min-width: 100%;
-    // Long labels (keyboard layouts come from the board) wrap here instead of widening the menu past its container.
-    max-width: 320px;
-    padding: 4px;
-    border-radius: 4px;
-
-    // Positioned against .container's padding box: 1px bottom border + 4px gap.
-    // At least as wide as the field, wider when the selected item's bold label and checkmark need it.
-    &-popover {
-      min-width: calc(100% + 2px);
-      left: -1px !important;
-      top: calc(100% + 5px) !important;
-    }
-
-    &-button {
-      background: none;
-    }
-
-    &-button-wrapper {
-      position: static;
-      display: flex;
-      justify-content: flex-start;
-      width: auto;
-      height: auto;
-    }
-
-    &-icon--open {
-      transform: rotate(180deg);
-    }
-
-    &-item {
-      height: auto;
-      min-height: 28px;
-      padding: 4px 4px 4px 12px;
-      border-radius: 4px;
-      font-size: typography.$font-size-xx-small;
-      line-height: 1.6;
-      letter-spacing: 0.12px;
-
-      > * {
-        display: flex;
-        flex: 1;
-        align-items: center;
-        justify-content: space-between;
-        gap: 8px;
-      }
-
-      &--selected > * {
-        font-weight: 600;
-      }
-    }
-  }
-
-  // Static, so the Input's label and error position against .container like a plain Input.
-  .input {
-    position: static;
-    height: 100%;
-    border: none;
-    background: none;
-
-    &:hover {
-      border: none !important;
-      background: none !important;
-    }
-  }
+.label-text {
+  white-space: normal;
 }

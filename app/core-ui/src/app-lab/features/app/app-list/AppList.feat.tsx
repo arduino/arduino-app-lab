@@ -1,11 +1,8 @@
-import { NavigationGroup, Plus } from '@cloud-editor-mono/images/assets/icons';
+import { NavigationGroup } from '@cloud-editor-mono/images/assets/icons';
 import {
   AppActionsMenu,
   AppItem,
   AppsSection,
-  Button,
-  ButtonSize,
-  ButtonVariant,
   CreateAppDialog,
   DeleteAppDialog,
   EmptyState,
@@ -38,7 +35,6 @@ interface AppListProps {
 }
 
 const AppList: React.FC<AppListProps> = ({ section, breadcrumbId }) => {
-  const [menuOpenAppId, setMenuOpenAppId] = React.useState<string | null>(null);
   const [animatingAppId, setAnimatingAppId] = React.useState<string | null>(
     null,
   );
@@ -128,28 +124,8 @@ const AppList: React.FC<AppListProps> = ({ section, breadcrumbId }) => {
                 <AppActionsMenu
                   onCreateApp={openCreateAppDialog}
                   onImportApp={openImportAppDialog}
-                  useStaticPosition
-                  title={formatMessage(messages.actionCreate)}
-                  classes={{
-                    dropdownMenu: styles['dropdown-menu'],
-                    dropdownMenuButtonWrapper:
-                      styles['dropdown-menu-button-wrapper'],
-                  }}
-                  buttonChildren={(
-                    buttonProps,
-                    buttonRef,
-                  ): React.ReactElement => (
-                    <Button
-                      {...buttonProps}
-                      ref={buttonRef}
-                      variant={ButtonVariant.Primary}
-                      size={ButtonSize.XSmall}
-                      Icon={Plus}
-                      iconPosition="right"
-                    >
-                      {formatMessage(messages.actionCreate)}
-                    </Button>
-                  )}
+                  label={formatMessage(messages.actionCreate)}
+                  variant="button"
                 />
               )}
             </div>
@@ -183,28 +159,16 @@ const AppList: React.FC<AppListProps> = ({ section, breadcrumbId }) => {
                 className={clsx(
                   styles['app-link'],
                   app.id === importedAppId && styles['app-link--highlighted'],
-                  menuOpenAppId === app.id && styles['menu-open'],
                 )}
-                onClick={(e: React.MouseEvent): void =>
-                  handleAppClick(app.id || '', e)
-                }
-                role="button"
-                tabIndex={0}
-                onKeyUp={(e: React.KeyboardEvent): void => {
-                  if (e.key === 'Enter' || e.key === ' ') {
-                    handleAppClick(app.id || '');
-                  }
-                }}
               >
                 <AppItem
                   {...app}
+                  onOpen={(): void => handleAppClick(app.id || '')}
                   {...(section === 'my-apps' && {
-                    defaultApp,
+                    isDefault: defaultApp?.id === app.id,
                     onDuplicate: (): void => appActions.onDuplicate(app),
                     onSetAsDefault: (): void => appActions.onSetAsDefault(app),
                     onDelete: (): void => appActions.onDelete(app),
-                    onMenuOpen: (isOpen: boolean): void =>
-                      setMenuOpenAppId(isOpen ? app.id || null : null),
                     isAnimating: app.id === animatingAppId,
                     ...(app.release
                       ? {

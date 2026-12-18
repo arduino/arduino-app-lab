@@ -6,6 +6,7 @@ import {
   UsbPort,
 } from '@cloud-editor-mono/images/assets/icons';
 import clsx from 'clsx';
+import { ReactElement } from 'react';
 
 import { useI18n } from '../../../i18n/useI18n';
 import { Small, XXSmall } from '../../../typography';
@@ -23,7 +24,7 @@ interface AssociatedDeviceInfoProps {
   extended?: boolean;
   uploading?: boolean;
   boardBubbleBadgeNumber: number;
-  renderPopover?: () => JSX.Element | null;
+  renderPopover?: () => ReactElement | null;
   manyPortsAvailable?: boolean;
   connectionLost?: boolean;
   errored?: boolean;
@@ -50,7 +51,7 @@ const AssociatedDeviceInfo: React.FC<AssociatedDeviceInfoProps> = (
   } = props;
   const { formatMessage } = useI18n();
 
-  const renderManualSelectionInfoNode = (): JSX.Element => (
+  const renderManualSelectionInfoNode = (): ReactElement => (
     <div className={styles['manual-selection-info-container']}>
       <div className={styles['manual-selection-info-icon-container']}>
         <InfoIconI />
@@ -71,7 +72,7 @@ const AssociatedDeviceInfo: React.FC<AssociatedDeviceInfoProps> = (
     </div>
   );
 
-  const renderUnknownSelectionInfoNode = (): JSX.Element => {
+  const renderUnknownSelectionInfoNode = (): ReactElement => {
     const thirdPartyDeviceLabel = (
       <XXSmall bold>{formatMessage(messages.thirdPartyDevice)}</XXSmall>
     );
@@ -97,7 +98,7 @@ const AssociatedDeviceInfo: React.FC<AssociatedDeviceInfoProps> = (
     );
   };
 
-  const renderChangeDeviceButton = (): JSX.Element | null => {
+  const renderChangeDeviceButton = (): ReactElement | null => {
     return onClickDeviceChange ? (
       <div className={clsx(classes?.['button-container'])}>
         <BoardBubble
@@ -121,7 +122,7 @@ const AssociatedDeviceInfo: React.FC<AssociatedDeviceInfoProps> = (
     }
   };
 
-  const renderPortText = (): JSX.Element => {
+  const renderPortText = (): ReactElement => {
     if (uploading) return <>{formatMessage(messages.uploading)}</>;
 
     const Disconnected = (

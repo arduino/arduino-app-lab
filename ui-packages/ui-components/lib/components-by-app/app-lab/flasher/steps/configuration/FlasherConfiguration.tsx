@@ -8,6 +8,7 @@ import {
   ButtonVariant,
   Checkbox,
   Select,
+  SelectItem,
   Skeleton,
   useI18n,
   useTooltip,
@@ -15,7 +16,7 @@ import {
   XXXSmall,
 } from '@cloud-editor-mono/ui-components/lib/components-by-app/app-lab';
 import clsx from 'clsx';
-import { Key, useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import styles from '../../flasher.module.scss';
 import { messages } from '../../messages';
@@ -41,7 +42,8 @@ const REQUIRED_FREE_SPACE_BYTES = 10 * 1024 * 1024 * 1024; // 10 GB
 const knownImage = (image?: OSImageRelease): OSImageRelease | undefined =>
   image?.version_label ? image : undefined;
 
-const imageVersionId = (version: OSImageRelease): string => version.id || '';
+const imageVersionId = (version: OSImageRelease): string =>
+  version.id || version.version_label || '';
 
 export const FlasherConfiguration: React.FC<FlasherConfigurationProps> = ({
   flashEvent,
@@ -62,6 +64,10 @@ export const FlasherConfiguration: React.FC<FlasherConfigurationProps> = ({
   const [preserve, setPreserve] = useState(true);
   const [preserveSupported, setPreserveSupported] = useState(true);
   const [hasEnoughSpace, setHasEnoughSpace] = useState(true);
+  // flashEvent stays null until the first progress event, which can take
+  // seconds, so the button is disabled from the click instead.
+  const [confirmed, setConfirmed] = useState(false);
+  const confirmedRef = useRef(false);
 
   const imageVersionLabel = (version: OSImageRelease): string =>
     version.latest
@@ -69,6 +75,18 @@ export const FlasherConfiguration: React.FC<FlasherConfigurationProps> = ({
           version: version.version_label,
         })
       : version.version_label || '';
+
+  const versionItem = (version: OSImageRelease): SelectItem => ({
+    id: imageVersionId(version),
+    label: imageVersionLabel(version),
+  });
+  // Only list the images when there is an actual choice to make.
+  const versionItems =
+    imageVersions.length > 1
+      ? imageVersions.map(versionItem)
+      : imageVersion
+      ? [versionItem(imageVersion)]
+      : [];
 
   useEffect(() => {
     const loadResources = async (): Promise<void> => {
@@ -164,10 +182,15 @@ export const FlasherConfiguration: React.FC<FlasherConfigurationProps> = ({
     });
 
   const handleConfirm = (): void => {
-    if (imageVersion) {
-      onConfirm(imageVersion, preserveDataSupported && preserve);
+    if (confirmedRef.current || !imageVersion) {
+      return;
     }
+    confirmedRef.current = true;
+    setConfirmed(true);
+    onConfirm(imageVersion, preserveDataSupported && preserve);
   };
+
+  const flashButtonLoading = confirmed || flashEvent !== null;
 
   const progress = flashEvent?.total
     ? Math.floor(((flashEvent?.progress ?? 0) / flashEvent.total) * 100)
@@ -219,29 +242,13 @@ export const FlasherConfiguration: React.FC<FlasherConfigurationProps> = ({
               <Select
                 id="image-version"
                 name="image-version"
-                disabled={disabled}
-                displayValue={
-                  imageVersion ? imageVersionLabel(imageVersion) : ''
-                }
-                selectedId={imageVersion && imageVersionId(imageVersion)}
+                isDisabled={disabled}
                 label={formatMessage(
                   messages.configurationStepImageVersionLabel,
                 )}
-                sections={[
-                  {
-                    name: 'Image Versions',
-                    // Only populate the dropdown when there is an actual choice
-                    // to make (more than one available image).
-                    items:
-                      imageVersions.length > 1
-                        ? imageVersions.map((version) => ({
-                            id: imageVersionId(version),
-                            label: imageVersionLabel(version),
-                          }))
-                        : [],
-                  },
-                ]}
-                onChange={(key: Key): void =>
+                items={versionItems}
+                value={imageVersion ? imageVersionId(imageVersion) : null}
+                onChange={(key): void =>
                   setImageVersion(
                     imageVersions.find((v) => imageVersionId(v) === key),
                   )
@@ -359,7 +366,7 @@ export const FlasherConfiguration: React.FC<FlasherConfigurationProps> = ({
               >
                 <Button
                   disabled={!imagesLoaded || !hasEnoughSpace}
-                  loading={flashEvent !== null}
+                  loading={flashButtonLoading}
                   variant={ButtonVariant.Primary}
                   onClick={handleConfirm}
                   classes={{

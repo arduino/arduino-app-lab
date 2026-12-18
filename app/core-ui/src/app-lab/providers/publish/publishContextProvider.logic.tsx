@@ -205,8 +205,8 @@ export const usePublish = (): {
       {
         id: 'abort-upload',
         label: formatMessage(messages.abortAction),
-        labelPrefix: <CircleSlash />,
-        danger: true,
+        icon: CircleSlash,
+        isDestructive: true,
         onSelect: abortPublish,
       },
     ];

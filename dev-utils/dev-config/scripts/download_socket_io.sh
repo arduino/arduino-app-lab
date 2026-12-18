@@ -33,7 +33,6 @@ DEST="$DEST_DIR/socket.io.min.js"
 # someone forgot to refresh the asset) falls through to a fresh download.
 if [[ -f "$DEST" ]]; then
     if echo "$SOCKET_IO_SHA256  $DEST" | shasum -a 256 -c --status -; then
-        echo "Socket.IO ${SOCKET_IO_VERSION} bundle already downloaded"
         exit 0
     else
         echo "Socket.IO bundle checksum mismatch; redownloading"
@@ -41,6 +40,8 @@ if [[ -f "$DEST" ]]; then
 fi
 
 mkdir -p "$DEST_DIR"
+
+echo "🔄 Downloading socket.io bundle"
 
 # The bundle is vendored into the frontend (and embedded into user-generated
 # WebUI projects), so it is attributed in vendored-assets.txt from the licence
@@ -51,7 +52,11 @@ mkdir -p "$DEST_DIR"
 # npm-installed copy; it does not cover this bundle.)
 LICENSE_URL="https://cdn.jsdelivr.net/npm/socket.io-client@${SOCKET_IO_VERSION}/LICENSE"
 LICENSE_COMMITTED="$(dirname "$0")/socket.io-client.LICENSE.txt"
-wget --no-verbose -O "$DEST_DIR/.license-check.tmp" "$LICENSE_URL"
+if ! output=$(wget -O "$DEST_DIR/.license-check.tmp" "$LICENSE_URL" 2>&1); then
+    echo "Error: failed to fetch upstream Socket.IO licence for comparison" >&2
+    echo "$output" >&2
+    exit 1
+fi
 if ! cmp -s "$DEST_DIR/.license-check.tmp" "$LICENSE_COMMITTED"; then
     rm -f "$DEST_DIR/.license-check.tmp"
     echo "Error: socket.io-client.LICENSE.txt no longer matches upstream at ${SOCKET_IO_VERSION} —" >&2
@@ -61,8 +66,11 @@ if ! cmp -s "$DEST_DIR/.license-check.tmp" "$LICENSE_COMMITTED"; then
 fi
 rm -f "$DEST_DIR/.license-check.tmp"
 
-echo "Downloading Socket.IO ${SOCKET_IO_VERSION} from ${SOCKET_IO_URL}"
-wget --no-verbose -O "$DEST.tmp" "$SOCKET_IO_URL"
+if ! output=$(wget -O "$DEST.tmp" "$SOCKET_IO_URL" 2>&1); then
+    echo "Error: failed to download ${SOCKET_IO_URL}" >&2
+    echo "$output" >&2
+    exit 1
+fi
 
 if ! echo "$SOCKET_IO_SHA256  $DEST.tmp" | shasum -a 256 -c --status -; then
     rm -f "$DEST.tmp"
@@ -72,4 +80,3 @@ if ! echo "$SOCKET_IO_SHA256  $DEST.tmp" | shasum -a 256 -c --status -; then
 fi
 
 mv "$DEST.tmp" "$DEST"
-echo "Socket.IO ${SOCKET_IO_VERSION} bundle written to $DEST"

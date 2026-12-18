@@ -15,7 +15,7 @@
  * unconditionally so the React hook call order is always the same across renders.
  */
 
-import type { SelectableFileData } from '@cloud-editor-mono/ide-workbench/lib/editor-tabs-bar/EditorTabsBar.type';
+import type { SelectableFileData } from '@cloud-editor-mono/ide-toolkit/lib/editor-tabs-bar/EditorTabsBar.type';
 import type { AppLabPaneExtras } from '@cloud-editor-mono/ui-components/lib/components-by-app/app-lab';
 import { act, renderHook } from '@testing-library/react';
 import { Subject } from 'rxjs';

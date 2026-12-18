@@ -1,7 +1,9 @@
 import { FileLineScope, trimFileExtension } from '@cloud-editor-mono/common';
-import { CodeEditorText } from '@cloud-editor-mono/ide-workbench/lib/code-mirror/codeMirror.type';
-import { REVERTIBLE_INJECT_ID_SUFFIX } from '@cloud-editor-mono/ide-workbench/lib/code-mirror/utils';
-import { SUPPORTED_IMAGE_TYPES } from '@cloud-editor-mono/ide-workbench/lib/editor-tabs-bar/EditorTabsBar.type';
+/* eslint-disable no-restricted-imports -- known domain -> editor edge, open in docs/adr/0002 (4b readiness, item 9); fixed in its own PR */
+import { CodeEditorText } from '@cloud-editor-mono/ide-toolkit/lib/code-mirror/codeMirror.type';
+import { REVERTIBLE_INJECT_ID_SUFFIX } from '@cloud-editor-mono/ide-toolkit/lib/code-mirror/utils';
+import { SUPPORTED_IMAGE_TYPES } from '@cloud-editor-mono/ide-toolkit/lib/editor-tabs-bar/EditorTabsBar.type';
+/* eslint-enable no-restricted-imports */
 import {
   createAliveRequest,
   CreateUser_Response,

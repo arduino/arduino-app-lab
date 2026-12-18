@@ -1,6 +1,6 @@
 ---
 name: "@auth0/auth0-spa-js"
-version: 2.24.1
+version: 2.30.0
 type: npm
 summary: Auth0 SDK for Single Page Applications using Authorization Code Grant Flow
   with PKCE

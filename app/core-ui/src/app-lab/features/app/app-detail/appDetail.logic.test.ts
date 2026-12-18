@@ -37,6 +37,8 @@ const h = vi.hoisted(() => ({
     (): T =>
       value,
   statAppPath: vi.fn(),
+  // One result object for every call, like the other stubs.
+  useSketchLibraries: vi.fn<() => object>().mockReturnValue({}),
   getAppBricks: vi.fn((): Promise<never[]> => Promise.resolve([])),
   sendAppLabNotification: vi.fn(),
   onAgentRenamedAppFile: vi.fn(
@@ -55,6 +57,7 @@ const h = vi.hoisted(() => ({
     fileTree: [],
     appDirListed: true,
     appDirFailed: false,
+    expandedDirs: [''],
     expandDir: vi.fn(),
     collapseDir: vi.fn(),
     revealPath: vi.fn(),
@@ -96,10 +99,11 @@ const h = vi.hoisted(() => ({
   updateAppBrick: vi.fn(),
   updateAppDetail: vi.fn(),
   getAppDetail: vi.fn(),
-  sketchLibraryDialog: { openDialog: vi.fn(), dialogLogic: vi.fn() },
   titleLogic: (): { onAppAction: () => void } => ({ onAppAction: vi.fn() }),
   brickDetailLogic: vi.fn(),
   importDialogLogic: vi.fn(),
+  useImportResource: vi.fn((_params?: unknown): unknown => h.importDialogLogic),
+  importResourceToAppFromPath: vi.fn(),
   fileOperations: {
     renameFile: vi.fn(() => Promise.resolve()),
     deleteFile: vi.fn(),
@@ -127,11 +131,12 @@ vi.mock(
     ),
     getAppBricks: h.getAppBricks,
     getBricks: (): Promise<never[]> => Promise.resolve([]),
+    isBrickVersionsAvailable: (): boolean => false,
     getUnsavedFilesSubject: h.stub({ subscribe: vi.fn() }),
     addAppBrick: vi.fn(),
     addAppCustomBrick: vi.fn(),
     deleteAppBrick: vi.fn(),
-    importResourceToAppFromPath: vi.fn(),
+    importResourceToAppFromPath: h.importResourceToAppFromPath,
     onAgentRenamedApp: (): VoidFunction => vi.fn(),
     onAgentRenamedAppFile: h.onAgentRenamedAppFile,
     openFileExternal: vi.fn(),
@@ -147,7 +152,11 @@ vi.mock(
   '@cloud-editor-mono/ui-components/lib/components-by-app/app-lab',
   async (importOriginal): Promise<Record<string, unknown>> => ({
     ...(await importOriginal<Record<string, unknown>>()),
-    useI18n: h.stub({ formatMessage: (m: { id: string }): string => m.id }),
+    // The values are printed so a test can check what a message names.
+    useI18n: h.stub({
+      formatMessage: (m: { id: string }, values?: object): string =>
+        values ? `${m.id} ${JSON.stringify(values)}` : m.id,
+    }),
   }),
 );
 
@@ -210,11 +219,7 @@ vi.mock('./hooks/useLSP', h.stub({ useLSP: h.stub(h.lsp) }));
 vi.mock('./hooks/useFileWatch', h.stub({ useFileWatch: vi.fn() }));
 vi.mock(
   './hooks/useSketchLibraries',
-  h.stub({ useSketchLibraries: h.stub({}) }),
-);
-vi.mock(
-  './hooks/useSketchLibrariesDialogs',
-  h.stub({ useAddSketchLibraryDialog: h.stub(h.sketchLibraryDialog) }),
+  h.stub({ useSketchLibraries: h.useSketchLibraries }),
 );
 vi.mock(
   './sub-components/editor-panel/appLabEditorPanel',
@@ -249,7 +254,7 @@ vi.mock(
 );
 vi.mock(
   '../../../hooks/useImportResource',
-  h.stub({ useImportResource: h.stub(h.importDialogLogic) }),
+  h.stub({ useImportResource: h.useImportResource }),
 );
 vi.mock(
   '../../../utils/create-webui-files',
@@ -296,9 +301,19 @@ type Handlers = {
     appId: string,
     body: { name: string },
   ) => Promise<{ id: string } | undefined>;
+  addAppBrick: (
+    brickId: string,
+    params?: Record<string, never>,
+    isCustom?: boolean,
+  ) => Promise<boolean>;
+  deleteAppBrick: (brickId: string) => Promise<boolean>;
 };
 
-const renderHandlers = async (): Promise<Handlers> => {
+const renderHandlers = async (
+  // The handlers close over loaded data: wait for it before taking them.
+  isReady: (current: { appBricks?: unknown[] }) => boolean = (): boolean =>
+    true,
+): Promise<Handlers> => {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   });
@@ -313,6 +328,9 @@ const renderHandlers = async (): Promise<Handlers> => {
 
   await waitFor(() =>
     expect((result.current as { app?: unknown }).app).toBeDefined(),
+  );
+  await waitFor(() =>
+    expect(isReady(result.current as { appBricks?: unknown[] })).toBe(true),
   );
   return result.current as Handlers;
 };
@@ -358,6 +376,31 @@ describe('appDetail.logic file chip', () => {
     await waitFor(() =>
       expect(h.fileOperations.openFile).toHaveBeenCalledTimes(2),
     );
+  });
+
+  it('passes the same library delete callbacks to useSketchLibraries on every render', async () => {
+    const client = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+    const { result, rerender } = renderHook(
+      () => useAppDetailLogic('app-1', 'my-apps'),
+      {
+        wrapper: ({ children }: { children: ReactNode }) =>
+          createElement(QueryClientProvider, { client }, children),
+      },
+    );
+    await waitFor(() => expect(result.current.app).toBeDefined());
+
+    rerender();
+
+    const calls = h.useSketchLibraries.mock.calls as unknown as [
+      { onDeleteSuccess?: unknown; onDeleteError?: unknown },
+    ][];
+    const [first] = calls[0];
+    const [last] = calls[calls.length - 1];
+    expect(calls.length).toBeGreaterThan(1);
+    expect(last.onDeleteSuccess).toBe(first.onDeleteSuccess);
+    expect(last.onDeleteError).toBe(first.onDeleteError);
   });
 
   // On a cold editor the stored tabs land after the tree; the file opens once they are in place.
@@ -500,7 +543,9 @@ const holdNextBrickList = (): (() => void) => {
 };
 
 describe('appDetail.logic add custom brick', () => {
-  it('opens the brick tab only once the brick list has the new brick', async () => {
+  // The brick list holds only app.yaml bricks, and the new brick is not there
+  // until addAppBrick adds it: a tab opened now would be read as a file.
+  it('opens no tab, so the new brick is never read as a file', async () => {
     vi.mocked(
       (
         await import(
@@ -509,20 +554,108 @@ describe('appDetail.logic add custom brick', () => {
       ).addAppCustomBrick,
     ).mockResolvedValue({ id: 'new_brick_id' });
     const { addAppCustomBrick } = await renderHandlers();
+
+    await expect(
+      addAppCustomBrick('app-1', { name: 'New Brick Id' }),
+    ).resolves.toEqual({ id: 'new_brick_id' });
+    expect(h.editorFiles.selectFile).not.toHaveBeenCalled();
+  });
+
+  it('asks to update App Lab when the CLI answers 405', async () => {
+    vi.mocked(
+      (
+        await import(
+          '@cloud-editor-mono/domain/src/services/services-by-app/app-lab'
+        )
+      ).addAppCustomBrick,
+    ).mockRejectedValue(Object.assign(new Error('405'), { status: 405 }));
+    const { addAppCustomBrick } = await renderHandlers();
+
+    await expect(
+      addAppCustomBrick('app-1', { name: 'New Brick Id' }),
+    ).resolves.toBeUndefined();
+
+    expect(h.sendAppLabNotification).toHaveBeenCalledWith(
+      expect.objectContaining({
+        message: 'app-detail.update-app-lab',
+        variant: 'info',
+        actions: [
+          expect.objectContaining({ text: 'app-detail.go-to-settings' }),
+        ],
+      }),
+    );
+  });
+
+  // The create dialog calls addAppBrick next; it opens the tab.
+  it('addAppBrick opens the brick tab only once the brick list has the brick', async () => {
+    vi.mocked(
+      (
+        await import(
+          '@cloud-editor-mono/domain/src/services/services-by-app/app-lab'
+        )
+      ).addAppBrick,
+    ).mockResolvedValue(true);
+    const { addAppBrick } = await renderHandlers();
     const listRequests = h.getAppBricks.mock.calls.length;
     const releaseBrickList = holdNextBrickList();
 
-    const adding = addAppCustomBrick('app-1', { name: 'New Brick Id' });
+    const adding = addAppBrick('new_brick_id', undefined, true);
     await waitFor(() =>
       expect(h.getAppBricks).toHaveBeenCalledTimes(listRequests + 1),
     );
     expect(h.editorFiles.selectFile).not.toHaveBeenCalled();
 
     releaseBrickList();
-    await adding;
+    await expect(adding).resolves.toBe(true);
     expect(h.editorFiles.selectFile).toHaveBeenCalledWith({
       fileId: 'new_brick_id',
     });
+  });
+});
+
+describe('appDetail.logic Brick snackbars', () => {
+  const domain = (): Promise<
+    typeof import('@cloud-editor-mono/domain/src/services/services-by-app/app-lab')
+  > => import('@cloud-editor-mono/domain/src/services/services-by-app/app-lab');
+  const camera = { id: 'arduino:camera', name: 'Camera' } as never;
+  const successMessages = (): unknown[] =>
+    h.sendAppLabNotification.mock.calls
+      .filter(([params]) => params.variant === 'success')
+      .map(([params]) => params.message);
+
+  it('names the Brick and the App after Add', async () => {
+    vi.mocked((await domain()).addAppBrick).mockResolvedValue(true);
+    h.getAppBricks.mockResolvedValue([camera]);
+    const { addAppBrick } = await renderHandlers();
+
+    await addAppBrick('arduino:camera');
+
+    expect(successMessages()).toEqual([
+      'app-detail.brick-added-to-app {"brickName":"Camera","appName":"foo"}',
+    ]);
+  });
+
+  it('falls back to the generic text when the Brick name is unknown', async () => {
+    vi.mocked((await domain()).addAppBrick).mockResolvedValue(true);
+    const { addAppBrick } = await renderHandlers();
+
+    await addAppBrick('arduino:unknown');
+
+    expect(successMessages()).toEqual(['app-detail.successfully-added-brick']);
+  });
+
+  it('names the Brick and the App after Remove', async () => {
+    vi.mocked((await domain()).deleteAppBrick).mockResolvedValue(true);
+    h.getAppBricks.mockResolvedValue([camera]);
+    const { deleteAppBrick } = await renderHandlers(
+      ({ appBricks }) => appBricks?.length === 1,
+    );
+
+    await deleteAppBrick('arduino:camera');
+
+    expect(successMessages()).toEqual([
+      'app-detail.brick-removed-from-app {"brickName":"Camera","appName":"foo"}',
+    ]);
   });
 });
 
@@ -560,20 +693,23 @@ describe('appDetail.logic rename custom brick', () => {
     );
   });
 
-  it('renames the brick folder by its path and the brick tab by its id', async () => {
-    await mockRename('new_brick_id');
+  it.each([
+    { name: 'New Brick Id', id: 'new_brick_id' },
+    { name: 'Valerio Super bRICK', id: 'valerio_super_brick' },
+  ])('renames the folder and Brick tab to $id', async ({ name, id }) => {
+    await mockRename(id);
     const { renameAppCustomBrick } = await renderHandlers();
 
-    await renameAppCustomBrick('old_brick_id', { name: 'New Brick Id' });
+    await renameAppCustomBrick('old_brick_id', { name });
 
     expect(h.fileOperations.renameFile).toHaveBeenCalledWith(
       'bricks/old_brick_id',
-      'bricks/new_brick_id',
+      `bricks/${id}`,
       { nodeType: 'folder', source: 'stream' },
     );
     expect(h.editorFiles.updateOpenFile).toHaveBeenCalledWith(
       'old_brick_id',
-      'new_brick_id',
+      id,
     );
     expect(h.appFiles.invalidateDirs).not.toHaveBeenCalled();
   });
@@ -766,6 +902,77 @@ describe('appDetail.logic agent panel shortcut', () => {
   });
 });
 
+describe('appDetail.logic Search in files shortcut', () => {
+  const renderRequest = async (
+    section: AppsSection = 'my-apps',
+  ): Promise<{ current: { searchInFilesRequest?: number } }> => {
+    const client = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+    const { result } = renderHook(
+      () =>
+        useAppDetailLogic('app-1', section).appLabEditSectionLogic() as {
+          app?: unknown;
+          searchInFilesRequest?: number;
+        },
+      {
+        wrapper: ({ children }: { children: ReactNode }) =>
+          createElement(QueryClientProvider, { client }, children),
+      },
+    );
+    await waitFor(() => expect(result.current.app).toBeDefined());
+    return result;
+  };
+
+  const press = (init: KeyboardEventInit): void => {
+    act(() => {
+      window.dispatchEvent(new KeyboardEvent('keydown', init));
+    });
+  };
+
+  it.each<AppsSection>(['my-apps', 'examples'])(
+    'asks for the view on Cmd+Shift+F and Ctrl+Shift+F in %s',
+    async (section) => {
+      const result = await renderRequest(section);
+      const before = result.current.searchInFilesRequest ?? 0;
+
+      press({ key: 'f', metaKey: true, shiftKey: true });
+      press({ key: 'F', ctrlKey: true, shiftKey: true });
+
+      expect(result.current.searchInFilesRequest).toBe(before + 2);
+    },
+  );
+
+  it('leaves Cmd+F to the in-file search', async () => {
+    const result = await renderRequest();
+    const before = result.current.searchInFilesRequest;
+
+    press({ key: 'f', metaKey: true });
+
+    expect(result.current.searchInFilesRequest).toBe(before);
+  });
+
+  it('leaves the key alone while Agent Mode is on screen', async () => {
+    agentModeActive = true;
+    const result = await renderRequest();
+    const before = result.current.searchInFilesRequest;
+
+    press({ key: 'f', metaKey: true, shiftKey: true });
+
+    expect(result.current.searchInFilesRequest).toBe(before);
+  });
+
+  it("gives the editor's context menu the same request", async () => {
+    const result = await renderRequest();
+    const before = result.current.searchInFilesRequest ?? 0;
+    const params = h.editorPanelArgs[0] as { searchInFiles?: () => void };
+
+    act(() => params.searchInFiles?.());
+
+    expect(result.current.searchInFilesRequest).toBe(before + 1);
+  });
+});
+
 describe('appDetail.logic updateAppBricks', () => {
   type UpdateAppBricks = (
     bricks: Record<string, { variables: Record<string, string> }>,
@@ -901,6 +1108,26 @@ describe('appDetail.logic tab loads', () => {
     };
     await renderHandlers();
 
+    expect(h.appFiles.fetchFile).not.toHaveBeenCalled();
+  });
+
+  it('does not read an available catalogue Brick as an app file', async () => {
+    const brickId = 'arduino:camera_available';
+    h.editorFiles.selectedFile = { fileId: brickId, fileExtension: '' };
+    const client = new QueryClient({
+      defaultOptions: { queries: { retry: false, staleTime: Infinity } },
+    });
+    client.setQueryData(
+      [BoardScopedQuery.LIST_BRICKS],
+      [{ id: brickId, name: 'Camera' }],
+    );
+    const { result } = renderHook(() => useAppDetailLogic('app-1', 'my-apps'), {
+      wrapper: ({ children }: { children: ReactNode }) =>
+        createElement(QueryClientProvider, { client }, children),
+    });
+    await waitFor(() => expect(result.current.app).toBeDefined());
+    await waitFor(() => expect(h.getAppBricks).toHaveBeenCalled());
+    await act(async () => undefined);
     expect(h.appFiles.fetchFile).not.toHaveBeenCalled();
   });
 

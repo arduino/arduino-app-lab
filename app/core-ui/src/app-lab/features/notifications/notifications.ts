@@ -8,12 +8,17 @@ import styles from './notifications.module.scss';
 export const sendAppLabNotification = (
   props: Omit<SnackbarProps, 'onClose' | 'toastId'> & {
     duration?: number;
+    // A fixed id replaces the snackbar on screen instead of adding another.
+    id?: string;
   },
 ): void => {
-  const { duration, ...rest } = props;
+  const { duration, id, ...rest } = props;
   snackbar({
     ...rest,
     className: styles['snackbar'],
-    opts: duration ? { duration } : undefined,
+    opts:
+      duration || id
+        ? { ...(duration && { duration }), ...(id && { id }) }
+        : undefined,
   });
 };

@@ -4,13 +4,10 @@
   width: 100%;
 
   // Scoped to the brick snippet only: the snippet owns its outer spacing, so
-  // drop the shared markdown code block's vertical margins.
+  // drop the shared markdown code block's vertical margins. A flat top keeps
+  // the code block flush under the header.
   pre {
     margin: 0;
-  }
-
-  // Flatten the code block's top so it sits flush under the header.
-  &.with-header pre {
     border-top-left-radius: 0;
     border-top-right-radius: 0;
   }

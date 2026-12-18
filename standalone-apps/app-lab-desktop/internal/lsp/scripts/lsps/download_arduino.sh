@@ -16,11 +16,8 @@ scripts=(
     "build_ctags.sh"
 )
 
-info "Starting parallel Arduino component downloads..."
-
-declare -A pids
+declare -a pids
 for script in "${scripts[@]}"; do
-    info "Launching ${script}..."
     bash "${SCRIPT_DIR}/arduino/${script}" &
     pids[$!]="$script"
 done
@@ -28,9 +25,7 @@ done
 failed=()
 for pid in "${!pids[@]}"; do
     script="${pids[$pid]}"
-    if wait "$pid"; then
-        info "SUCCESS: ${script}"
-    else
+    if ! wait "$pid"; then
         error "FAILED: ${script}"
         failed+=("$script")
     fi

@@ -6,7 +6,22 @@ import {
   AgentModel,
   AuthStatus,
   getAgent,
+  RuntimeProgress,
 } from '../services';
+
+export type RuntimeOperationKind = 'install' | 'update' | 'uninstall';
+
+export interface RuntimeOperation {
+  agentId: AgentId;
+  kind: RuntimeOperationKind;
+}
+
+export interface RuntimeOperationState {
+  kind: RuntimeOperationKind;
+  progress?: RuntimeProgress;
+  // Set by a cancel, so the operation's rejection reads as a cancel and not as an error.
+  cancelRequested?: boolean;
+}
 
 // Last models/modes advertised by a session, cached so re-opening the chat can render the pickers
 // immediately (from cache) instead of leaving the toolbar empty until getSessionState resolves.
@@ -68,6 +83,11 @@ interface AiAssistantStore {
   sessionActionError?: SessionActionError;
   // Whether each agent's runtime is on disk. Shared: Agent Mode stays mounted while Settings installs or uninstalls.
   runtimeInstalled: Partial<Record<AgentId, boolean>>;
+  // Each agent's runtime install/update/uninstall in flight, with its progress. Per agent, as Go runs one per agent at a time.
+  // Shared: Go keeps running it when the view that started it unmounts.
+  runtimeOperations: Partial<Record<AgentId, RuntimeOperationState>>;
+  // An operation's failure that no view has shown yet: the view that started it had unmounted.
+  runtimeErrors: Partial<Record<AgentId, string>>;
   // The running provider sign-in and its form: Connect and Settings each mount one, and a second login cancels the first.
   providerSignIn?: {
     agentId: AgentId;
@@ -113,6 +133,8 @@ export const useAiAssistantStore = create<AiAssistantStore>((set) => ({
   pickers: undefined,
   sessionActionError: undefined,
   runtimeInstalled: {},
+  runtimeOperations: {},
+  runtimeErrors: {},
   providerSignIn: undefined,
   agentSignIn: undefined,
   credentialRestart: undefined,

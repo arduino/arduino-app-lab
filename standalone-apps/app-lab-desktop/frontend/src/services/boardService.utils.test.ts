@@ -70,3 +70,24 @@ describe('filterBoards when IndexedDB cannot open', () => {
     expect(await filterBoards([onNetwork])).toEqual([onNetwork]);
   });
 });
+
+describe('filterBoards after a network board is lost', () => {
+  it('hides the lost board, found by address, for 70 s', async () => {
+    const filterBoards = await load();
+    const { set } = await import(
+      '@cloud-editor-mono/core-ui/app-lab/persistent-store'
+    );
+    const { HIDE_NETWORK_BOARD_SINCE } = await import(
+      '@cloud-editor-mono/core-ui/app-lab/constants'
+    );
+    // Network boards often report no serial.
+    const lost = board('', 'Network', '192.168.1.22');
+    const other = board('s-3', 'Network', '192.168.1.23');
+
+    await settle(set(`${HIDE_NETWORK_BOARD_SINCE}-192.168.1.22`, Date.now()));
+    expect(await filterBoards([lost, other])).toEqual([other]);
+
+    await vi.advanceTimersByTimeAsync(70_001);
+    expect(await filterBoards([lost, other])).toEqual([lost, other]);
+  });
+});

@@ -1,3 +1,4 @@
+import { CollectionChildren } from '@react-types/shared';
 import clsx from 'clsx';
 import { ReactElement, useRef } from 'react';
 import { AriaMenuOptions, useMenu } from 'react-aria';
@@ -10,7 +11,7 @@ import { DropdownMenuItemType } from './dropdownMenu.type';
 
 interface DropdownMenuProps<T, L extends MessageDescriptor | string>
   extends AriaMenuOptions<DropdownMenuItemType<T, L>> {
-  children: ReactElement | ReactElement[];
+  children: CollectionChildren<DropdownMenuItemType<T, L>>;
   classes?: {
     dropdownMenu?: string;
     dropdownMenuList?: string;
@@ -21,7 +22,7 @@ interface DropdownMenuProps<T, L extends MessageDescriptor | string>
 
 export function DropdownMenu<T, L extends MessageDescriptor | string>(
   props: DropdownMenuProps<T, L>,
-): JSX.Element {
+): ReactElement {
   const { classes, useStaticPosition = true, ...rest } = props;
 
   const state = useTreeState<DropdownMenuItemType<T, L>>(rest);

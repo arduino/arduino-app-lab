@@ -1,4 +1,5 @@
 import AccountArduinoCloud from '../account-arduino-cloud.svg?react';
+import AccountCertification from '../account-certification.svg?react';
 import AccountConnectedBoards from '../account-connected-boards.svg?react';
 import AccountCustomAiModels from '../account-custom-ai-models.svg?react';
 import AccountSettings from '../account-settings.svg?react';
@@ -18,8 +19,10 @@ import AppLab from '../app-lab.svg?react';
 import AppLabAccount from '../app-lab-account.svg?react';
 import AppLabBrickApi from '../app-lab-brick-api.svg?react';
 import AppLabBrickAudio from '../app-lab-brick-audio.svg?react';
+import AppLabBrickConnectivity from '../app-lab-brick-connectivity.svg?react';
 import AppLabBrickIot from '../app-lab-brick-iot.svg?react';
 import AppLabBrickMiscellaneous from '../app-lab-brick-miscellaneous.svg?react';
+import AppLabBrickSensor from '../app-lab-brick-sensor.svg?react';
 import AppLabBrickStorage from '../app-lab-brick-storage.svg?react';
 import AppLabBrickText from '../app-lab-brick-text.svg?react';
 import AppLabBrickUi from '../app-lab-brick-ui.svg?react';
@@ -37,7 +40,6 @@ import ArduinoLoader from '../arduino-loader.svg?react';
 import ArduinoLogo from '../arduino-logo.svg?react';
 import ArduinoLoop from '../arduino-loop.svg?react';
 import ArrowDown from '../arrow-down.svg?react';
-import ArrowRoundedUp from '../arrow-rounded-up.svg?react';
 import ArrowSquaredLeft from '../arrow-squared-left.svg?react';
 import ArrowSquaredUp from '../arrow-squared-up.svg?react';
 import ArrowUpRight from '../arrow-up-right.svg?react';
@@ -62,7 +64,6 @@ import ChatEnter from '../chat-enter.svg?react';
 import ChatSend from '../chat-send.svg?react';
 import ChatStop from '../chat-stop.svg?react';
 import ChatStopFilled from '../chat-stop-filled.svg?react';
-import Checkbox from '../checkbox.svg?react';
 import Checkmark from '../checkmark.svg?react';
 import ChevronDown from '../chevron-down.svg?react';
 import ChevronRight from '../chevron-right.svg?react';
@@ -71,7 +72,6 @@ import ChevronUp from '../chevron-up.svg?react';
 import CircleSlash from '../circle-slash.svg?react';
 import Claude from '../claude.svg?react';
 import Clear from '../clear.svg?react';
-import Close from '../close.svg?react';
 import CloseX from '../close-x.svg?react';
 import CloudConnectorIllustration from '../cloud-connector-illustration.svg?react';
 import CloudPortIcon from '../cloud-port-icon.svg?react';
@@ -125,6 +125,7 @@ import GoToError from '../go-to-error.svg?react';
 import GoogleClassroom from '../google-classroom.svg?react';
 import Hardware from '../hardware.svg?react';
 import HardwareCpu from '../hardware-cpu.svg?react';
+import HardwareDiagram from '../hardware-diagram.svg?react';
 import HardwareNpu from '../hardware-npu.svg?react';
 import HardwareRam from '../hardware-ram.svg?react';
 import HardwareStorage from '../hardware-storage.svg?react';
@@ -147,6 +148,8 @@ import ManualSelectBoard from '../manual-select-board-icon.svg?react';
 import MediaCamera from '../media-camera.svg?react';
 import MediaDisplay from '../media-display.svg?react';
 import MediaLibraryBooksNormal from '../media-library_books-normal.svg?react';
+import MediaRecord from '../media-record.svg?react';
+import MediaStop from '../media-stop.svg?react';
 import MicroSD from '../microsd.svg?react';
 import Models from '../models.svg?react';
 import Monitor from '../monitor.svg?react';
@@ -164,6 +167,7 @@ import IconNavigationCloseNormal from '../navigation-close-normal.svg?react';
 import NavigationGroup from '../navigation-group.svg?react';
 import NavigationGroupOutline from '../navigation-group-outline.svg?react';
 import IconNavigationMenuMoreHorizontal from '../navigation-menu-more-horizontal.svg?react';
+import NavigationSearch from '../navigation-search.svg?react';
 import NavigationTable from '../navigation-table.svg?react';
 import NoResults from '../no-results.svg?react';
 import NoResultsDark from '../no-results-dark.svg?react';
@@ -175,11 +179,16 @@ import OnboardingBack from '../onboarding-back.svg?react';
 import OnboardingNext from '../onboarding-next.svg?react';
 import OpenCode from '../open-code.svg?react';
 import OpenInNewTab from '../open-in-new-tab.svg?react';
+import OperationBinFilled from '../operation-bin-filled.svg?react';
 import IconOperationDeleteNormal from '../operation-delete-normal.svg?react';
 import IconOperationEditPenNormal from '../operation-edit-pen-normal.svg?react';
+import OperationFilter from '../operation-filter.svg?react';
 import OperationListOutline from '../operation-list-outline.svg?react';
 import IconOperationPinNormal from '../operation-pin-normal.svg?react';
+import OperationSidebar from '../operation-sidebar.svg?react';
 import OperationSort from '../operation-sort.svg?react';
+import OperationSortAsc from '../operation-sort-asc.svg?react';
+import OperationSortDesc from '../operation-sort-desc.svg?react';
 import Padlock from '../padlock.svg?react';
 import Pause from '../pause.svg?react';
 import Pencil from '../pencil.svg?react';
@@ -208,7 +217,6 @@ import SelectArrow from '../select-arrow.svg?react';
 import SelectedDeviceTick from '../selected-device-tick.svg?react';
 import Settings from '../settings.svg?react';
 import ShareSketchIcon from '../share-sketch-icon.svg?react';
-import Sidebar from '../sidebar.svg?react';
 import Sketch from '../sketch.svg?react';
 import SketchIcon from '../sketch-icon.svg?react';
 import Sort from '../sort.svg?react';
@@ -228,8 +236,11 @@ import SubtractMinus from '../subtract-minus.svg?react';
 import Success from '../success.svg?react';
 import Switch from '../switch.svg?react';
 import TechReference from '../tech-reference.svg?react';
+import TechnologyBranch from '../technology-branch.svg?react';
 import IconTechnologyCablePlugNormal from '../technology-cable-plug-normal.svg?react';
 import IconTechnologyLinearAccelerationArrowNormal from '../technology-linear-acceleration-arrow-normal.svg?react';
+import TechnologyVersion from '../technology-version.svg?react';
+import TechnologyWifiCrossed from '../technology-wifi-crossed.svg?react';
 import Terminal from '../terminal.svg?react';
 import Text from '../text.svg?react';
 import TextLink from '../text-link.svg?react';
@@ -241,6 +252,7 @@ import ToolbarCancelX from '../toolbar-cancel-x.svg?react';
 import Tools from '../tools.svg?react';
 import TrainModel from '../train-model.svg?react';
 import TravelCompassNormal from '../travel-compass-normal.svg?react';
+import TravelWorldCrossed from '../travel-world-crossed.svg?react';
 import Triangle from '../triangle.svg?react';
 import TriangleSharp from '../triangle-sharp.svg?react';
 import TriangleSharpOutline from '../triangle-sharp-outline.svg?react';
@@ -271,6 +283,7 @@ import WorldDisconnected from '../world-disconnected.svg?react';
 
 export {
   AccountArduinoCloud,
+  AccountCertification,
   AccountConnectedBoards,
   AccountCustomAiModels,
   AccountSettings,
@@ -290,8 +303,10 @@ export {
   AppLabAccount,
   AppLabBrickApi,
   AppLabBrickAudio,
+  AppLabBrickConnectivity,
   AppLabBrickIot,
   AppLabBrickMiscellaneous,
+  AppLabBrickSensor,
   AppLabBrickStorage,
   AppLabBrickText,
   AppLabBrickUi,
@@ -309,7 +324,6 @@ export {
   ArduinoLoop,
   ArduinoRoundLogo,
   ArrowDown,
-  ArrowRoundedUp,
   ArrowSquaredLeft,
   ArrowSquaredUp,
   ArrowUpRight,
@@ -334,7 +348,6 @@ export {
   ChatSend,
   ChatStop,
   ChatStopFilled,
-  Checkbox,
   Checkmark,
   ChevronDown,
   ChevronRight,
@@ -343,7 +356,6 @@ export {
   CircleSlash,
   Claude,
   Clear,
-  Close,
   CloseX,
   CloudConnectorIllustration,
   CloudPortIcon,
@@ -394,6 +406,7 @@ export {
   GoToError,
   Hardware,
   HardwareCpu,
+  HardwareDiagram,
   HardwareNpu,
   HardwareRam,
   HardwareStorage,
@@ -438,6 +451,8 @@ export {
   MediaCamera,
   MediaDisplay,
   MediaLibraryBooksNormal,
+  MediaRecord,
+  MediaStop,
   MicroSD,
   Models,
   Monitor,
@@ -446,6 +461,7 @@ export {
   NavigationChevron,
   NavigationGroup,
   NavigationGroupOutline,
+  NavigationSearch,
   NavigationTable,
   NoResults,
   NoResultsDark,
@@ -457,8 +473,13 @@ export {
   OnboardingNext,
   OpenCode,
   OpenInNewTab,
+  OperationBinFilled,
+  OperationFilter,
   OperationListOutline,
+  OperationSidebar,
   OperationSort,
+  OperationSortAsc,
+  OperationSortDesc,
   Padlock,
   Pause,
   Pencil,
@@ -486,7 +507,6 @@ export {
   SelectedDeviceTick,
   Settings,
   ShareSketchIcon,
-  Sidebar,
   Sketch,
   SketchIcon,
   Sort,
@@ -502,6 +522,9 @@ export {
   SubtractMinus,
   Success,
   Switch,
+  TechnologyBranch,
+  TechnologyVersion,
+  TechnologyWifiCrossed,
   TechReference,
   Terminal,
   Text,
@@ -513,6 +536,7 @@ export {
   Tools,
   TrainModel,
   TravelCompassNormal,
+  TravelWorldCrossed,
   Triangle,
   TriangleSharp,
   TriangleSharpOutline,

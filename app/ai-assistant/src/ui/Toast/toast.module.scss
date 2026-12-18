@@ -29,13 +29,17 @@
     z-index: 10;
   }
 
-  // Both variants paint a solid saturated fill, so the content takes inverted ink.
+  // Every variant paints a solid saturated fill, so the content takes inverted ink.
   &--error {
     background: var(--feedback-error-default, #ff8878);
   }
 
   &--success {
     background: var(--feedback-success-default, #16a588);
+  }
+
+  &--warning {
+    background: var(--feedback-warning-default);
   }
 
   .text {

@@ -29,14 +29,11 @@ export const useToastNotifications = function (
 
       const id = toastId || uniqueId();
 
-      const defaultOptions: ToastOptions<any> = {
+      const defaultOptions: ToastOptions = {
         toastId: id,
         autoClose: toastType === ToastType.Passive ? TOAST_TIMEOUT : undefined,
         className: clsx(styles.toast, {
           [styles.toastSmall]: toastSize === ToastSize.Small,
-        }),
-        bodyClassName: clsx({
-          [styles.toastBodySmall]: toastSize === ToastSize.Small,
         }),
       };
 

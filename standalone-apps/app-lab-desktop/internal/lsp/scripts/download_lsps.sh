@@ -23,11 +23,10 @@ scripts=(
     "download_vscode_web.sh"
 )
 
-info "Starting parallel LSP downloads..."
-
-declare -A pids
+declare -a pids
+export LSP_WORK_MARKER="$(mktemp -u)"
+trap 'rm -rf "$LSP_WORK_MARKER"' EXIT
 for script in "${scripts[@]}"; do
-    info "Launching ${script}..."
     bash "${SCRIPT_DIR}/lsps/${script}" &
     pids[$!]="$script"
 done
@@ -35,9 +34,7 @@ done
 failed=()
 for pid in "${!pids[@]}"; do
     script="${pids[$pid]}"
-    if wait "$pid"; then
-        info "SUCCESS: ${script}"
-    else
+    if ! wait "$pid"; then
         error "FAILED: ${script}"
         failed+=("$script")
     fi
@@ -55,5 +52,3 @@ if ! bash "${SCRIPT_DIR}/check_licenses.sh"; then
     error "Refusing to proceed: a bundled binary has no licence to ship with it."
     exit 1
 fi
-
-info "All LSP resources have been successfully processed."

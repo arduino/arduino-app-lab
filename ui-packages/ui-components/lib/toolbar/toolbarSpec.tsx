@@ -7,6 +7,7 @@ import {
   Verify,
 } from '@cloud-editor-mono/images/assets/icons';
 import clsx from 'clsx';
+import { ReactElement } from 'react';
 
 import { Button } from '../essential/button/Button';
 import { ButtonType } from '../essential/button/button.type';
@@ -39,7 +40,9 @@ const UploadIcon = (props: React.SVGProps<SVGSVGElement>) => (
   </div>
 );
 
-const UploadClockIcon = (props: React.SVGProps<SVGSVGElement>): JSX.Element => (
+const UploadClockIcon = (
+  props: React.SVGProps<SVGSVGElement>,
+): ReactElement => (
   <div className={styles['toolbar-icon-background']}>
     <UploadClock {...props} />
   </div>
@@ -143,7 +146,7 @@ const renderUploadButton: ToolbarItemDictionary[ToolbarItemIds.UploadButton] = (
   onClick?: (...args: any) => any, // eslint-disable-line @typescript-eslint/no-explicit-any
   busyState?: ToolbarBusyState,
   commandsState = ToolbarCommandsState.canVerifyAndUpload,
-  renderPopover?: () => JSX.Element | null,
+  renderPopover?: () => ReactElement | null,
 ) => {
   if (
     busyState !== ToolbarBusyState.Verifying &&
@@ -203,7 +206,7 @@ const renderAssociationNode: ToolbarItemDictionary[ToolbarItemIds.AssociationNod
     formatMessage: FormatMessage,
     onClick?: SetToolbarSelection,
     boardBubbleBadgeNumber?: number,
-    renderPopover?: () => JSX.Element | null,
+    renderPopover?: () => ReactElement | null,
   ) => {
     return (
       <div

@@ -1,5 +1,7 @@
 // The width of the control column, which the release date lines up with.
 $control-width: 212px;
+// The height of the App Lab Input at its default size.
+$field-height: 36px;
 
 // The design uses the 500px modal; the variable is declared on the modal content, so it is overridden there.
 .content {
@@ -43,6 +45,23 @@ $control-width: 212px;
   gap: 16px;
 }
 
+// The control can grow below the field (its error), so the label and the info icon line up
+// with the field itself instead of with the whole control.
+.row-top {
+  align-items: flex-start;
+
+  .row-label,
+  .row-control > .info-container {
+    display: flex;
+    align-items: center;
+    min-height: $field-height;
+  }
+
+  .row-control {
+    align-items: flex-start;
+  }
+}
+
 .row-label {
   font-weight: 600;
   color: var(--text-default);
@@ -60,28 +79,60 @@ $control-width: 212px;
   width: $control-width;
   flex: 0 0 auto;
 
+  // Holds the field and, under it, its error, so the error pushes the next row down.
+  .label-field {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
   // The Input's own module sets the width at the same specificity.
   .label-input {
-    flex: 0 0 90px;
-    width: 90px;
+    width: auto;
+    min-width: 0;
+  }
+
+  // The browser's default `size` of the <input> would keep it wider than the field.
+  .label-input-container input {
+    min-width: 0;
   }
 
   .label-input-container,
   .target-select {
     width: 100%;
   }
+
+  .label-length {
+    margin-left: 4px;
+    color: var(--text-subtle);
+    white-space: nowrap;
+  }
 }
 
 .info {
-  display: inline-flex;
-  cursor: pointer;
+  width: 16px;
+  height: 16px;
+  background: var(--component-bg-flexible, #AEB8B826);
+  border-radius: 32px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+
+  &-container {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+  }
+
+  &.small {
+    width: 12px;
+    height: 12px;
+  }
 
   svg {
-    width: 14px;
-    height: 14px;
-
     path {
-      fill: var(--text-subtle);
+      fill: var(--icon-default, #ffffff);
     }
   }
 }

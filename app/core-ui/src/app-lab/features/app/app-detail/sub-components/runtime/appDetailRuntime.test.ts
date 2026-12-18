@@ -29,11 +29,18 @@ import {
   renderHook,
   RenderHookResult,
 } from '@testing-library/react';
-import { createElement, FC, PropsWithChildren, ReactElement } from 'react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  ContextType,
+  createElement,
+  FC,
+  PropsWithChildren,
+  ReactElement,
+} from 'react';
+import { afterEach, beforeEach, describe, expect, it, Mock, vi } from 'vitest';
 
 import TestProviderWrapper from '../../../../../../../tests-setup';
 import { sendAppLabNotification } from '../../../../../features/notifications';
+import { CloudConnectorContext } from '../../../../../providers/cloud-connector/cloudConnectorContext';
 import {
   RuntimeContext,
   RuntimeContextValue,
@@ -44,8 +51,25 @@ import { useAppDetailRuntimeLogic } from './appDetailRuntime';
 const h = vi.hoisted(() => ({
   startAppHandlers: [] as EventSourceHandlers[],
   stopAppHandlers: [] as EventSourceHandlers[],
+  restartCalls: [] as {
+    handlers: EventSourceHandlers;
+    abortController?: AbortController;
+  }[],
   appLogsHandlers: [] as EventSourceHandlers[],
   appLogsControllers: [] as (AbortController | undefined)[],
+  serialSockets: [] as { close: Mock; send: Mock }[],
+  appsStatus: {} as {
+    apps?: AppDetailedInfo[];
+    appsUpdatedAt?: number;
+    runningApp?: AppDetailedInfo;
+  },
+}));
+
+vi.mock('@tanstack/react-router', async () => ({
+  ...(await vi.importActual<typeof import('@tanstack/react-router')>(
+    '@tanstack/react-router',
+  )),
+  useNavigate: (): (() => void) => vi.fn(),
 }));
 
 vi.mock(
@@ -57,6 +81,15 @@ vi.mock(
     stopApp: vi.fn(async (_id: string, handlers: EventSourceHandlers) => {
       h.stopAppHandlers.push(handlers);
     }),
+    restartApp: vi.fn(
+      async (
+        _id: string,
+        handlers: EventSourceHandlers,
+        abortController?: AbortController,
+      ): Promise<void> => {
+        h.restartCalls.push({ handlers, abortController });
+      },
+    ),
     getAppLogs: vi.fn(
       async (
         _id: string,
@@ -71,7 +104,11 @@ vi.mock(
     getAppStatus: vi.fn(async () => undefined),
     getAIModels: vi.fn(async () => []),
     // A websocket, so the caller keeps whatever this resolves with and closes it.
-    getSerialMonitorLogs: vi.fn(async () => ({ close: vi.fn() })),
+    getSerialMonitorLogs: vi.fn(async () => {
+      const socket = { close: vi.fn(), send: vi.fn() };
+      h.serialSockets.push(socket);
+      return socket;
+    }),
     findPorts: vi.fn(async () => []),
     forwardNonUIPort: vi.fn(async () => undefined),
     openUIWhenReady: vi.fn(async () => undefined),
@@ -79,6 +116,10 @@ vi.mock(
     onAgentModelImport: vi.fn(() => () => undefined),
   }),
 );
+
+vi.mock('../../../../../providers/runtime/hooks/useAppsStatus', () => ({
+  default: (): typeof h.appsStatus => h.appsStatus,
+}));
 
 vi.mock('../../../../../features/notifications', () => ({
   sendAppLabNotification: vi.fn(),
@@ -110,6 +151,8 @@ const wrapper = ({ children }: PropsWithChildren): ReactElement =>
     null,
     createElement(RuntimeHolder, null, children),
   );
+
+type CloudConnectorValue = ContextType<typeof CloudConnectorContext>;
 
 type Props = { app: AppDetailedInfo; rootNodes: TreeNode[] };
 
@@ -153,6 +196,37 @@ const emitStopFailure = (handlers: EventSourceHandlers): Promise<void> =>
     code: 'APP_STOP_FAILED',
     message: 'could not stop the app',
   });
+
+// The App list as fetched now. A reload judges only a list fetched after its stream ended.
+const appsStatusOf = (app: AppDetailedInfo): typeof h.appsStatus => ({
+  apps: [app],
+  appsUpdatedAt: Date.now(),
+  runningApp: app.status === 'running' ? app : undefined,
+});
+
+// What the status stream reports: the App record and the App list change together.
+const showAppStatus = async (
+  rerender: (props: Props) => void,
+  app: AppDetailedInfo,
+  rootNodes: TreeNode[] = [folder('python')],
+): Promise<void> => {
+  // A later fetch has a later fetch time.
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(10);
+  });
+  h.appsStatus = appsStatusOf(app);
+  await act(async () => {
+    rerender({ app, rootNodes });
+  });
+};
+
+// A reload counts as done after the App has stayed running for 3 s, plus the 500 ms
+// notify debounce.
+const settleAppStatus = async (): Promise<void> => {
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(3600);
+  });
+};
 
 const openLogStreams = (): AbortController[] =>
   h.appLogsControllers.filter(
@@ -499,6 +573,136 @@ describe('useAppDetailRuntimeLogic brick configuration on Run', () => {
   });
 });
 
+describe('useAppDetailRuntimeLogic brick configuration on Reload', () => {
+  beforeEach(() => {
+    h.startAppHandlers.length = 0;
+    h.restartCalls.length = 0;
+  });
+
+  const bricksWithValue = (value: string): AppBrickListItem[] =>
+    [
+      {
+        id: 'arduino:some_brick',
+        config_variables: [{ name: 'API_KEY', required: true, value }],
+      },
+    ] as AppBrickListItem[];
+
+  type BricksProps = { appBricks: AppBrickListItem[] };
+
+  const renderRunningWithBricks = async (
+    appBricks: AppBrickListItem[],
+    updateAppBricks?: (
+      bricks: Record<string, BrickCreateUpdateRequest>,
+    ) => Promise<boolean>,
+    testWrapper: typeof wrapper = wrapper,
+  ): Promise<
+    RenderHookResult<ReturnType<typeof useAppDetailRuntimeLogic>, BricksProps>
+  > => {
+    const rendered = renderHook(
+      ({ appBricks }: BricksProps) =>
+        useAppDetailRuntimeLogic(
+          running(APP),
+          appBricks,
+          [folder('python')],
+          undefined,
+          undefined,
+          updateAppBricks,
+        ),
+      { wrapper: testWrapper, initialProps: { appBricks } },
+    );
+    return rendered;
+  };
+
+  const pressReload = (
+    result: RenderHookResult<
+      ReturnType<typeof useAppDetailRuntimeLogic>,
+      BricksProps
+    >['result'],
+  ): Promise<void> =>
+    act(async () => {
+      result.current.runtimeActionsLogic().reload?.onReload();
+    });
+
+  it('opens the dialog and does not reload while a required value is empty', async () => {
+    const { result } = await renderRunningWithBricks(bricksWithValue(''));
+
+    await pressReload(result);
+
+    expect(result.current.configureAppBricksDialogLogic().open).toBe(true);
+    expect(h.restartCalls).toHaveLength(0);
+  });
+
+  it('does not reload when the dialog is closed with nothing filled in', async () => {
+    const { result } = await renderRunningWithBricks(bricksWithValue(''));
+    await pressReload(result);
+
+    await act(async () => {
+      result.current.configureAppBricksDialogLogic().onOpenChange(false);
+    });
+
+    expect(h.restartCalls).toHaveLength(0);
+    expect(result.current.runtimeActionsLogic().reload).toBeDefined();
+  });
+
+  it('reloads, and does not run, after the values are saved', async () => {
+    let rerenderHook: (props: BricksProps) => void = () => undefined;
+    const updateAppBricks = vi.fn(async () => {
+      await act(async () => {
+        rerenderHook({ appBricks: bricksWithValue('secret') });
+      });
+      return true;
+    });
+    const { result, rerender } = await renderRunningWithBricks(
+      bricksWithValue(''),
+      updateAppBricks,
+    );
+    rerenderHook = rerender;
+    await pressReload(result);
+
+    const { confirmAction, onOpenChange } =
+      result.current.configureAppBricksDialogLogic();
+    await act(async () => {
+      await confirmAction({
+        'arduino:some_brick': { variables: { API_KEY: 'secret' } },
+      });
+      onOpenChange(false);
+    });
+
+    expect(h.restartCalls).toHaveLength(1);
+    expect(h.startAppHandlers).toHaveLength(0);
+  });
+
+  it('reloads at once when the required value was saved before', async () => {
+    const { result } = await renderRunningWithBricks(bricksWithValue('secret'));
+
+    await pressReload(result);
+
+    expect(h.restartCalls).toHaveLength(1);
+    expect(result.current.configureAppBricksDialogLogic().open).toBe(false);
+  });
+
+  it('opens the Cloud setup and does not reload while an Arduino Cloud brick needs it', async () => {
+    const showRequiredDialog = vi.fn();
+    const cloudWrapper = ({ children }: PropsWithChildren): ReactElement =>
+      createElement(
+        CloudConnectorContext.Provider,
+        { value: { showRequiredDialog } as unknown as CloudConnectorValue },
+        wrapper({ children }),
+      );
+    const { result } = await renderRunningWithBricks(
+      [{ id: 'arduino:arduino_cloud' }] as AppBrickListItem[],
+      undefined,
+      cloudWrapper,
+    );
+
+    await pressReload(result);
+
+    expect(showRequiredDialog).toHaveBeenCalledTimes(1);
+    expect(h.restartCalls).toHaveLength(0);
+    expect(result.current.runtimeActionsLogic().reload).toBeDefined();
+  });
+});
+
 describe('useAppDetailRuntimeLogic default App', () => {
   beforeEach(() => {
     vi.mocked(sendAppLabNotification).mockClear();
@@ -613,5 +817,257 @@ describe('useAppDetailRuntimeLogic swap dialog', () => {
     expect(result.current.swapRunningAppDialogLogic().runningAppIsDefault).toBe(
       false,
     );
+  });
+});
+
+describe('useAppDetailRuntimeLogic serial monitor send', () => {
+  beforeEach(() => {
+    h.serialSockets.length = 0;
+  });
+
+  it('sends the message to the board and echoes it in the log as sent by the user', async () => {
+    const { result } = renderAppDetailRuntime({
+      app: running(APP),
+      rootNodes: [folder('sketch')],
+    });
+    await act(async () => undefined);
+    const panel = result.current.multipleConsolePanelLogic();
+    const source = panel.consoleSources[CONSOLE_SOURCE_KEYS.SERIAL_MONITOR];
+    const values: unknown[] = [];
+    const subscription = source.subject.subscribe((value) =>
+      values.push(value),
+    );
+
+    act(() => {
+      panel.consoleTabLogic(source).onMessageSend('ping\r\n');
+    });
+    subscription.unsubscribe();
+
+    expect(h.serialSockets).toHaveLength(1);
+    expect(h.serialSockets[0].send).toHaveBeenCalledWith('ping\r\n');
+    expect(values.at(-1)).toEqual({
+      value: 'ping\r',
+      meta: { id: 'local', isSentByUser: true },
+    });
+  });
+});
+
+beforeEach(() => {
+  h.appsStatus = {};
+});
+
+describe('useAppDetailRuntimeLogic reload', () => {
+  beforeEach(() => {
+    h.restartCalls.length = 0;
+    h.appLogsHandlers.length = 0;
+    h.appLogsControllers.length = 0;
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  const renderRunning = (): RenderHookResult<
+    ReturnType<typeof useAppDetailRuntimeLogic>,
+    Props
+  > => {
+    h.appsStatus = appsStatusOf(running(APP));
+    return renderAppDetailRuntime({
+      app: running(APP),
+      rootNodes: [folder('python')],
+    });
+  };
+
+  it('offers Reload while the App runs, with no changes', () => {
+    const { result } = renderRunning();
+
+    expect(result.current.runtimeActionsLogic().reload).toBeDefined();
+  });
+
+  it('does not offer Reload on an example App', () => {
+    const { result } = renderAppDetailRuntime({
+      app: { ...running(APP), example: true },
+      rootNodes: [folder('python')],
+    });
+
+    expect(result.current.runtimeActionsLogic().reload).toBeUndefined();
+  });
+
+  it('keeps a restart reload as it is until the app starts, then resets it when the app stops', async () => {
+    const { result, rerender } = renderRunning();
+    await act(async () => {
+      result.current.runtimeActionsLogic().reload?.onReload();
+    });
+    await showAppStatus(rerender, APP);
+    // The stream can end before the app is seen running again.
+    await completeStream(h.restartCalls[0].handlers);
+    await settleAppStatus();
+    expect(result.current.runtimeActionsLogic().currentAction).toBe(
+      Action.Reload,
+    );
+    // The reload is done only once the App status says running.
+    expect(result.current.runtimeActionsLogic().currentActionStatus).toBe(
+      ActionStatus.Pending,
+    );
+    // No Run button flashes between the end of the stream and the start.
+    expect(result.current.runtimeActionsLogic().appStatus).toBe('starting');
+
+    await showAppStatus(rerender, running(APP));
+    expect(result.current.runtimeActionsLogic().currentActionStatus).toBe(
+      ActionStatus.Pending,
+    );
+    await settleAppStatus();
+    expect(result.current.runtimeActionsLogic().appStatus).toBe('running');
+    expect(result.current.runtimeActionsLogic().currentAction).toBe(
+      Action.Reload,
+    );
+    expect(result.current.runtimeActionsLogic().currentActionStatus).toBe(
+      ActionStatus.Succeeded,
+    );
+    // The app stops by itself, as after a crash.
+    await showAppStatus(rerender, APP);
+
+    expect(result.current.runtimeActionsLogic().currentAction).toBeNull();
+    expect(result.current.runtimeActionsLogic().currentActionStatus).toBe(
+      ActionStatus.Idle,
+    );
+  });
+
+  it('resets a reload in place when the app stops by itself', async () => {
+    const { result, rerender } = renderRunning();
+    await act(async () => {
+      result.current.runtimeActionsLogic().reload?.onReload();
+    });
+    await completeStream(h.restartCalls[0].handlers);
+    // The App list is fetched again after the stream ends.
+    await showAppStatus(rerender, running(APP));
+    await settleAppStatus();
+    expect(result.current.runtimeActionsLogic().currentAction).toBe(
+      Action.Reload,
+    );
+    expect(result.current.runtimeActionsLogic().currentActionStatus).toBe(
+      ActionStatus.Succeeded,
+    );
+
+    await showAppStatus(rerender, APP);
+
+    expect(result.current.runtimeActionsLogic().currentAction).toBeNull();
+    expect(result.current.runtimeActionsLogic().currentActionStatus).toBe(
+      ActionStatus.Idle,
+    );
+  });
+
+  it('hides Reload while it reloads and shows it again once it is done', async () => {
+    const { result, rerender } = renderRunning();
+
+    await act(async () => {
+      result.current.runtimeActionsLogic().reload?.onReload();
+    });
+
+    expect(h.restartCalls).toHaveLength(1);
+    expect(result.current.runtimeActionsLogic().reload).toBeUndefined();
+    expect(result.current.multipleConsolePanelLogic().isAppReloading).toBe(
+      true,
+    );
+
+    await completeStream(h.restartCalls[0].handlers);
+    await showAppStatus(rerender, running(APP));
+    expect(result.current.runtimeActionsLogic().reload).toBeUndefined();
+    await settleAppStatus();
+
+    expect(result.current.runtimeActionsLogic().reload).toBeDefined();
+    expect(result.current.runtimeActionsLogic().currentActionStatus).toBe(
+      ActionStatus.Succeeded,
+    );
+  });
+
+  it('shows App launch while it reloads and the Python tab once it is done', async () => {
+    const { result, rerender } = renderRunning();
+    await emitPythonLog(h.appLogsHandlers[0]);
+    expect(activeTabOf(APP.id)).toBe(CONSOLE_SOURCE_KEYS.PYTHON);
+
+    await act(async () => {
+      result.current.runtimeActionsLogic().reload?.onReload();
+    });
+    expect(activeTabOf(APP.id)).toBe(CONSOLE_SOURCE_KEYS.STARTUP);
+
+    await completeStream(h.restartCalls[0].handlers);
+    await showAppStatus(rerender, running(APP));
+    await settleAppStatus();
+    expect(activeTabOf(APP.id)).toBe(CONSOLE_SOURCE_KEYS.PYTHON);
+  });
+
+  it('stays on App launch after a reload when the app has no Python tab', async () => {
+    h.appsStatus = appsStatusOf(running(APP));
+    const { result, rerender } = renderAppDetailRuntime({
+      app: running(APP),
+      rootNodes: [folder('sketch')],
+    });
+
+    await act(async () => {
+      result.current.runtimeActionsLogic().reload?.onReload();
+    });
+    await completeStream(h.restartCalls[0].handlers);
+    await showAppStatus(rerender, running(APP), [folder('sketch')]);
+    await settleAppStatus();
+
+    expect(result.current.runtimeActionsLogic().currentActionStatus).toBe(
+      ActionStatus.Succeeded,
+    );
+    expect(activeTabOf(APP.id)).toBe(CONSOLE_SOURCE_KEYS.STARTUP);
+  });
+
+  it('shows stopping, then launching, while a reload stops the app', async () => {
+    const { result, rerender } = renderAppDetailRuntime({
+      app: running(APP),
+      rootNodes: [folder('python')],
+    });
+
+    await act(async () => {
+      result.current.runtimeActionsLogic().reload?.onReload();
+    });
+    // The app is not stopped yet: the reload may still end in place.
+    expect(result.current.runtimeActionsLogic().appStatus).toBe('running');
+
+    await act(async () => {
+      rerender({
+        app: { ...APP, status: 'stopping' } as AppDetailedInfo,
+        rootNodes: [folder('python')],
+      });
+    });
+    expect(result.current.runtimeActionsLogic().appStatus).toBe('stopping');
+
+    await act(async () => {
+      rerender({ app: APP, rootNodes: [folder('python')] });
+    });
+    expect(result.current.runtimeActionsLogic().appStatus).toBe('starting');
+
+    await act(async () => {
+      rerender({ app: running(APP), rootNodes: [folder('python')] });
+    });
+    expect(result.current.runtimeActionsLogic().appStatus).toBe('running');
+
+    await completeStream(h.restartCalls[0].handlers);
+    expect(result.current.runtimeActionsLogic().appStatus).toBe('running');
+  });
+
+  it('ends the reload when Stop is pressed while the app launches', async () => {
+    const { result, rerender } = renderAppDetailRuntime({
+      app: running(APP),
+      rootNodes: [folder('python')],
+    });
+    await act(async () => {
+      result.current.runtimeActionsLogic().reload?.onReload();
+    });
+    await act(async () => {
+      rerender({ app: APP, rootNodes: [folder('python')] });
+    });
+
+    await act(async () => {
+      result.current.runtimeActionsLogic().stopApp(APP.id, 'starting');
+    });
+
+    expect(h.restartCalls[0].abortController?.signal.aborted).toBe(true);
   });
 });

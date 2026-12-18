@@ -1,10 +1,14 @@
 package lsp
 
 import (
+	ctxHolder "app-lab-desktop/internal/context"
 	"bufio"
+	"bytes"
+	"context"
 	"encoding/json"
 	"errors"
 	"io"
+	"log/slog"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -853,4 +857,71 @@ func TestDeactivateIfDeadKeepsALiveLSP(t *testing.T) {
 			t.Error("want the next app's LSP left active")
 		}
 	})
+}
+
+func TestLogProcessStderrTerminalOutput(t *testing.T) {
+	tests := []struct {
+		name      string
+		buildType string
+		processId ProcessId
+		stderr    string
+		want      []string
+		wantNot   []string
+	}{
+		{
+			name:      "dev build hides the Arduino LS, which has its own log file",
+			buildType: "dev",
+			processId: ProcessId(LSP_Arduino),
+			stderr:    "IDE --> LS REQU initialize 1\n",
+			wantNot:   []string{"initialize 1"},
+		},
+		{
+			name:      "dev build keeps a Go crash trace from the Arduino LS",
+			buildType: "dev",
+			processId: ProcessId(LSP_Arduino),
+			stderr:    "IDE --> LS REQU initialize 1\npanic: boom\ngoroutine 7 [running]:\n",
+			want:      []string{"panic: boom", "goroutine 7 [running]:"},
+			wantNot:   []string{"initialize 1"},
+		},
+		{
+			name:      "dev build keeps other language servers",
+			buildType: "dev",
+			processId: ProcessId(LSP_Python),
+			stderr:    "Error: Cannot find module\n",
+			want:      []string{"Cannot find module"},
+		},
+		{
+			name:      "production keeps the Arduino LS",
+			buildType: "production",
+			processId: ProcessId(LSP_Arduino),
+			stderr:    "IDE --> LS REQU initialize 1\n",
+			want:      []string{"initialize 1"},
+		},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			var out bytes.Buffer
+			prev := slog.Default()
+			slog.SetDefault(slog.New(slog.NewTextHandler(&out, nil)))
+			t.Cleanup(func() { slog.SetDefault(prev) })
+
+			holder := ctxHolder.NewHolder()
+			holder.Set(context.WithValue(context.Background(), "buildtype", tc.buildType))
+			h := &LSPHandler{ctxHolder: holder}
+
+			h.logProcessStderr(tc.processId, io.NopCloser(strings.NewReader(tc.stderr)))
+
+			got := out.String()
+			for _, s := range tc.want {
+				if !strings.Contains(got, s) {
+					t.Errorf("terminal output is missing %q:\n%s", s, got)
+				}
+			}
+			for _, s := range tc.wantNot {
+				if strings.Contains(got, s) {
+					t.Errorf("terminal output contains %q:\n%s", s, got)
+				}
+			}
+		})
+	}
 }

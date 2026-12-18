@@ -30,6 +30,9 @@ func RunCLIStreaming(ctx context.Context, agent airuntime.AgentID, opts Options,
 	if err != nil {
 		return err
 	}
+	if err := EnsureConfigDir(agent, opts); err != nil {
+		return err
+	}
 	env, err := IsolatedEnv(agent, opts)
 	if err != nil {
 		return err
@@ -158,4 +161,19 @@ func cliCommand(agent airuntime.AgentID) ([]string, error) {
 		return nil, fmt.Errorf("agentauth: stat CLI %q (%s): %w", p.cliBin, shim, err)
 	}
 	return []string{shim}, nil
+}
+
+// EnsureConfigDir creates the config root the engine is pointed at; Codex refuses to start without it.
+func EnsureConfigDir(agent airuntime.AgentID, opts Options) error {
+	dir := opts.ConfigDir
+	if dir == "" {
+		var err error
+		if dir, err = airuntime.AgentConfigDir(agent); err != nil {
+			return err
+		}
+	}
+	if err := os.MkdirAll(dir, 0o700); err != nil {
+		return fmt.Errorf("agentauth: create the agent config dir: %w", err)
+	}
+	return nil
 }

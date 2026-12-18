@@ -1,6 +1,6 @@
 ---
 name: "@types/js-cookie"
-version: 2.2.7
+version: 3.0.6
 type: npm
 summary: TypeScript definitions for js-cookie
 homepage: https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/js-cookie

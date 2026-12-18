@@ -5,7 +5,7 @@ import {
   UsbPort,
 } from '@cloud-editor-mono/images/assets/icons';
 import clsx from 'clsx';
-import { memo, useRef } from 'react';
+import { memo, ReactElement, useRef } from 'react';
 
 import { Button, ButtonType } from '../../../essential/button';
 import { WrapperTitle } from '../../../essential/wrapper-title';
@@ -31,7 +31,7 @@ export interface AssociatedDeviceButtonProps {
   onClickDeviceChange?: SetToolbarSelection;
   boardsConfigIsUnknown: boolean;
   boardBubbleBadgeNumber: number;
-  renderPopover?: () => JSX.Element | null;
+  renderPopover?: () => ReactElement | null;
   manyPortsAvailable?: boolean;
   connectionLost?: boolean;
   errored?: boolean;
@@ -63,7 +63,7 @@ const AssociatedDeviceButton: React.FC<AssociatedDeviceButtonProps> = (
   const buttonRef = useRef<HTMLButtonElement>(null);
   const { formatMessage } = useI18n();
 
-  const renderManualSelectionInfoNode = (): JSX.Element => (
+  const renderManualSelectionInfoNode = (): ReactElement => (
     <div
       className={clsx(styles['manual-selection-info-tooltip'], {
         [styles['manual-selection-info-tooltip-show']]:
@@ -88,7 +88,7 @@ const AssociatedDeviceButton: React.FC<AssociatedDeviceButtonProps> = (
     </div>
   );
 
-  const renderUnknownSelectionInfoNode = (): JSX.Element => {
+  const renderUnknownSelectionInfoNode = (): ReactElement => {
     const thirdPartyDeviceLabel = (
       <XXSmall bold>{formatMessage(messages.thirdPartyDevice)}</XXSmall>
     );
@@ -116,7 +116,7 @@ const AssociatedDeviceButton: React.FC<AssociatedDeviceButtonProps> = (
     );
   };
 
-  const renderIcon = (): JSX.Element => {
+  const renderIcon = (): ReactElement => {
     if (!isReadOnly && selectedBoardHasAltPort && switchToAltPort)
       return (
         <PortSwitch
@@ -149,7 +149,7 @@ const AssociatedDeviceButton: React.FC<AssociatedDeviceButtonProps> = (
     return ConnectionLost;
   };
 
-  const renderPortInfo = (): string | JSX.Element => {
+  const renderPortInfo = (): string | ReactElement => {
     if (selectedBoardHasAltPort && switchToAltPort) {
       return deviceIsIot
         ? formatMessage(messages.connectedOtaPort)
@@ -181,7 +181,7 @@ const AssociatedDeviceButton: React.FC<AssociatedDeviceButtonProps> = (
 
   const portInfo = renderPortInfo();
 
-  const renderIotDevicePopover = (): JSX.Element | null => {
+  const renderIotDevicePopover = (): ReactElement | null => {
     return (
       <div
         className={styles['association-node-info-popover-container']}
@@ -194,7 +194,7 @@ const AssociatedDeviceButton: React.FC<AssociatedDeviceButtonProps> = (
     );
   };
 
-  const renderAssociatedDeviceButton = (): JSX.Element => (
+  const renderAssociatedDeviceButton = (): ReactElement => (
     <Button
       ref={buttonRef}
       id="association-info-button"
@@ -220,7 +220,7 @@ const AssociatedDeviceButton: React.FC<AssociatedDeviceButtonProps> = (
       }}
       Icon={
         isIotToolbar
-          ? (): JSX.Element => (
+          ? (): ReactElement => (
               <WrapperTitle
                 title={typeof portInfo === 'string' ? portInfo : undefined}
               >
@@ -235,7 +235,7 @@ const AssociatedDeviceButton: React.FC<AssociatedDeviceButtonProps> = (
     </Button>
   );
 
-  const renderBoardBubbleBadge = (): JSX.Element | null =>
+  const renderBoardBubbleBadge = (): ReactElement | null =>
     boardBubbleBadgeNumber ? (
       <div className={styles.badge}>{boardBubbleBadgeNumber}</div>
     ) : null;

@@ -104,7 +104,7 @@ const messageBucketUrl =
  * The code is super-defensive so that this component will never throw an error in case of network failures
  * or other external circumstances
  */
-function MessageDialog(): JSX.Element {
+function MessageDialog(): ReactElement {
   const dialogRef = useRef<HTMLDialogElement | null>(null);
   const closeButtonRef = useRef<HTMLButtonElement | null>(null);
   const messagesCheckedRef = useRef<boolean>(false);

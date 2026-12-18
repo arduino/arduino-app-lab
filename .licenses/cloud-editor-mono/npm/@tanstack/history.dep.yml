@@ -1,6 +1,6 @@
 ---
 name: "@tanstack/history"
-version: 1.115.0
+version: 1.162.5
 type: npm
 summary: Modern and scalable routing for React applications
 homepage: https://tanstack.com/router

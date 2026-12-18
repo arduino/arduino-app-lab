@@ -1,5 +1,5 @@
 import clsx from 'clsx';
-import React from 'react';
+import React, { ReactElement } from 'react';
 
 import styles from './settings-section.module.scss';
 
@@ -11,7 +11,7 @@ export interface SettingsSectionProps {
 export const SettingsSection = ({
   children,
   className,
-}: SettingsSectionProps): JSX.Element => {
+}: SettingsSectionProps): ReactElement => {
   return (
     <div className={clsx(styles['settings-section'], className)}>
       {children}

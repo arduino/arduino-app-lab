@@ -1,7 +1,7 @@
 import { DeviceImage } from '@cloud-editor-mono/images/assets/app-lab-devices';
 import { Edit } from '@cloud-editor-mono/images/assets/icons';
 import clsx from 'clsx';
-import { useEffect, useState } from 'react';
+import { ReactElement, useEffect, useRef, useState } from 'react';
 
 import { Input, InputStyle } from '../../../../essential/input';
 import { XSmall, XXSmall } from '../../../shared';
@@ -23,14 +23,18 @@ export const DeviceHeader = ({
   onChange,
   isError,
   errorMsg,
-}: DeviceHeaderProps): JSX.Element => {
+}: DeviceHeaderProps): ReactElement => {
   const [name, setName] = useState(boardName ?? '');
   const [editing, setEditing] = useState(false);
   const [justSaved, setJustSaved] = useState(false);
   const [hasError, setHasError] = useState<string | undefined>();
   const [wasError, setWasError] = useState(false);
+  const cancelingEdit = useRef(false);
+  const submittedName = useRef<string | undefined>(undefined);
 
   const resetName = (): void => {
+    cancelingEdit.current = true;
+    submittedName.current = undefined;
     setName(boardName ?? '');
     setEditing(false);
     setJustSaved(false);
@@ -40,15 +44,28 @@ export const DeviceHeader = ({
 
   const saveName = (): void => {
     setJustSaved(true);
+    submittedName.current = name;
     onChange(name);
   };
 
   const handleBlur = (): void => {
+    if (cancelingEdit.current) {
+      cancelingEdit.current = false;
+      return;
+    }
+
     setEditing(false);
     setJustSaved(false);
+    // with an error, saving the unchanged name is what clears the error
+    if ((name !== boardName || isError) && name !== submittedName.current) {
+      onChange(name);
+    }
+    submittedName.current = undefined;
   };
 
   const handleStartEditing = (): void => {
+    cancelingEdit.current = false;
+    submittedName.current = undefined;
     setEditing(true);
     setJustSaved(false);
     setHasError(undefined);

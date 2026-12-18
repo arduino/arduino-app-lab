@@ -1,0 +1,196 @@
+.libraries {
+  padding: 0 0 0 8px;
+}
+
+// Matches .state in the catalogue shell, which .catalogue-skeletons expects:
+// the skeleton rows cancel this padding to line up with the library rows.
+.next-page {
+  padding: 8px;
+}
+
+.library-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas: 'name name' 'description actions' 'meta meta';
+  gap: 0 8px;
+  border-radius: 6px;
+  padding: 7px 8px;
+  min-width: 0;
+  &:hover,
+  &:focus-within,
+  &:has([data-open]) {
+    background: var(--component-bg-hover);
+  }
+}
+
+.library-name {
+  grid-area: name;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.truncate,
+.library-description {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+}
+.library-description {
+  grid-area: description;
+  color: var(--text-subtle);
+}
+.library-meta {
+  grid-area: meta;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  color: var(--text-default);
+  a {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    flex: none;
+    color: var(--text-accent);
+    text-decoration: none;
+    font-size: 10px;
+  }
+  svg {
+    width: 12px;
+    height: 12px;
+  }
+  .author-icon {
+    color: var(--text-accent);
+    margin-right: 4px;
+    vertical-align: middle;
+
+    path {
+      fill: currentColor;
+    }
+  }
+}
+.library-actions {
+  grid-area: actions;
+  display: flex;
+  align-items: center;
+}
+// Collapsed to zero width at rest, not display: none, so the controls stay in
+// the tab order and keyboard focus can reveal them through :focus-within.
+.library-controls {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 0;
+  overflow: hidden;
+  opacity: 0;
+  pointer-events: none;
+}
+// A running install, switch or remove stays in view when the pointer leaves the row.
+.library-row:hover,
+.library-row:focus-within,
+.library-row:has([data-open]),
+.library-row:has([aria-busy='true']) {
+  .library-controls {
+    max-width: none;
+    overflow: visible;
+    opacity: 1;
+    pointer-events: auto;
+  }
+  .rest-status {
+    display: none;
+  }
+}
+@media (hover: none) {
+  .library-controls {
+    max-width: none;
+    overflow: visible;
+    opacity: 1;
+    pointer-events: auto;
+  }
+  .rest-status {
+    display: none;
+  }
+}
+
+.library-actions .library-version {
+  width: 60px;
+  height: 20px;
+  background: var(--component-bg-baseline);
+
+  button {
+    padding: 0 7px;
+    gap: 4px;
+    font-size: 10px;
+  }
+
+  svg {
+    width: 12px;
+    height: 12px;
+  }
+}
+
+.version-menu[role='dialog'] {
+  min-width: 228px;
+
+  [role='option'][aria-selected='true'] {
+    background: var(--component-bg-selected);
+    font-weight: 400;
+
+    svg {
+      display: none;
+    }
+  }
+}
+.core-badge-trigger {
+  display: inline-flex;
+  flex: none;
+}
+.core-badge {
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: var(--component-bg-above);
+}
+.installed-version {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--feedback-success-default);
+  font-size: 10px;
+  svg {
+    width: 12px;
+    height: 12px;
+  }
+}
+
+.core-title {
+  margin: 0;
+}
+.core-toggle {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  height: 27px;
+  box-sizing: border-box;
+  padding: 0 10px 0 4px;
+  border: none;
+  border-bottom: 1px solid var(--border-default);
+  background: none;
+  color: var(--text-subtle);
+  text-align: start;
+  cursor: pointer;
+}
+.core-caret {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  .collapsed & {
+    transform: rotate(-90deg);
+  }
+}
+.core-helper {
+  display: block;
+  padding: 4px 8px 8px;
+  color: var(--text-subtle);
+}

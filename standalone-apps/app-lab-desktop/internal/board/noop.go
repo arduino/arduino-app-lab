@@ -77,3 +77,11 @@ func (c *noopConnection) ForwardKillAll(context.Context) error {
 func (c *noopConnection) Push(context.Context, string, string) error {
 	return ErrNoConn
 }
+
+func (c *noopConnection) Done() <-chan struct{} {
+	return nil
+}
+
+func (c *noopConnection) Close() error {
+	return nil
+}

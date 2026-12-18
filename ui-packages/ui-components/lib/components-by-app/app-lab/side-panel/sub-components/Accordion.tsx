@@ -1,6 +1,6 @@
 import { IconNavigationArrowCaretNormalDown } from '@cloud-editor-mono/images/assets/icons';
 import clsx from 'clsx';
-import { useId, useState } from 'react';
+import { ReactElement, useId, useState } from 'react';
 
 import { XXSmall } from '../../../../typography';
 import styles from './accordion.module.scss';
@@ -15,7 +15,7 @@ export const Accordion = ({
   title,
   children,
   defaultOpen = true,
-}: AccordionProps): JSX.Element => {
+}: AccordionProps): ReactElement => {
   const [isOpen, setIsOpen] = useState(defaultOpen);
   const headerId = useId();
   const contentId = useId();

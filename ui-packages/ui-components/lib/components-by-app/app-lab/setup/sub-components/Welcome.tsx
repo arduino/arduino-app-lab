@@ -1,8 +1,16 @@
 import { Arduino, Usb, Wifi } from '@cloud-editor-mono/images/assets/icons';
 import { noBoard } from '@cloud-editor-mono/images/assets/lotties';
-import { DotLottiePlayer } from '@dotlottie/react-player';
+import { DotLottieReact, setWasmUrl } from '@lottiefiles/dotlottie-react';
+import wasmUrl from '@lottiefiles/dotlottie-web/dotlottie-player.wasm?url';
 import clsx from 'clsx';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  ReactElement,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 
 import {
   LinuxCredentialsDialog,
@@ -15,6 +23,16 @@ import { Board, BoardSerialTrackerLogic } from '../setup.type';
 import BoardCard from './BoardCard';
 import BoardIcon from './BoardIcon';
 import styles from './welcome.module.scss';
+
+// The player fetches its renderer from a CDN by default, which an offline
+// desktop App Lab cannot reach.
+//
+// The root pins @lottiefiles/dotlottie-web to the exact version
+// @lottiefiles/dotlottie-react depends on, so both resolve to one copy. Bumping
+// either alone installs two, and this line then hands the new player the old
+// renderer. Neither tsc nor the suite sees that; it fails at runtime with
+// "[dotlottie-web] Initialization failed".
+setWasmUrl(wasmUrl);
 
 interface WelcomeProps {
   isLoading: boolean;
@@ -236,7 +254,7 @@ const Welcome: React.FC<WelcomeProps> = (props: WelcomeProps) => {
     [onSelectBoard],
   );
 
-  const renderBoardCard = (board: Board): JSX.Element => {
+  const renderBoardCard = (board: Board): ReactElement => {
     const isLoading =
       selectingBoard?.serial === board.serial &&
       (boardSelectionStatus === 'selection-started' ||
@@ -339,8 +357,8 @@ const Welcome: React.FC<WelcomeProps> = (props: WelcomeProps) => {
               <span className={styles['empty-description']}>
                 {formatMessage(welcomeMessages.chooseBoardDescription)}
               </span>
-              <DotLottiePlayer
-                src={noBoard}
+              <DotLottieReact
+                data={noBoard}
                 autoplay
                 loop
                 className={styles['empty-lottie']}

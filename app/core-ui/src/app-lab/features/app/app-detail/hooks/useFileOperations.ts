@@ -59,6 +59,8 @@ type UseFileOperationsParams = {
   unlistDir: (folder: string) => void;
   renameDir: (from: string, to: string) => void;
   fetchFile: (path: string) => Promise<void>;
+  // False when the tab is not a file, such as a Brick tab.
+  canReadFile?: (path: string) => boolean;
   selectFile: (params: {
     fileId?: string;
     openAtIndex?: number;
@@ -116,6 +118,7 @@ export function useFileOperations({
   unlistDir,
   renameDir,
   fetchFile,
+  canReadFile,
   selectFile,
   closeFile,
   updateOpenFile,
@@ -338,14 +341,16 @@ export function useFileOperations({
       // on `selectedFile.fileId` change — this kicks the fetch early so
       // content lands in parallel with the re-render. Rejections are logged
       // rather than left unhandled.
-      catchLogError('open file', fetchFile(path));
+      if (canReadFile?.(path) ?? true) {
+        catchLogError('open file', fetchFile(path));
+      }
       selectFile({
         fileId: path,
         openAtIndex: opts?.openAtIndex,
         isPreview: opts?.isPreview,
       });
     },
-    [fetchFile, selectFile],
+    [canReadFile, fetchFile, selectFile],
   );
 
   const addFolder = useCallback<UseFileOperationsReturn['addFolder']>(

@@ -106,6 +106,27 @@ describe('useEditorFiles tab hydration', () => {
     vi.clearAllMocks();
   });
 
+  it('waits for the catalogue before restoring an available Brick tab', async () => {
+    h.storedOpenFiles.value = {
+      items: ['gone_catalogue_brick'],
+      selected: 'gone_catalogue_brick',
+    };
+    const params: Partial<UseEditorFilesParams> = { bricksPending: true };
+    const { result, rerender } = setup(params);
+    await Promise.resolve();
+    expect(result.current.tabsHydrated).toBe(false);
+
+    params.bricksPending = false;
+    params.bricks = [{ id: 'gone_catalogue_brick', name: 'Catalogue Brick' }];
+    rerender();
+
+    await waitFor(() => expect(result.current.tabsHydrated).toBe(true));
+    expect(result.current.openFileIds).toContain('gone_catalogue_brick');
+    expect(h.statAppPath).not.toHaveBeenCalledWith(
+      '/apps/foo/gone_catalogue_brick',
+    );
+  });
+
   it('says the tabs are in place only once the stored ones have been read', async () => {
     h.storedOpenFiles.value = undefined; // the read is still running
     const { result, rerender } = setup();

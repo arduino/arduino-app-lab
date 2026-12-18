@@ -4,6 +4,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"app-lab-desktop/internal/airuntime"
 )
 
 // One "Always allow" on Edit used to cover every app's mirror, reaching the board with nothing shown; this predicate is what stops that and badges the prompt.
@@ -163,15 +165,22 @@ func TestBareToolNameStripsTheWirePrefix(t *testing.T) {
 }
 
 // The app a board tool names scopes both the "outside this app" badge and the "Always allow" grant.
-func TestBoardToolsAreScopedUnderEitherEnginesNaming(t *testing.T) {
+func TestBoardToolsAreScopedUnderEveryEnginesNaming(t *testing.T) {
 	const mine, theirs = "dXNlcjpibGluaw", "dXNlcjpvdGhlcg"
-	for _, title := range []string{
-		"mcp__arduino-board__apps_start", // Claude's adapter
-		"arduino-board_apps_start",       // OpenCode: a single underscore
-		// A bare name carrying underscores of its own, in both spellings.
-		"mcp__arduino-board__sketch_libraries_add",
-		"arduino-board_sketch_libraries_add",
-	} {
+	// Built from the dialects, so a new engine's spelling joins this test by being registered.
+	titles := []string{}
+	for _, id := range airuntime.SupportedAgents() {
+		d, err := DialectFor(id)
+		if err != nil {
+			t.Fatalf("%s: %v", id, err)
+		}
+		titles = append(titles,
+			d.QualifyTool(boardMCPServerName, "apps_start"),
+			// A bare name carrying underscores of its own.
+			d.QualifyTool(boardMCPServerName, "sketch_libraries_add"),
+		)
+	}
+	for _, title := range titles {
 		t.Run(title, func(t *testing.T) {
 			own := &ToolCall{Kind: "other", Title: title, Input: map[string]any{"id": mine}}
 			other := &ToolCall{Kind: "other", Title: title, Input: map[string]any{"id": theirs}}

@@ -1,7 +1,8 @@
 import { Meta } from '@storybook/react-vite';
-import React, { useState } from 'react';
+import React, { ReactElement, useState } from 'react';
+import { Key } from 'react-aria-components';
 
-import { Select } from './';
+import { Select, SelectProps } from './';
 
 export default {
   title: 'App Lab Essential/Select',
@@ -25,203 +26,71 @@ const boards = [
   'Arduino Nano 33 BLE Sense',
   'Arduino Nano 33 BLE',
   'Arduino Nano 33 RP2040 Connect',
-];
+].map((board) => ({ id: board, label: board }));
 
-const singleSection = [
-  {
-    name: 'Boards',
-    items: boards.map((board) => ({ id: board, label: board })),
-  },
-];
+const Variant = ({
+  title,
+  style,
+  ...props
+}: Partial<SelectProps> & {
+  title: string;
+  style?: React.CSSProperties;
+}): ReactElement => {
+  const [value, setValue] = useState<Key | null>(boards[0].id);
 
-const singleSection4Elements = [
-  {
-    name: 'Boards',
-    items: boards.slice(0, 4).map((board) => ({ id: board, label: board })),
-  },
-];
-
-const doubleSections = [
-  {
-    name: 'Boards 0-4',
-    items: boards.slice(0, 4).map((board) => ({ id: board, label: board })),
-  },
-  {
-    name: 'Other Boards',
-    items: boards.slice(5).map((board) => ({ id: board, label: board })),
-  },
-];
-
-// Interactive Select with local state, plus a disabled variant.
-const AllContent = () => {
-  const [value, setValue] = useState(boards[0]);
-
-  // On the baseline surface, like the App Lab dialogs: the filled Select takes the below-1
-  // background, which is also the canvas colour.
   return (
     <div
-      style={{
-        display: 'flex',
-        flexDirection: 'column',
-        gap: '24px',
-        width: '260px',
-        padding: '16px',
-        background: 'var(--surface-bg-baseline)',
-      }}
+      style={{ display: 'flex', flexDirection: 'column', gap: '8px', ...style }}
     >
-      <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-        <span style={sectionLabelStyle}>Default (4 elements)</span>
-        <Select
-          label="Board"
-          selectedId={value}
-          sections={singleSection4Elements}
-          onChange={(key) => setValue(String(key))}
-        />
-      </div>
-
-      <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-        <span style={sectionLabelStyle}>Default (10 elements)</span>
-        <Select
-          label="Board"
-          selectedId={value}
-          sections={singleSection}
-          onChange={(key) => setValue(String(key))}
-        />
-      </div>
-
-      <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-        <span style={sectionLabelStyle}>Multiple sections</span>
-        <Select
-          label="Board"
-          selectedId={value}
-          sections={doubleSections}
-          onChange={(key) => setValue(String(key))}
-        />
-      </div>
-
-      <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-        <span style={sectionLabelStyle}>Rounded</span>
-        <Select
-          label="Board"
-          selectedId={value}
-          sections={singleSection4Elements}
-          rounded
-          onChange={(key) => setValue(String(key))}
-        />
-      </div>
-
-      <div
-        style={{
-          display: 'flex',
-          flexDirection: 'column',
-          gap: '8px',
-          paddingBottom: '20px',
-        }}
-      >
-        <span style={sectionLabelStyle}>Error</span>
-        <Select
-          label="Board"
-          selectedId={value}
-          sections={singleSection4Elements}
-          error={new Error('Invalid selection')}
-          onChange={(key) => setValue(String(key))}
-        />
-      </div>
-
-      <div
-        style={{
-          display: 'flex',
-          flexDirection: 'column',
-          gap: '8px',
-          padding: '8px',
-          background: 'var(--surface-bg-below-1)',
-        }}
-      >
-        <span style={sectionLabelStyle}>On a below-1 surface</span>
-        <Select
-          label="Board"
-          selectedId={value}
-          sections={singleSection4Elements}
-          surface="below-1"
-          onChange={(key) => setValue(String(key))}
-        />
-      </div>
-
-      <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-        <span style={sectionLabelStyle}>Outlined</span>
-        <Select
-          label="Board"
-          selectedId={value}
-          sections={singleSection4Elements}
-          outlined
-          onChange={(key) => setValue(String(key))}
-        />
-      </div>
-
-      <div
-        style={{
-          display: 'flex',
-          flexDirection: 'column',
-          gap: '8px',
-          paddingBottom: '20px',
-        }}
-      >
-        <span style={sectionLabelStyle}>Outlined with error</span>
-        <Select
-          label="Board"
-          selectedId={value}
-          sections={singleSection4Elements}
-          outlined
-          error={new Error('Invalid selection')}
-          onChange={(key) => setValue(String(key))}
-        />
-      </div>
-
-      <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-        <span style={sectionLabelStyle}>No label</span>
-        <Select
-          selectedId={value}
-          sections={singleSection4Elements}
-          onChange={(key) => setValue(String(key))}
-        />
-      </div>
-
-      <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-        <span style={sectionLabelStyle}>
-          Display value (selection not in the list)
-        </span>
-        <Select
-          label="Board"
-          displayValue="Arduino UNO Q"
-          sections={singleSection4Elements}
-          onChange={(key) => setValue(String(key))}
-        />
-      </div>
-
-      <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-        <span style={sectionLabelStyle}>Disabled outlined</span>
-        <Select
-          label="Board"
-          selectedId={boards[0]}
-          sections={singleSection}
-          outlined
-          disabled
-          onChange={() => undefined}
-        />
-      </div>
-
-      <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-        <span style={sectionLabelStyle}>Disabled</span>
-        <Select
-          label="Board"
-          selectedId={boards[0]}
-          sections={singleSection}
-          disabled
-          onChange={() => undefined}
-        />
-      </div>
+      <span style={sectionLabelStyle}>{title}</span>
+      <Select
+        label="Board"
+        items={boards}
+        value={value}
+        onChange={setValue}
+        {...props}
+      />
     </div>
   );
 };
 
-export const AllVariants = () => <AllContent />;
+// On the baseline surface, like the App Lab dialogs: the filled Select takes the below-1
+// background, which is also the canvas colour.
+const AllContent = (): ReactElement => (
+  <div
+    style={{
+      display: 'flex',
+      flexDirection: 'column',
+      gap: '24px',
+      width: '260px',
+      padding: '16px',
+      background: 'var(--surface-bg-baseline)',
+    }}
+  >
+    <Variant title="Default (4 elements)" items={boards.slice(0, 4)} />
+    <Variant title="Default (10 elements)" />
+    <Variant title="No value" value={null} />
+    <Variant title="Small" label={undefined} aria-label="Board" size="small" />
+    <Variant title="Rounded" rounded />
+    <Variant
+      title="Error"
+      error={new Error('Invalid selection')}
+      style={{ paddingBottom: '20px' }}
+    />
+    <Variant
+      title="On a below-1 surface"
+      surface="below-1"
+      style={{ padding: '8px', background: 'var(--surface-bg-below-1)' }}
+    />
+    <Variant title="Outlined" outlined />
+    <Variant
+      title="Outlined with error"
+      outlined
+      error={new Error('Invalid selection')}
+      style={{ paddingBottom: '20px' }}
+    />
+    <Variant title="Disabled" isDisabled />
+  </div>
+);
+
+export const AllVariants = (): ReactElement => <AllContent />;

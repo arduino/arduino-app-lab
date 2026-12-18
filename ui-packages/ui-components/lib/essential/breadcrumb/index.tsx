@@ -6,14 +6,12 @@
 // ----------------------------------------------------------------------
 
 import { IconNavigationArrowChevronNormalRight } from '@cloud-editor-mono/images/assets/icons';
-import { Slot } from '@radix-ui/react-slot';
 import clsx from 'clsx';
 import type React from 'react';
-import type { ComponentProps, ComponentPropsWithRef, ReactNode } from 'react';
+import type { ComponentProps, ComponentPropsWithRef } from 'react';
 import { createContext, forwardRef, useContext, useRef } from 'react';
 
 import { useMergeRefs } from '../../common/hooks/useMergeRefs';
-import { NestedSlottable } from '../../common/utils/nestedSlottable';
 import { Small, XSmall, XXSmall } from '../../typography';
 import styles from './index.module.scss';
 
@@ -36,37 +34,23 @@ export const BreadcrumbItem = forwardRef<
   HTMLButtonElement,
   ComponentProps<'button'> & {
     icon?: React.ReactNode;
-    asChild?: boolean;
   }
->(function BreadcrumbItem(
-  { className, icon, children, asChild = false, ...rest },
-  ref,
-) {
+>(function BreadcrumbItem({ className, icon, children, ...rest }, ref) {
   const { size } = useBreadcrumbsContext();
 
-  const Comp = asChild ? Slot : 'button';
   const Typography = fontMap[size] || Small;
 
   return (
-    <Comp className={clsx(breadcrumbItemStyle, className)} {...rest} ref={ref}>
-      <NestedSlottable child={children} asChild={asChild}>
-        {(child): ReactNode => (
-          <>
-            {icon ? (
-              <div className={styles['BreadcrumbItem-icon']}>{icon}</div>
-            ) : null}
-            <Typography truncate>{child}</Typography>
-            {/* {variant === 'trigger' ? (
-              <div className={styles['BreadcrumbItem-icon']}>
-                <IconNavigationArrowCaretNormalDown
-                  className={styles['BreadcrumbItem__trigger-caret']}
-                />
-              </div>
-            ) : null} */}
-          </>
-        )}
-      </NestedSlottable>
-    </Comp>
+    <button
+      className={clsx(breadcrumbItemStyle, className)}
+      {...rest}
+      ref={ref}
+    >
+      {icon ? (
+        <div className={styles['BreadcrumbItem-icon']}>{icon}</div>
+      ) : null}
+      <Typography truncate>{children}</Typography>
+    </button>
   );
 });
 

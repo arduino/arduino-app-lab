@@ -19,6 +19,7 @@ import (
 	"app-lab-desktop/internal/notices"
 	"app-lab-desktop/internal/update"
 
+	"github.com/arduino/arduino-app-cli/pkg/board/remote"
 	"github.com/wailsapp/wails/v2/pkg/runtime"
 )
 
@@ -28,6 +29,11 @@ import (
 const HostFileDropEvent = "host-file-drop"
 
 func (a *App) Startup(ctx context.Context) {
+	// `wails dev` always passes -loglevel, which overrides options.App.LogLevel.
+	if runtime.Environment(ctx).BuildType == "dev" {
+		runtime.LogSetLogLevel(ctx, a.wailsLogLevel)
+	}
+
 	if err := a.registerOSFileHandler(); err != nil {
 		runtime.LogErrorf(ctx, "failed to register protocol: %v", err)
 	}
@@ -124,7 +130,11 @@ func (a *App) Shutdown(ctx context.Context) {
 		rt.Cancel()
 	}
 	flasher.ShutdownDaemon()
-	a.selectedBoard.CloseTunnels(ctx)
+	a.boardMu.Lock()
+	sb := a.selectedBoard.Detach()
+	a.boardMu.Unlock()
+	sb.CloseTunnels(ctx)
+	sb.Close(ctx)
 	a.lspHandler.StopAll()
 }
 
@@ -169,15 +179,17 @@ func (a *App) selectBoard(serial string, password string) error {
 					a.watcher.UnwatchAll()
 				}
 			}
-			// The old "changed once" premise is gone (the board is swapped repeatedly now); still open: the previous
-			// board's Conn/tunnels aren't closed, and this assignment stays unsynchronised for the non-agent readers (W1).
+			// The old "changed once" premise is gone (the board is swapped repeatedly now); still open: this
+			// assignment stays unsynchronised for the non-agent readers (W1).
 			// The agent does survive a same-board re-select now, so it reads the board through boardSnapshot, which
 			// takes boardMu: a board MCP tool mid-turn must not see half of each board's Conn or tunnels.
-			a.setSelectedBoard(b)
+			prev := a.setSelectedBoard(b)
 			// A re-select keeps the watches: the page that asked for them re-watches only when the board changes.
 			if sameBoard && a.watcher != nil {
 				a.watcher.Retarget(a.watchTarget())
 			}
+			prev.Close(a.ctx())
+			go a.watchBoardLost(b.Conn)
 
 			a.lspHandler.OnBoardSelected()
 
@@ -191,6 +203,24 @@ func (a *App) selectBoard(serial string, password string) error {
 		}
 	}
 	return fmt.Errorf("failed to select board: board with serial %s not found", serial)
+}
+
+// watchBoardLost waits until conn reports the board lost. If conn is still selected, it drops it and emits board:lost.
+func (a *App) watchBoardLost(conn remote.RemoteConn) {
+	done := conn.Done()
+	if done == nil {
+		return
+	}
+	<-done
+	a.boardMu.Lock()
+	if a.selectedBoard.Conn != conn {
+		a.boardMu.Unlock()
+		return
+	}
+	lost := a.selectedBoard.Detach()
+	a.boardMu.Unlock()
+	lost.Close(a.ctx())
+	a.emit("board:lost")
 }
 
 // isSelectedBoard reports whether b is the board already selected, by identity (serial, or address for network boards).

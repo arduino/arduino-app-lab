@@ -2,11 +2,37 @@
 @use "@cloud-editor-mono/arduino-sass/src/variables" as vars;
 @use "@cloud-editor-mono/arduino-sass/src/breakpoints" as bp;
 
+// Includes the 1px bottom border: a 26px row, where the 20px "+" button has 3px above and below.
+$group-header-height: 27px;
+
 
 .sidebar {
+  background: var(--component-bg-below-2);
+  height: 100%;
+  display: flex;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.search-panel {
+  flex: 1;
+  min-width: 0;
   height: 100%;
   display: flex;
   flex-direction: column;
+  overflow: hidden;
+}
+
+.files-panel {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  // Puts the first group header's bottom border on the same line as the
+  // editor tabs bar's bottom border.
+  padding-top: calc(var(--editor-tabs-bar-height, 40px) - #{$group-header-height});
+  overflow-x: hidden;
+  overflow-y: auto;
 }
 
 .editor {
@@ -14,81 +40,49 @@
   position: relative;
 }
 
-.actions {
+.group-header {
   display: flex;
-  gap: 8px;
-  padding: 8px;
-  margin-bottom: 8px;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+  box-sizing: border-box;
+  height: $group-header-height;
+  padding-right: 10px;
+  border-bottom: 1px solid var(--border-inverted);
 
-  .sidebar-toggle-button {
-    margin-left: auto;
+  button[aria-label] > svg {
+    width: 12px;
+    height: 12px;
   }
 
-  &-collapsed {
-    flex-direction: column;
-    align-items: start;
+  // Hovering the "+" shows only the button's own hover, so the row hover follows the header button.
+  &:has(> .header-button:hover) {
+    background: var(--component-bg-flexible);
 
-    .sidebar-toggle-button {
-      order: -1;
-      margin-left: unset;
-      margin-bottom: 24px;
-    }
-  }
-
-  .action-button-wrapper {
-    width: unset;
-    height: unset;
-    svg {
-      width: 16px;
-      height: 16px;
-    }
-  }
-}
-
-// Not nested under `.actions`: the menu is portaled to the document body.
-.action-menu {
-  border-radius: 8px;
-  overflow: hidden;
-}
-
-.action-menu-item {
-  height: 28px;
-  
-  & > span {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-
-    svg {
-      width: 16px;
-      height: 16px;
-
-      path {
-        fill: white;
-      }
+    .header-button-label {
+      color: var(--text-default);
     }
   }
 }
 
 .header-button {
-  width: 100%;
+  flex: 1;
+  min-width: 0;
   background: none;
   border: none;
-  padding: 2px 16px;
-  border-bottom: 1px solid var(--border-inverted, #232b2e);
+  align-self: stretch;
+  padding: 0 16px;
   display: flex;
   align-items: center;
   cursor: pointer;
   box-sizing: border-box;
 
-  &.collapsed {
-    margin-bottom: 8px;
-  }
-
   &-icon {
-    color: var(--icon-subtle, #c9d2d2);
+    color: var(--icon-subtle);
     transition: transform 0.3s ease;
     width: 16px;
+    height: 16px;
+    flex: none;
   }
 
   &:not(.collapsed) svg {
@@ -135,12 +129,13 @@
 .app-bricks,
 .app-libraries {
   .app-list {
-    padding: 4px 12px 32px;
+    padding: 4px 12px 32px 8px;
   }
 }
 
 .app-files {
   height: 100%;
+  min-height: 120px;
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -151,74 +146,6 @@
     overflow: hidden;
   }
 
-  .new-brick-input {
-    background: transparent;
-    border: none;
-    color: var(--text-default, #fff);
-    font-size: 12px;
-    font-family: inherit;
-    width: 100%;
-    height: 100%;
-    padding: 2px 4px;
-    box-sizing: border-box;
-
-    &:focus {
-      outline: 1px solid var(--border-accent, #25c2c7);
-      border-radius: 4px;
-    }
-  }
-}
-
-.tooltip {
-  position: relative;
-}
-
-.tooltip-content {
-  background-color: #aeb8b8;
-  border-radius: 3px;
-  color: #171e21;
-  font-size: 12px;
-  font-weight: 400;
-  padding: 2px 8px;
-  left: 24px;
-  top: 32px;
-  bottom: unset;
-  position: absolute;
-  pointer-events: none;
-  white-space: nowrap;
-  opacity: 1 !important;
-  visibility: visible !important;
-}
-
-.tooltip-content--file {
-  background-color: #aeb8b8;
-  border-radius: 3px;
-  color: #171e21;
-  font-size: 12px;
-  font-weight: 400;
-  padding: 2px 8px;
-  left: 24px;
-  top: 32px;
-  bottom: unset;
-  position: absolute;
-  pointer-events: none;
-  white-space: nowrap;
-  opacity: 1 !important;
-  visibility: visible !important;
-}
-
-// Hide tooltip when dropdown menu is open
-.tooltip.tooltip.dropdown-open .tooltip-content--brick,
-.tooltip.dropdown-open .tooltip-content--file {
-  display: none !important;
-}
-
-.lsp-banner {
-  position: absolute;
-  bottom: 16px;
-  right: 16px;
-  max-width: 320px;
-  z-index: 10;
 }
 
 .empty-editor {
@@ -280,45 +207,4 @@
 .drag-preview-icon {
   font-size: 12px;
   line-height: 1;
-}
-
-.files-manager-context-menu {
-  background: var(--component-bg-above, #374146);
-  border-radius: 8px;
-  min-width: 180px;
-  padding: 4px;
-}
-.files-manager-context-menu-item {
-  display: flex;
-  align-items: center;
-  color: var(--text-default, #fff);
-  height: 28px;
-  gap: 8px;
-  border-radius: 4px;
-  padding: 0 12px;
-  background-color: transparent;
-  font-size: 12px;
-  cursor: pointer;
-  user-select: none;
-  -webkit-user-select: none;
-  &:hover {
-    background-color: var(--component-bg-flexible, #aeb8b826);
-  }
-}
-
-.files-manager-context-icon-container {
-  width: 20px;
-  text-align: center;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-
-  svg {
-    width: 20px;
-    height: 20px;
-
-    path {
-      fill: var(--text-default, #ffffff);
-    }
-  }
 }

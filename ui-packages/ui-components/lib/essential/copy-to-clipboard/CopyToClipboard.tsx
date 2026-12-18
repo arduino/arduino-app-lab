@@ -1,5 +1,6 @@
 import { Checkmark, FileCopy } from '@cloud-editor-mono/images/assets/icons';
 import clsx from 'clsx';
+import { ReactElement } from 'react';
 
 import { useTooltip } from '../../tooltip';
 import { IconButton } from '../icon-button';
@@ -9,7 +10,7 @@ interface CopyToClipboardProps {
   text: string;
   onClick?: (text: string) => void;
   classes?: { container?: string };
-  children?: JSX.Element;
+  children?: ReactElement;
 }
 
 const CopyToClipboard = ({
@@ -17,7 +18,7 @@ const CopyToClipboard = ({
   onClick,
   classes,
   children,
-}: CopyToClipboardProps): JSX.Element => {
+}: CopyToClipboardProps): ReactElement => {
   const { props: tooltipHoverProps, renderTooltip: renderHoverTooltip } =
     useTooltip({
       content: 'Copy',

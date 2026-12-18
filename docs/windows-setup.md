@@ -3,20 +3,19 @@
 Getting this repo running natively on Windows, without WSL and without ever
 granting administrator rights.
 
-The existing setup instructions in [`README.md`](../README.md) and
-[`standalone-apps/app-lab-desktop/README.md`](../standalone-apps/app-lab-desktop/README.md)
-are written for macOS and Linux. They mostly work on Windows, but several steps
+The existing setup instructions in [`README.md`](../README.md) are written for
+macOS and Linux. They mostly work on Windows, but several steps
 fail in ways whose error messages point somewhere unhelpful. This document
 records what actually breaks, why, and what to do about it.
 
-Two of the fixes were changes to the repo itself and are noted inline.
+One of the fixes was a change to the repo itself and is noted inline.
 
 ## Starting point
 
-The machine this was worked out on had Git for Windows, Node, Yarn, and
-`direnv.exe` in `C:\tools` already on `PATH`. Nothing else — no Go, no Wails,
-no `wget`, `jq`, or `zip`, no shell startup files at all, and no bash hook for
-direnv. If your machine differs, skip whatever is already done.
+The machine this was worked out on had Git for Windows, Node and Yarn already
+on `PATH`. Nothing else — no Go, no Wails, no `wget`, `jq`, or `zip`, and no
+shell startup files at all. If your machine differs, skip whatever is already
+done.
 
 Everything below is installed per-user. `winget` is used where a package
 extracts to `%LOCALAPPDATA%`; anything that insists on an elevated MSI is
@@ -24,142 +23,50 @@ avoided in favour of a portable equivalent.
 
 ## 1. Use Git Bash, not PowerShell
 
-The repo's [`.envrc`](../.envrc) sources a bash script, so direnv only works
-under Git Bash. Running `direnv allow` from PowerShell gives:
+The App Lab scripts (`dev.sh`, `download_lsps.sh`) are bash scripts. Run every
+command in this document from Git Bash unless stated otherwise.
 
+## 2. mise
+
+> Not yet tested on Windows. The steps come from the
+> [mise install docs](https://mise.jdx.dev/installing-mise.html).
+
+[`mise.toml`](../mise.toml) pins Node, Yarn, Go and the Wails CLI. Install mise
+per-user:
+
+```powershell
+winget install jdx.mise
 ```
-direnv: error Couldn't find a configuration directory for direnv
-```
 
-That is not a direnv problem. Windows defines `USERPROFILE` but not `HOME`, and
-direnv locates its config directory from `HOME` or `XDG_CONFIG_HOME`. Git Bash
-sets `HOME`; PowerShell does not.
+Add mise's shims directory, `%LOCALAPPDATA%\mise\shims`, to your **user**
+`PATH`. Shims work in Git Bash, PowerShell and IDEs without a shell hook.
 
-Run every command in this document from Git Bash unless stated otherwise.
-
-## 2. direnv
-
-Install `direnv.exe` per the [gist referenced by the
-README](https://gist.github.com/rmtuckerphx/4ace28c1605300462340ffa7b7001c6d)
-— version `2.19.2` is the one this project has been tested against — and put it
-somewhere on `PATH` such as `C:\tools`.
-
-### The bash hook
-
-The gist's step 7 tells you to add `eval "$(direnv hook bash)"` to `~/.bashrc`.
-On Git Bash that alone is not enough, because of a long-standing path mangling
-bug: [direnv#343](https://github.com/direnv/direnv/issues/343).
-
-`direnv.exe` is a native Windows binary. MSYS2 converts `PATH` to Windows form
-(`C:\a;C:\b`) when handing it to a native child process, and direnv echoes that
-back into the shell. Bash cannot parse a semicolon-separated `PATH`, so after
-the first hook fires **every** command fails with `command not found`.
-
-The fix is to convert `PATH` back with `cygpath -p` after each `direnv export`.
-Create `~/.bashrc`:
+Windows searches the machine `PATH` before the user `PATH`. A Node installed
+with the official MSI (`C:\Program Files\nodejs`) is on the machine `PATH`, so
+it wins over the shims and `yarn` runs on that Node instead. Uninstall it
+first, and check with `where node` that the shim is listed first. Then, in the
+repo:
 
 ```bash
-[ -f ~/.bash-preexec.sh ] && . ~/.bash-preexec.sh
-
-# direnv's Windows build returns PATH in Windows form (C:\a;C:\b), which bash
-# cannot use -- cygpath -p converts it back to POSIX form. See direnv/direnv#343.
-_direnv_hook() {
-  local previous_exit_status=$?
-  eval "$(direnv export bash)"
-  PATH=$(/usr/bin/cygpath -p "$PATH")
-  return $previous_exit_status
-}
-if ! [[ "$PROMPT_COMMAND" =~ _direnv_hook ]]; then
-  PROMPT_COMMAND="_direnv_hook;$PROMPT_COMMAND"
-fi
-```
-
-Git Bash warns if `~/.bashrc` exists with no profile beside it, so also create
-`~/.bash_profile`:
-
-```bash
-[ -f ~/.bashrc ] && . ~/.bashrc
-```
-
-### bash-preexec
-
-Required by the READMEs, for the reasons in
-[direnv#796](https://github.com/direnv/direnv/issues/796). Download it to your
-home directory — `~/.bashrc` above sources it before installing the hook, which
-is the order that matters:
-
-```bash
-curl -fsSL -o ~/.bash-preexec.sh \
-  https://raw.githubusercontent.com/rcaloras/bash-preexec/master/bash-preexec.sh
-```
-
-### Allow the .envrc
-
-```bash
-cd /c/path/to/cloud-editor-mono
-direnv allow
-```
-
-### Repo fix: PROJECT_ROOT
-
-> Changed in [`dev-utils/dev-config/scripts/setup-dev-env.sh`](../dev-utils/dev-config/scripts/setup-dev-env.sh).
-
-Even with the hook corrected, `PATH` came out corrupted — entries like
-`C:\Program Files\Git\Users\Dave\...\node_bin`.
-
-The script derived its root from `git rev-parse --show-toplevel`, which on Git
-for Windows returns a Windows path, `C:/Users/...`. That value was prepended to
-a POSIX `PATH`, where the colon after the drive letter is a separator. `PATH`
-gained a bogus `C` entry and a rootless `/Users/Dave/...` one, which MSYS then
-resolved relative to the Git installation directory.
-
-Piping through `pwd` normalises it to `/c/Users/...`, with no behavioural change
-on macOS or Linux:
-
-```bash
-PROJECT_ROOT=$(cd "$(git rev-parse --show-toplevel)" && pwd)
+mise install
 ```
 
 ### Verify
 
-Open a fresh Git Bash in the repo. direnv should download the pinned engines to
-`__engines__/` on first entry:
-
 ```console
-$ which node && node -v
-/c/.../cloud-editor-mono/__engines__/node_bin/node
+$ node -v && yarn -v && go version && wails version
 v26.1.0
-$ which yarn && yarn -v
-/c/.../cloud-editor-mono/__engines__/yarn_bin/yarn
 4.18.0
+go version go1.27.4 windows/amd64
+v2.17.0
 ```
-
-Git Bash cannot create real symlinks without Developer Mode, so `node_bin` and
-`yarn_bin` are copies of the release folders. Each copy holds an
-`.engine-release` file naming the folder it was copied from, and the script
-replaces the copy when the pinned version changes. Expect one slow load after
-a Node or Yarn bump, while the copy is made. If the old copy cannot be deleted,
-for example because Windows has a file in it locked, the script prints a
-warning and stops, and the next shell tries again. Until then the old copy may
-be partly deleted.
-
-> Changed in [`dev-utils/dev-config/scripts/setup-dev-env.sh`](../dev-utils/dev-config/scripts/setup-dev-env.sh).
-> Before, `ln -nsf` put each new version inside the old copy, so `node_bin`
-> stayed at the Node first installed. Yarn was saved only as `yarn.CMD`, which
-> Git Bash does not find as `yarn`.
-
-`yarn_bin` also holds `yarn.cmd`, which runs Yarn with `node_bin`'s Node, for
-cmd and PowerShell. This setup hooks direnv into Git Bash only, so to use the
-pinned engines there, add `__engines__\yarn_bin` to your user `PATH`, and
-`__engines__\node_bin` too if you want `node` itself. A user `PATH` entry
-applies to every terminal, not only this repo.
 
 ## 3. GitHub package registry token
 
-The first direnv load writes a placeholder `.env` in the repo root. Replace the
-value with a [token](https://github.com/settings/tokens) that has `repo` and
-`read:package` scopes and is SSO-authorised for `arduino` and `bcmi-labs`, or
-`yarn` will fail on the private `@bcmi-labs` packages.
+Create a `.env` file in the repo root with the line `NPM_TOKEN=<token>`. Use a
+[token](https://github.com/settings/tokens) that has `repo` and `read:package`
+scopes and is SSO-authorised for `arduino` and `bcmi-labs`, or `yarn` will fail
+on the private `@bcmi-labs` packages.
 
 `.env` is gitignored. Treat it as a secret — don't `cat` it into a terminal you
 are sharing or recording.
@@ -248,21 +155,7 @@ Bash already ships in `C:\Program Files\Git\usr\bin`, so it runs as-is.
 
 ### Go and Wails
 
-The Go MSI wants elevation; the official zip does not.
-
-```powershell
-Invoke-WebRequest -Uri 'https://go.dev/dl/go1.26.5.windows-amd64.zip' -OutFile "$env:TEMP\go.zip"
-Expand-Archive -Path "$env:TEMP\go.zip" -DestinationPath 'C:\tools' -Force
-```
-
-Add `C:\tools\go\bin` and `%USERPROFILE%\go\bin` to your **user** `PATH`, then
-install the Wails CLI. Pin it to the version in
-[`go.mod`](../standalone-apps/app-lab-desktop/go.mod) rather than using
-`@latest`:
-
-```powershell
-go install github.com/wailsapp/wails/v2/cmd/wails@v2.13.0
-```
+`mise install` in step 2 already installed both.
 
 ### Verify
 
@@ -348,8 +241,6 @@ above already kills the whole tree.
 
 | File | Change |
 | --- | --- |
-| [`dev-utils/dev-config/scripts/setup-dev-env.sh`](../dev-utils/dev-config/scripts/setup-dev-env.sh) | Normalise `PROJECT_ROOT` to a POSIX path so it can be prepended to `PATH` |
-| [`dev-utils/dev-config/scripts/setup-dev-env.sh`](../dev-utils/dev-config/scripts/setup-dev-env.sh) | Replace the `node_bin`/`yarn_bin` copies when the pinned version changes; save Yarn as `yarn` and add `yarn.cmd` |
 | [`.gitattributes`](../.gitattributes) | Mark the vendored Socket.IO bundle `-text` so autocrlf cannot break its checksum |
 
 Everything else is local machine setup.

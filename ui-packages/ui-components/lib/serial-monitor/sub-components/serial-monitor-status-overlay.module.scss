@@ -1,0 +1,28 @@
+$serialMonitorUnavailableMargin: 20px;
+
+.serial-monitor-error {
+    position: absolute;
+    top: 0;
+    z-index: 999;
+    width: calc(100% - $serialMonitorUnavailableMargin * 2);
+    box-sizing: border-box;
+    display: flex;
+    padding: 8px 12px 8px 8px;
+    margin: $serialMonitorUnavailableMargin;
+    justify-content: space-between;
+    align-items: center;
+    background: #f1c40f;
+    box-shadow: 0px 4px 20px 0px rgba(0, 0, 0, 0.25);
+    white-space: pre-wrap;
+    border-radius: 3px;
+
+    & > svg {
+        width: 18px;
+        height: 18px;
+        margin-left: 16px;
+
+        &:hover {
+            cursor: pointer;
+        }
+    }
+}

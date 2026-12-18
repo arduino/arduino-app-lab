@@ -18,7 +18,6 @@ download_ruff() {
         fi
 
         if check_version "$folder" "python/ruff" "$RUFF_VERSION"; then
-            warn "ruff ${RUFF_VERSION} already exists for ${folder}, skipping..."
             return
         fi
 
@@ -28,7 +27,7 @@ download_ruff() {
 
         rm -rf "$ruff_dir"
 
-        info "Downloading ruff ${RUFF_VERSION} for ${folder}..."
+        mark_work
         if download_asset "$url" "$ruff_dir" "$filename"; then
             save_version "$folder" "python/ruff" "$RUFF_VERSION"
         else

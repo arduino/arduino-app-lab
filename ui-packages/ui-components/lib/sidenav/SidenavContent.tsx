@@ -1,7 +1,7 @@
 import { CloseX } from '@cloud-editor-mono/images/assets/icons';
 import { useSearch } from '@tanstack/react-location';
 import clsx from 'clsx';
-import { memo, useContext } from 'react';
+import { memo, ReactElement, useContext } from 'react';
 
 import { useI18n } from '../i18n/useI18n';
 import { useTooltip } from '../tooltip';
@@ -30,7 +30,7 @@ export function SidenavContent<T extends SidenavItemWithId>({
   headerLogic,
   renderHeader,
   Icon,
-}: SidenavContentProps<T>): JSX.Element {
+}: SidenavContentProps<T>): ReactElement {
   const search = useSearch();
   const { formatMessage } = useI18n();
 

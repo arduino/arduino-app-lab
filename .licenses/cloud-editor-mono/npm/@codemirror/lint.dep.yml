@@ -1,6 +1,6 @@
 ---
 name: "@codemirror/lint"
-version: 6.9.7
+version: 6.9.8
 type: npm
 summary: Linting support for the CodeMirror code editor
 homepage:

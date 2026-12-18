@@ -38,6 +38,30 @@ ignored:
     - "file-uri-to-path"
     - "nan"
 
+    # node-gyp and its dependencies. A cache refresh on macOS records these versions
+    # and the Linux check-cache job does not. The cause is not established: Yarn adds
+    # an implicit node-gyp dependency to fsevents (macOS only), but also to packages
+    # that install on Linux. Pinned by version so any other version stays recorded.
+    - "node-gyp@13.0.2"
+    - "@isaacs/fs-minipass@4.0.1"
+    - "abbrev@5.0.0"
+    - "chownr@3.0.0"
+    - "env-paths@2.2.1"
+    - "exponential-backoff@3.1.3"
+    - "fdir@6.5.0"
+    - "graceful-fs@4.2.11"
+    - "isexe@4.0.0"
+    - "minipass@7.1.3"
+    - "minizlib@3.1.0"
+    - "nopt@10.0.1"
+    - "picomatch@4.0.7"
+    - "proc-log@7.0.0"
+    - "tar@7.5.22"
+    - "tinyglobby@0.2.17"
+    - "undici@8.13.1"
+    - "which@7.0.0"
+    - "yallist@5.0.0"
+
     - "spdx-exceptions"                       # list of SPDX standard license exceptions, released under CC-BY-3.0 (https://github.com/jslicense/spdx-exceptions.json?tab=readme-ov-file#copyright-and-licensing)
 
     # Not a package. Running vitest in a workspace leaves a `node_modules/.vite`
@@ -63,6 +87,12 @@ ignored:
 #                                        the matcher sees a compound file and gives up.
 #   terser              -> bsd-2-clause  package.json says BSD-2-Clause; its LICENSE
 #                                        adds a copyright preamble before the BSD-2 body.
+#   intl-messageformat  -> bsd-3-clause  package.json says BSD-3-Clause; its LICENSE.md
+#                                        opens with a copyright line and "See below for
+#                                        terms" before the BSD-3 body.
+#   @fastify/deepmerge  -> mit           package.json says MIT; its LICENSE puts a team
+#                                        attribution line between the copyright line and
+#                                        the MIT grant, which defeats the matcher.
 #   go-toml/v2/internal/parserbridge -> mit
 #                                        its LICENSE is the verbatim MIT text, matched
 #                                        as mit on the parent module and every sibling
@@ -80,6 +110,12 @@ ignored:
 #   arduino-cli/internal/cleanup -> gpl-3.0
 #                                        LICENSE.txt matches GPL-3.0; license_header.tpl
 #                                        and README.md are read as license files too.
+#   secure-json-parse   -> bsd-3-clause  package.json says BSD-3-Clause; its LICENSE lists
+#                                        contributor links before the BSD-3 body.
+#   diff (9.0.0)        -> bsd-3-clause  package.json says BSD-3-Clause; its LICENSE opens
+#                                        with a "BSD 3-Clause License" title line.
+#   cookie-es           -> mit           package.json says MIT; its LICENSE has three
+#                                        copyright blocks before the MIT grant.
 #
 # `licensed cache` keeps an existing record while its version matches, so the edits
 # survive regeneration. They do NOT survive a version bump: licensed re-detects, the

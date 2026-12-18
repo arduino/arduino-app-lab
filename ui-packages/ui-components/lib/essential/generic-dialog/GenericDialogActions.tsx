@@ -1,9 +1,10 @@
 import clsx from 'clsx';
+import { ReactElement } from 'react';
 
 import styles from './generic-dialog.module.scss';
 
 export interface GenericDialogActionsProps {
-  children: JSX.Element;
+  children: ReactElement;
   classes?: {
     container?: string;
   };
@@ -12,7 +13,7 @@ export interface GenericDialogActionsProps {
 export const GenericDialogActions: React.FC<GenericDialogActionsProps> = ({
   children,
   classes,
-}: GenericDialogActionsProps): JSX.Element => (
+}: GenericDialogActionsProps): ReactElement => (
   <div className={clsx(styles['dialog-actions'], classes?.container)}>
     {children}
   </div>

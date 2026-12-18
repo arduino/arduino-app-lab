@@ -1,3 +1,5 @@
+import { ReactElement } from 'react';
+
 import { BrickIcon } from '../../brick-icon';
 import { EmojiPreview } from '../../emoji-picker/sub-components/EmojiPreview';
 import { ExampleTableIcon } from '../../examples/examples.type';
@@ -8,7 +10,7 @@ export interface TableIconProps {
 
 // Renders the VM icon descriptor: emoji for core categories, BrickIcon for
 // bricks (BrickIcon maps the category to a glyph and falls back to misc).
-export const TableIcon = ({ icon }: TableIconProps): JSX.Element | null => {
+export const TableIcon = ({ icon }: TableIconProps): ReactElement | null => {
   if (!icon) {
     return null;
   }

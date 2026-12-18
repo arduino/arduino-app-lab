@@ -1,0 +1,134 @@
+@use "../../../../typography/typography.module.scss" as typography;
+
+.popover {
+  display: flex;
+  flex-direction: column;
+  min-width: 228px;
+}
+
+.menu {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: auto;
+  outline: none;
+  font-family: typography.$open-sans-font-family;
+  color: var(--text-default);
+}
+
+.section {
+  display: flex;
+  flex-direction: column;
+}
+
+.item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  padding: 0 12px;
+  box-sizing: border-box;
+  border-radius: 4px;
+  font-size: 14px;
+  line-height: 22px;
+  color: var(--text-default);
+  cursor: pointer;
+  outline: none;
+
+  &[data-hovered],
+  &[data-focus-visible],
+  &[data-pressed] {
+    background-color: var(--component-bg-flexible);
+  }
+
+  &[data-disabled] {
+    color: var(--text-disabled);
+    cursor: not-allowed;
+  }
+
+  &.destructive:not([data-disabled]) {
+    color: var(--feedback-error-default);
+  }
+}
+
+.icon {
+  flex-shrink: 0;
+  width: 20px;
+  height: 20px;
+  padding: 2px;
+  box-sizing: border-box;
+
+  path {
+    fill: currentColor;
+  }
+}
+
+.text {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  flex: 1;
+  min-width: 0;
+}
+
+.label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.description,
+.shortcut {
+  font-size: 12px;
+  line-height: 19px;
+  color: var(--text-subtle);
+  white-space: nowrap;
+}
+
+.shortcut {
+  margin-left: auto;
+  font-family: inherit;
+}
+
+.trailing {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  min-height: 36px;
+  padding: 0 12px;
+  box-sizing: border-box;
+  font-size: 12px;
+  line-height: 19px;
+  color: var(--text-subtle);
+}
+
+.separator {
+  height: 1px;
+  margin: 0;
+  border: none;
+  background-color: var(--border-default);
+}
+
+.small {
+  .item,
+  .header {
+    min-height: 28px;
+  }
+
+  .item {
+    font-size: 12px;
+    line-height: 19px;
+  }
+
+  .description,
+  .shortcut,
+  .header {
+    font-size: 10px;
+    line-height: 16px;
+  }
+}

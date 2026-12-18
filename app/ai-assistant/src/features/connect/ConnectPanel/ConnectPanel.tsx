@@ -22,9 +22,8 @@ export const ConnectPanel: React.FC = () => {
   const {
     agents,
     expandedId,
-    installingId,
+    operationById,
     installedById,
-    installProgress,
     toast,
     dismissToast,
     showError,
@@ -116,8 +115,11 @@ export const ConnectPanel: React.FC = () => {
           {agents.map((agent) => {
             const expanded = expandedId === agent.id;
             const installed = installedById[agent.id];
-            const installing = installingId === agent.id;
-            const anyInstalling = installingId !== undefined;
+            const operation = operationById[agent.id];
+            const installing =
+              operation !== undefined && operation.kind !== 'uninstall';
+            // Any op counts, an uninstall from Settings too.
+            const anyBusy = Object.keys(operationById).length > 0;
             return (
               <li key={agent.id}>
                 <AgentCard
@@ -129,13 +131,13 @@ export const ConnectPanel: React.FC = () => {
                       comingSoon={agent.comingSoon}
                       cancelling={expanded}
                       installing={installing}
-                      installProgressPct={installProgress?.pct ?? 0}
+                      installProgressPct={operation?.progress?.pct ?? 0}
                       checking={installed === undefined}
                       installed={installed === true}
                       connected={false}
                       // Nothing to connect: its card opens to the providers and Start building.
                       manageOnly={Boolean(agent.usableWithoutKey)}
-                      busy={anyInstalling}
+                      busy={anyBusy}
                       onCancel={handleCancel}
                       onInstall={(): void => void handleInstall(agent.id)}
                       onConnect={(): void => handleConnect(agent.id)}
@@ -175,13 +177,13 @@ export const ConnectPanel: React.FC = () => {
           {notice !== undefined && (
             <Toast
               // Keyed by its text: a second notice restarts the timer the first one left running.
-              key={notice}
-              variant="success"
+              key={notice.message}
+              variant={notice.variant}
               autoDismiss
               onDismiss={dismissNotice}
               dismissLabel={formatMessage(messages.dismiss)}
             >
-              {notice}
+              {notice.message}
             </Toast>
           )}
         </div>

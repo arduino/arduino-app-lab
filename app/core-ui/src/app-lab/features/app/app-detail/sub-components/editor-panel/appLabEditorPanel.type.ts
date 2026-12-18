@@ -88,6 +88,8 @@ export type EditorPanelLogicParams = {
   onLspStateChange?: (lspId: LspId, state: LspState) => void;
   onToggleAgentPanel?: VoidFunction;
   agentPanelOpen?: boolean;
+  /** Opens Search in files; the editor's context menu offers it. */
+  searchInFiles?: VoidFunction;
 } & Pick<
   UseLSP,
   | 'isLspEnabled'

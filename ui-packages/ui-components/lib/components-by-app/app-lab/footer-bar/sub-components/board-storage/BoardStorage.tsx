@@ -1,4 +1,5 @@
 import { HardwareStorage } from '@cloud-editor-mono/images/assets/icons';
+import { ReactElement } from 'react';
 
 import { SystemResources } from '../../FooterBar.type';
 import { BoardHardware } from '../board-hardware/BoardHardware';
@@ -19,7 +20,7 @@ export const BoardStorage = ({
   systemResources,
   boardType,
   bytesToGiB,
-}: BoardStorageProps): JSX.Element => {
+}: BoardStorageProps): ReactElement => {
   const isVentuno = boardType?.toLowerCase().includes('ventuno') ?? false;
   const rootDiskUsed = systemResources?.root?.value?.used ?? 0;
   const rootDiskTotal = systemResources?.root?.value?.total ?? 0;

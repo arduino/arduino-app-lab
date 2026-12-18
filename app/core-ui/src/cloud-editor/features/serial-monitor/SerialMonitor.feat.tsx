@@ -1,3 +1,4 @@
+import { Config } from '@cloud-editor-mono/common';
 import {
   SerialMonitor,
   SerialMonitorLogic,
@@ -17,7 +18,10 @@ const SerialMonitorFeat: React.FC = () => {
   );
 
   return !userNotTargetAudience ? (
-    <SerialMonitor serialMonitorLogic={serialMonitorLogic} />
+    <SerialMonitor
+      serialMonitorLogic={serialMonitorLogic}
+      useWebWorker={!Config.DISABLE_WEB_WORKER}
+    />
   ) : (
     <div>{'You do not have access to this page'}</div>
   );

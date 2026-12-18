@@ -1,5 +1,6 @@
 import { TextLink } from '@cloud-editor-mono/images/assets/icons';
 import clsx from 'clsx';
+import { ReactElement } from 'react';
 
 import styles from '../settings-section.module.scss';
 
@@ -19,7 +20,7 @@ export const ExternalLink = ({
   className,
   target = '_blank',
   onOpenExternal,
-}: ExternalLinkProps): JSX.Element => {
+}: ExternalLinkProps): ReactElement => {
   const handleClick = (e: React.MouseEvent<HTMLAnchorElement>): void => {
     e.preventDefault();
     onOpenExternal(href);

@@ -3,7 +3,7 @@ name: inline-style-parser
 version: 0.1.1
 type: npm
 summary: An inline style parser.
-homepage: 
+homepage:
 license: mit
 licenses:
 - sources: README.md

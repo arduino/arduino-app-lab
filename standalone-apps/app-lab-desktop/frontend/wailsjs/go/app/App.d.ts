@@ -99,6 +99,8 @@ export function ApplyBoardUpdate(arg1:boolean,arg2:string):Promise<any>;
 
 export function CancelFlash():Promise<void>;
 
+export function CancelSearch():Promise<void>;
+
 export function CarrierDisable(arg1:string,arg2:string):Promise<void>;
 
 export function CarrierEnable(arg1:string,arg2:string,arg3:Array<carrier.EnableDeviceConfig>):Promise<void>;
@@ -263,6 +265,8 @@ export function RenameFile(arg1:string,arg2:string,arg3:boolean):Promise<void>;
 
 export function RenameFolder(arg1:string,arg2:string,arg3:boolean):Promise<void>;
 
+export function ReplaceInApp(arg1:Array<fs.FileReplace>):Promise<Array<fs.FileReplaceResult>>;
+
 export function RuntimeCancelInstall(arg1:string):Promise<void>;
 
 export function RuntimeCheckUpdate(arg1:string):Promise<airuntime.UpdateCheck>;
@@ -272,6 +276,8 @@ export function RuntimeInstall(arg1:string):Promise<void>;
 export function RuntimeStatus(arg1:string):Promise<airuntime.Status>;
 
 export function RuntimeUninstall(arg1:string):Promise<void>;
+
+export function SearchInApp(arg1:string,arg2:string,arg3:fs.SearchOptions):Promise<fs.SearchResult>;
 
 export function SelectAppDialog():Promise<string>;
 

@@ -9,6 +9,7 @@ import { setCSSVariable } from '@cloud-editor-mono/common';
 // import { uniq } from 'lodash-es';
 import {
   Key,
+  ReactElement,
   useCallback,
   useContext,
   useEffect,
@@ -19,7 +20,6 @@ import {
 import { usePrevious, useUnmount } from 'react-use';
 
 import { Button, ButtonType } from '../../../essential/button';
-// import { MultiSelect } from '../../../essential/multi-select';
 import { SearchField } from '../../../essential/search-field';
 import useDebouncedSearch from '../../../essential/search-field/useDebouncedSearch';
 import { useI18n } from '../../../i18n/useI18n';
@@ -33,7 +33,7 @@ import styles from './libraries.module.scss';
 import LibrariesList from './LibrariesList';
 import { sidenavLibrariesTabs } from './librariesSpec';
 
-export function Libraries(): JSX.Element {
+export function Libraries(): ReactElement {
   const { getLibraries, getLibrary, getCustomLibrary } =
     useContext(SidenavContext);
   const {
@@ -57,7 +57,7 @@ export function Libraries(): JSX.Element {
 
   // const [showFilters, setShowFilters] = useState(false);
   const filtersOverflowVisible = useRef(false);
-  const filtersOverflowVisibleTimeoutId = useRef<number>();
+  const filtersOverflowVisibleTimeoutId = useRef<number | undefined>(undefined);
 
   // const [selectedBoards, setSelectedBoards] = useState<
   //   ArduinoBuilderBoardv3WithId[] | undefined

@@ -64,6 +64,9 @@ export function useEditorFiles({
   appDirListed,
   appBricks,
   appBricksFailed,
+  bricks,
+  bricksPending = false,
+  bricksFailed = false,
   getUnsavedFilesSubject,
 }: UseEditorFilesParams): UseEditorFilesReturn {
   const enabled = appDirListed && defaultFilePath !== undefined;
@@ -76,7 +79,7 @@ export function useEditorFiles({
   // The same, as state: the ref alone re-renders nothing when it flips.
   const [tabsHydrated, setTabsHydrated] = useState(false);
   // The board the tabs on screen were restored on. A board switch gives the entity the next board's serial before the tabs reset, so a write then would store this board's tabs as the next one's.
-  const restoredOn = useRef<{ board?: string }>();
+  const restoredOn = useRef<{ board?: string } | undefined>(undefined);
 
   const queryClient = useQueryClient();
   const { data: storedRecord } = useQuery({
@@ -100,28 +103,39 @@ export function useEditorFiles({
     withoutGone: OpenFilesStoreItem;
   }>();
   // A check holds only for what it saw: after a board switch an example app has the same record, and the first render still shows the last board's brick list.
+  const brickLookupFailed = !!appBricksFailed || bricksFailed;
   const checkedNow =
     !!checked &&
     checked.record === storedRecord &&
     checked.board === boardId &&
-    checked.bricksFailed === !!appBricksFailed;
+    checked.bricksFailed === brickLookupFailed;
   useEffect(() => {
-    if (tabsHydrated || !storedRecord || !appPath || checkedNow) {
+    const canCheckStoredTabs =
+      !tabsHydrated &&
+      !!storedRecord &&
+      !!appPath &&
+      !checkedNow &&
+      !bricksPending;
+
+    if (!canCheckStoredTabs) {
+      return undefined;
+    }
+    if (brickLookupFailed) {
+      setChecked({
+        record: storedRecord,
+        board: boardId,
+        bricksFailed: true,
+        withoutGone: storedRecord,
+      });
       return undefined;
     }
     if (!appBricks) {
-      if (appBricksFailed) {
-        setChecked({
-          record: storedRecord,
-          board: boardId,
-          bricksFailed: true,
-          withoutGone: storedRecord,
-        });
-      }
       return undefined;
     }
     // A brick tab is named by the brick's id, which a stat would not find in the app folder.
-    const brickIds = new Set(appBricks.map((brick) => brick.id));
+    const brickIds = new Set(
+      [...appBricks, ...(bricks ?? [])].map((brick) => brick.id),
+    );
     const ids = Array.from(new Set(storedTabIds(storedRecord))).filter(
       (id) => !brickIds.has(id),
     );
@@ -146,7 +160,9 @@ export function useEditorFiles({
     storedRecord,
     appPath,
     appBricks,
-    appBricksFailed,
+    brickLookupFailed,
+    bricks,
+    bricksPending,
     boardId,
   ]);
 
@@ -183,6 +199,7 @@ export function useEditorFiles({
     appFilePaths,
     appBricks,
     externalPaths,
+    bricks,
   );
 
   // Latest catalogue, read by `closeFile` to pick a next selection that

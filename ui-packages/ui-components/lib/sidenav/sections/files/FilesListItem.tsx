@@ -2,7 +2,7 @@ import {
   FileNameValidation,
   FileNameValidationItem,
   SelectableFileData,
-} from '@cloud-editor-mono/ide-workbench/lib/editor-tabs-bar/index';
+} from '@cloud-editor-mono/ide-toolkit/lib/editor-tabs-bar/index';
 import {
   ThreeDots,
   UnsavedBadge,

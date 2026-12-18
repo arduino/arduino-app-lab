@@ -1,4 +1,4 @@
-import { SelectableFileData } from '@cloud-editor-mono/ide-workbench/lib/editor-tabs-bar/index';
+import { SelectableFileData } from '@cloud-editor-mono/ide-toolkit/lib/editor-tabs-bar/index';
 import { Key } from 'react';
 
 import NoResults from '../common/NoResults';

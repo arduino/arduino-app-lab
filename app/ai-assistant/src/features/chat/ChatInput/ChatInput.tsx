@@ -3,30 +3,19 @@ import {
   ChatStopFilled,
 } from '@cloud-editor-mono/images/assets/icons';
 import { useI18n } from '@cloud-editor-mono/ui-components/lib/components-by-app/app-lab';
+import clsx from 'clsx';
 
 import { messages } from '../../../messages';
 import { AgentMode, AgentModel } from '../../../services';
 import { type PickerOptionContent, PickerSubmenu } from '../../../ui';
 import styles from './chat-input.module.scss';
-import {
-  modeLabel,
-  modelLabel,
-  modelMenu,
-  useChatInputLogic,
-} from './ChatInput.logic';
+import { modeLabel, useChatInputLogic } from './ChatInput.logic';
 import { ChatInputPicker } from './ChatInputPicker';
-
-// Not model ids: the engine's ids are "provider/model".
-const ADD_PROVIDER_ID = 'add-provider';
-const OTHER_MODELS_ID = 'other-models';
-
-type ModelMenuItem = AgentModel & {
-  hint?: string;
-  dividerAfter?: boolean;
-  groupLabel?: string;
-  submenu?: boolean;
-  expanded?: boolean;
-};
+import {
+  ADD_PROVIDER_ID,
+  modelLabel,
+  OTHER_MODELS_ID,
+} from './utils/modelMenu';
 
 interface ChatInputProps {
   isStreaming: boolean;
@@ -78,9 +67,13 @@ export const ChatInput: React.FC<ChatInputProps> = ({
     openPicker,
     togglePicker,
     closePicker,
-    otherModelsOpen,
     toggleOtherModels,
     closeOtherModels,
+    modelQuery,
+    setModelQuery,
+    modelSearchable,
+    modelItems,
+    otherModels,
     inputRef,
     onComposerKeyDown,
     submit,
@@ -93,45 +86,20 @@ export const ChatInput: React.FC<ChatInputProps> = ({
     onSend,
     models,
     currentModelId,
+    providerNames,
+    modelMenuLabels: {
+      otherModels: formatMessage(messages.modelPickerOtherModels),
+      freeModels: freeModelsLabel,
+      addProvider: onAddProvider && {
+        name: formatMessage(messages.modelPickerAddProvider),
+        hint: formatMessage(messages.modelPickerAddProviderHint),
+      },
+    },
     modes,
     currentModeId,
   });
 
-  const menu = providerNames && modelMenu(models, providerNames);
-  const otherModels = menu?.otherModels ?? [];
   const otherModelsLabel = formatMessage(messages.modelPickerOtherModels);
-  const firstLevel: ModelMenuItem[] = menu
-    ? [
-        ...menu.groups.flatMap((group) =>
-          group.models.map((model, i) =>
-            i === 0 ? { ...model, groupLabel: group.label } : model,
-          ),
-        ),
-        ...menu.freeModels,
-        ...(otherModels.length > 0
-          ? [
-              {
-                id: OTHER_MODELS_ID,
-                name: otherModelsLabel,
-                submenu: true,
-                expanded: otherModelsOpen,
-              },
-            ]
-          : []),
-      ]
-    : models;
-  const modelItems: ModelMenuItem[] =
-    onAddProvider && firstLevel.length > 0
-      ? [
-          ...firstLevel.slice(0, -1),
-          { ...firstLevel[firstLevel.length - 1], dividerAfter: true },
-          {
-            id: ADD_PROVIDER_ID,
-            name: formatMessage(messages.modelPickerAddProvider),
-            hint: formatMessage(messages.modelPickerAddProviderHint),
-          },
-        ]
-      : firstLevel;
 
   return (
     <div className={styles['chat-input']}>
@@ -234,8 +202,24 @@ export const ChatInput: React.FC<ChatInputProps> = ({
                 inputRef.current?.focus();
               }}
               classes={
-                menu ? { menu: styles['chat-input-model-menu'] } : undefined
+                providerNames
+                  ? { menu: styles['chat-input-model-menu'] }
+                  : undefined
               }
+              search={
+                modelSearchable
+                  ? {
+                      value: modelQuery,
+                      onChange: setModelQuery,
+                      placeholder: formatMessage(
+                        messages.modelPickerSearchPlaceholder,
+                      ),
+                    }
+                  : undefined
+              }
+              emptyState={formatMessage(messages.modelPickerNoMatch, {
+                query: modelQuery.trim(),
+              })}
               renderSubmenu={
                 otherModels.length > 0
                   ? (anchor): React.ReactNode => (
@@ -260,7 +244,10 @@ export const ChatInput: React.FC<ChatInputProps> = ({
                         }}
                         onClose={closeOtherModels}
                         label={otherModelsLabel}
-                        className={styles['chat-input-model-menu']}
+                        className={clsx(
+                          styles['chat-input-model-menu'],
+                          styles['chat-input-model-submenu'],
+                        )}
                       />
                     )
                   : undefined

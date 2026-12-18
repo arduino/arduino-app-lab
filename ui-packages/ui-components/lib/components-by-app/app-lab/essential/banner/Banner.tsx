@@ -1,18 +1,18 @@
-import { ThreeDots } from '@cloud-editor-mono/images/assets/icons';
 import clsx from 'clsx';
-import { Key, ReactNode } from 'react';
+import { FC, ReactElement, SVGProps } from 'react';
 
-import { DropdownMenuButton } from '../../../../essential/dropdown-menu';
 import { ArcSpinner } from '../../../../essential/loader';
-import { XSmall, XXSmall, XXXSmall } from '../../../shared';
+import { useI18n, XSmall, XXSmall, XXXSmall } from '../../../shared';
+import { ButtonSize } from '../button';
+import { Menu, MenuButton, MenuItem, MenuTrigger } from '../menu';
 import styles from './banner.module.scss';
+import { messages } from './messages';
 
 export type BannerAction = {
   id: string;
   label: string;
-  labelPrefix?: ReactNode;
-  truncateLabel?: boolean;
-  danger?: boolean;
+  icon?: FC<SVGProps<SVGSVGElement>>;
+  isDestructive?: boolean;
   onSelect: () => void;
 };
 
@@ -43,19 +43,21 @@ export type BannerProps = (
     }
 ) & { className?: string };
 
-const ProgressBar = ({ progress }: { progress: number }): JSX.Element => (
+const ProgressBar = ({ progress }: { progress: number }): ReactElement => (
   <div className={styles['progress-bar']}>
     <div className={clsx(styles['progress'], styles[`p${progress}`])} />
   </div>
 );
 
-const IndeterminateBar = (): JSX.Element => (
+const IndeterminateBar = (): ReactElement => (
   <div className={styles['waiting-indicator']}>
     <div className={styles['indicator']} />
   </div>
 );
 
-export const Banner = (props: BannerProps): JSX.Element => {
+export const Banner = (props: BannerProps): ReactElement => {
+  const { formatMessage } = useI18n();
+
   switch (props.type) {
     case 'waiting':
       return (
@@ -106,46 +108,28 @@ export const Banner = (props: BannerProps): JSX.Element => {
           <div className={styles['operation-header']}>
             <XSmall className={styles['banner-title']}>{props.title}</XSmall>
             {actions?.length ? (
-              <DropdownMenuButton
-                sections={[
-                  {
-                    name: 'operation-actions',
-                    items: actions.map((action) => ({
-                      id: action.id,
-                      label: action.label,
-                      labelPrefix: action.labelPrefix,
-                      ...(action.truncateLabel
-                        ? {
-                            node: (
-                              <>
-                                {action.labelPrefix}
-                                <span
-                                  className={styles['operation-action-label']}
-                                >
-                                  {action.label}
-                                </span>
-                              </>
-                            ),
-                          }
-                        : {}),
-                      ...(action.danger
-                        ? { itemClassName: styles['danger'] }
-                        : {}),
-                    })),
-                  },
-                ]}
-                onAction={(key: Key): void =>
-                  actions.find((action) => action.id === key)?.onSelect()
-                }
-                useStaticPosition={false}
-                // Opens on press: an item drawn under the pointer would run on release.
+              <MenuTrigger
                 placement="bottom end"
-                buttonChildren={<ThreeDots />}
-                classes={{
-                  dropdownMenuButton: styles['operation-actions-button'],
-                  dropdownMenuItem: styles['operation-actions-item'],
-                }}
-              />
+                popoverClassName={styles['operation-actions-popover']}
+              >
+                <MenuButton
+                  label={formatMessage(messages.actionsLabel)}
+                  size={ButtonSize.XXSmall}
+                />
+                <Menu size="small">
+                  {actions.map((action) => (
+                    <MenuItem
+                      key={action.id}
+                      id={action.id}
+                      icon={action.icon}
+                      isDestructive={action.isDestructive}
+                      onAction={action.onSelect}
+                    >
+                      {action.label}
+                    </MenuItem>
+                  ))}
+                </Menu>
+              </MenuTrigger>
             ) : null}
           </div>
           <XXXSmall className={styles['banner-description']}>

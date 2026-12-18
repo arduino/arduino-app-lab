@@ -149,6 +149,31 @@ describe('the model id on the wire', () => {
 
       expect(result.id).toBe(ENCODED_ID);
     });
+
+    it('passes the cancellation signal to the HTTP request and preserves the response', async () => {
+      const installed = model({ origin: 'edge-impulse-user-project' });
+      const controller = new AbortController();
+      httpPutMock.mockResolvedValue(installed);
+
+      const result = await installEIModelV1Request(
+        'key',
+        '1',
+        '2',
+        ORIGIN,
+        controller,
+      );
+
+      expect(httpPutMock).toHaveBeenCalledWith(
+        expect.objectContaining({
+          url: ORIGIN,
+          endpoint: '/v1/models/ei/projects/1',
+          body: { impulse_id: 2 },
+          headers: { 'x-api-key': 'key' },
+          wretchOptions: { signal: controller.signal },
+        }),
+      );
+      expect(result).toEqual(installed);
+    });
   });
 
   describe('a path naming a model sends the id as it arrived', () => {

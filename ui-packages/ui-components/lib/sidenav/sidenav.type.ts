@@ -4,7 +4,7 @@ import {
   FileNameValidationResult,
   RenameFileHandler,
   SelectableFileData,
-} from '@cloud-editor-mono/ide-workbench/lib/editor-tabs-bar/index';
+} from '@cloud-editor-mono/ide-toolkit/lib/editor-tabs-bar/index';
 import {
   CodeIcon,
   TechReference,
@@ -31,7 +31,6 @@ import {
   SketchData,
   TransmissionTag,
 } from '@cloud-editor-mono/infrastructure';
-import { PressEvent } from '@react-aria/interactions';
 import { PressEvents } from '@react-types/shared';
 import {
   FetchNextPageOptions,
@@ -39,8 +38,9 @@ import {
   InfiniteQueryObserverResult,
   QueryKey,
 } from '@tanstack/react-query';
-import { Key } from 'react';
+import { Key, ReactElement } from 'react';
 import { FunctionComponent, SVGProps } from 'react';
+import { PressEvent } from 'react-aria';
 import { MessageDescriptor } from 'react-intl';
 
 import {
@@ -357,7 +357,7 @@ export type SidenavSections = {
   [Property in SidenavItemId]: (
     logic: ContentLogicMap[Property],
     key?: string,
-  ) => JSX.Element;
+  ) => ReactElement;
 };
 
 export type HeaderMap = {

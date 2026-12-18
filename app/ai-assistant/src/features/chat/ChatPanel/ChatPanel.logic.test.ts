@@ -1220,6 +1220,27 @@ describe('useChatLogic', () => {
     });
   });
 
+  // claude-agent-acp 0.85.0 takes "auto" on a model without it and runs "acceptEdits", reported before set_mode answers.
+  it('shows the mode the agent runs when it takes a pick as another', async () => {
+    const { result } = renderHook(() => useChatLogic());
+    await waitFor(() => expect(result.current.currentModeId).toBe('build'));
+    services.setSessionMode.mockImplementationOnce(async () => {
+      updateHandlers.forEach((handler) =>
+        handler('sess-1', { type: 'mode_change', modeId: 'acceptEdits' }),
+      );
+    });
+    services.getSessionState.mockResolvedValue({
+      ...sessionState(),
+      modeId: 'acceptEdits',
+    });
+
+    await act(async () => {
+      await result.current.setMode('auto');
+    });
+
+    expect(result.current.currentModeId).toBe('acceptEdits');
+  });
+
   it('says so when the agent refuses a model the user picked', async () => {
     const { result } = renderHook(() => useChatLogic());
     await waitFor(() => expect(result.current.currentModelId).toBe('opus'));

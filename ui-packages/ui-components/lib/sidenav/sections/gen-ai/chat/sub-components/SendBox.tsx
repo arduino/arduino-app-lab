@@ -10,6 +10,7 @@ import clsx from 'clsx';
 import {
   ForwardedRef,
   forwardRef,
+  ReactElement,
   useCallback,
   useContext,
   useEffect,
@@ -161,7 +162,7 @@ const SendBox = forwardRef(
       el.style.height = Math.min(el.scrollHeight, maxHeight) + 'px';
     };
 
-    const renderQuickActionList = (): JSX.Element => {
+    const renderQuickActionList = (): ReactElement => {
       return (
         <DropdownMenuButton
           isOpened
@@ -183,7 +184,7 @@ const SendBox = forwardRef(
       );
     };
 
-    const renderSketchGeneration = (): JSX.Element => {
+    const renderSketchGeneration = (): ReactElement => {
       return (
         <div className={styles['sketch-generation-container']}>
           <div className={styles['sketch-generation-label']}>
@@ -226,7 +227,7 @@ const SendBox = forwardRef(
 
     const renderQuickActionLabel = (
       action: QuickActionItemIds,
-    ): JSX.Element => {
+    ): ReactElement => {
       return (
         <div className={styles['quick-action-input-label']}>
           {isSketchGeneration && !isSketchGenerationDisabled && <CodeIcon />}

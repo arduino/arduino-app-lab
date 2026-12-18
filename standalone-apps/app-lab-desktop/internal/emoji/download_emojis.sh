@@ -16,7 +16,6 @@ function removeVariants() {
   if [[ ! -d "$EMOJI_DIR" ]]; then
     return
   fi
-  echo "Removing unnecessary variant files"
   find "$EMOJI_DIR" -name '*_1f3*.svg' -exec rm -f {} \; || true
 }
 
@@ -46,8 +45,10 @@ function getLatestReleaseTag() {
 # Clones the Noto Emoji repository at the specified tag into a temporary directory.
 function cloneRepo() {
   local tag="$1"
-  echo "Cloning Noto Emoji repository at tag $tag"
-  git clone --depth 1 --branch "$tag" "$REPO_URL" "$TEMP_DIR"
+  # Fetched by ref: a shallow clone with --branch warns "is not a commit!" for an annotated tag.
+  git init --quiet "$TEMP_DIR"
+  git -C "$TEMP_DIR" fetch --quiet --depth 1 "$REPO_URL" "refs/tags/$tag"
+  git -C "$TEMP_DIR" checkout --quiet FETCH_HEAD
 }
 
 # The SVGs downloaded here are embedded into App Lab and attributed in
@@ -72,31 +73,25 @@ function checkLicenses() {
 # Copies emoji SVG files from the cloned repo to the local emojis directory.
 function copyEmojis() {
   local emojisSrc="$TEMP_DIR/svg"
-  echo "Copying emoji SVG files"
   copyDir "$emojisSrc" "$EMOJI_DIR"
-  echo "Emoji SVG files copied"
 }
 
 # Copies flag SVG files from the cloned repo to the local emojis directory.
 function copyFlags() {
   local flagsSrc="$TEMP_DIR/third_party/region-flags/waved-svg"
-  echo "Copying flag SVG files"
   copyDir "$flagsSrc" "$EMOJI_DIR"
-  echo "Flag SVG files copied"
 }
 
 # Prepares the emoji assets by cloning the latest release, copying files,
 # removing variants, and cleaning up.
 function fetchEmojiAssets() {
   if [[ -d "$EMOJI_DIR" ]]; then
-    echo "Emoji assets already downloaded"
     exit 0
   else
-    echo "Downloading emoji assets"
+    echo "🔄 Downloading emoji assets"
   fi
 
   if [[ -d "$TEMP_DIR" ]]; then
-    echo "Removing existing temp directory"
     rm -rf "$TEMP_DIR"
   fi
 
@@ -112,14 +107,12 @@ function fetchEmojiAssets() {
   checkLicenses
 
   if [[ -d "$EMOJI_DIR" ]]; then
-    echo "Removing existing emoji directory"
     rm -rf "$EMOJI_DIR"
   fi
 
   copyEmojis
   copyFlags
 
-  echo "Cleaning up temporary directory"
   rm -rf "$TEMP_DIR"
 
   removeVariants

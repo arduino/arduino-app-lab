@@ -1,7 +1,7 @@
 import {
   GetCode,
   GetCodeInstanceId,
-} from '@cloud-editor-mono/ide-workbench/lib/code-mirror/codeMirror.type';
+} from '@cloud-editor-mono/ide-toolkit/lib/code-mirror/codeMirror.type';
 import {
   AiUserPlan,
   ManagedOtaErrors,

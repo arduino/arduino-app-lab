@@ -80,7 +80,7 @@ func arduinoDirBaseName() string {
 const FileScheme = "file://"
 
 // Must match LSP_LANGS in
-// ui-packages/ide-workbench/lib/code-mirror/extensions/lsp/lsp-consts.ts,
+// ui-packages/ide-toolkit/lib/code-mirror/extensions/lsp/lsp-consts.ts,
 // plus SYNC_ONLY_EXTENSIONS in
 // standalone-apps/app-lab-desktop/frontend/src/services/lspFileExtensions.test.ts,
 // which fails when the two lists differ.
@@ -251,7 +251,7 @@ func getWorkspaceFilePathFromRemoteFilePath(filePath string) (string, error) {
 
 // workspacePathIn maps a board app path to its copy under appDir.
 func workspacePathIn(appDir, filePath string) (string, error) {
-	slog.Info("getWorkspaceFilePathFromRemoteFilePath", "filePath", filePath)
+	slog.Debug("getWorkspaceFilePathFromRemoteFilePath", "filePath", filePath)
 
 	// strip the "<boardAppsRootDir>/<appName>/" prefix
 	rel := strings.TrimPrefix(filePath, boardAppsRootDir)
@@ -726,7 +726,7 @@ func InitLspWorkspace(conn remote.RemoteConn, appPath string) error {
 	workspaceMu.Lock()
 	defer workspaceMu.Unlock()
 
-	slog.Info("InitLspWorkspace", "appPath", appPath)
+	slog.Debug("InitLspWorkspace", "appPath", appPath)
 
 	dstPath := GetLspTempWorkspaceAppDir()
 
@@ -755,7 +755,7 @@ func InitLspWorkspace(conn remote.RemoteConn, appPath string) error {
 		return nil
 	}
 
-	slog.Info("copy app workspace completed", "dst", dstPath)
+	slog.Debug("copy app workspace completed", "dst", dstPath)
 	return nil
 }
 
@@ -834,7 +834,7 @@ func copyRemoteLspTree(conn remote.RemoteConn, src, dst string) (bool, error) {
 }
 
 func writeWorkspaceFile(path string, r io.Reader) error {
-	slog.Info("writeWorkspaceFile", "path", path)
+	slog.Debug("writeWorkspaceFile", "path", path)
 
 	if err := os.MkdirAll(filepath.Dir(path), 0755); err != nil {
 		return err

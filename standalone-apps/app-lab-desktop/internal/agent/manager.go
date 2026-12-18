@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"log/slog"
 	"regexp"
 	"slices"
@@ -48,6 +49,8 @@ type ManagerConfig struct {
 	SessionScope func(SessionID) (cwd string, ws SessionWorkspace, err error)
 	// Picks keeps each chat's model and mode, for a load to put back; optional, and without it a load keeps what the engine chose.
 	Picks PickStore
+	// AuthMethod is the ACP method to sign in with after every initialize, a crash restart's included; empty skips it.
+	AuthMethod string
 }
 
 // workspaceRebinder is implemented by the real connection: a rename has to reach the sessions already open on the app.
@@ -123,6 +126,8 @@ type liveSession struct {
 	resuming bool
 	// Loaded before a prompt: its replay goes to the log, emptied for it, and not to the UI, which shows that history already.
 	muted bool
+	// The mode changes the engine reported: one during a set_mode is the mode it runs instead (claude-agent-acp 0.85.0 runs "auto" as "acceptEdits" on a model without Auto).
+	modeReports int
 	// The running engine created, loaded or resumed it: prompted otherwise, the CLI answers "Session not found".
 	loaded   bool
 	runShown bool          // the running turn sent an update that only a run sends
@@ -260,6 +265,12 @@ func (m *Manager) launch(initCtx context.Context) error {
 	if err != nil {
 		_ = m.agent.Stop()
 		return err
+	}
+	if m.cfg.AuthMethod != "" {
+		if err := conn.Authenticate(initCtx, m.cfg.AuthMethod); err != nil {
+			_ = m.agent.Stop()
+			return fmt.Errorf("sign in with %q: %w", m.cfg.AuthMethod, err)
+		}
 	}
 	m.mu.Lock()
 	m.conn = conn
@@ -405,12 +416,12 @@ func (m *Manager) NewSession(ctx context.Context, cwd string, ws SessionWorkspac
 	return m.newSession(ctx, cwd, ws, true)
 }
 
-// NewProbeSession opens a chat the user never sees on the engine's own model: its turn must not be billed to the model a new chat starts on.
+// NewProbeSession opens a chat the user never sees on the engine's own model and mode: its turn must not be billed to the model a new chat starts on.
 func (m *Manager) NewProbeSession(ctx context.Context, cwd string) (SessionID, error) {
 	return m.newSession(ctx, cwd, SessionWorkspace{}, false)
 }
 
-func (m *Manager) newSession(ctx context.Context, cwd string, ws SessionWorkspace, onNewChatModel bool) (SessionID, error) {
+func (m *Manager) newSession(ctx context.Context, cwd string, ws SessionWorkspace, asNewChat bool) (SessionID, error) {
 	conn, _, err := m.engine(ctx, nil) // a new chat's first prompt opens it, so it waits for a crash restart as a prompt does
 	if err != nil {
 		return "", err
@@ -420,23 +431,44 @@ func (m *Manager) newSession(ctx context.Context, cwd string, ws SessionWorkspac
 		return "", err
 	}
 	m.markFree(res.Models)
-	opened := res
-	if model := m.newChatModel(res.Models, res.CurrentModelID); onNewChatModel && model != "" && model != res.CurrentModelID {
-		if err := conn.SetModel(ctx, res.SessionID, model); err != nil {
-			slog.Warn("[models] could not start a new chat on its model", "session", string(res.SessionID), "model", model, "err", err)
-		} else {
-			res.CurrentModelID = model
-			m.savePick(res.SessionID, SessionPick{Model: model}) // a load opens the chat on the engine's model
-		}
-	}
+	// Before the model switch: a model without the chat's mode makes the engine change it, and that update must find the chat.
 	m.mu.Lock()
 	s := m.session(res.SessionID)
 	s.cwd, s.workspace = cwd, ws
 	s.untitled, s.loaded = true, true
 	s.logging, s.logComplete = true, true // nothing happened before this, so the log is whole from the start
 	s.applyResult(res)
-	m.noteLists(opened) // the engine's model, which a chat with no pick loads on
+	m.noteLists(res) // the engine's model and mode, which a chat with no pick loads on
 	m.mu.Unlock()
+	if model := m.newChatModel(res.Models, res.CurrentModelID); asNewChat && model != "" && model != res.CurrentModelID {
+		if err := conn.SetModel(ctx, res.SessionID, model); err != nil {
+			slog.Warn("[models] could not start a new chat on its model", "session", string(res.SessionID), "model", model, "err", err)
+		} else {
+			m.mu.Lock()
+			if m.sessions[res.SessionID] == s {
+				s.modelID = model
+			}
+			m.mu.Unlock()
+			m.savePick(res.SessionID, SessionPick{Model: model}) // a load opens the chat on the engine's model
+		}
+	}
+	// After the model switch: the engine judges the start mode on the chat's own model, and may refuse it or run another.
+	if mode := m.newChatMode(res.Modes); asNewChat && mode != "" && mode != res.CurrentModeID {
+		reports := m.modeReportsOf(res.SessionID)
+		if err := conn.SetMode(ctx, res.SessionID, mode); err != nil {
+			slog.Info("[modes] a new chat keeps the engine's mode", "session", string(res.SessionID), "mode", mode, "err", err)
+		} else {
+			m.mu.Lock()
+			took := m.sessions[res.SessionID] == s && s.modeReports == reports
+			if took {
+				s.modeID = mode
+			}
+			m.mu.Unlock()
+			if took {
+				m.savePick(res.SessionID, SessionPick{Mode: mode}) // a load opens the chat in the engine's mode
+			}
+		}
+	}
 	return res.SessionID, nil
 }
 
@@ -464,6 +496,28 @@ func (m *Manager) newChatModel(models []AgentModel, currentID string) string {
 		return models[paid].ID
 	}
 	return ""
+}
+
+// NewChatMode is the mode a new chat starts in, from the modes a session opened with and its mode.
+func (m *Manager) NewChatMode(modes []AgentMode, current string) string {
+	if mode := m.newChatMode(modes); mode != "" {
+		return mode
+	}
+	return current
+}
+
+// newChatMode is the dialect's start mode where the engine offers it; "" keeps the engine's.
+func (m *Manager) newChatMode(modes []AgentMode) string {
+	return firstOffered(modes, func(o AgentMode) string { return o.ID }, m.cfg.Dialect.StartMode)
+}
+
+func (m *Manager) modeReportsOf(sid SessionID) int {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	if s := m.sessions[sid]; s != nil {
+		return s.modeReports
+	}
+	return 0
 }
 
 // noteLists keeps the engine's latest model and mode lists; call under m.mu.
@@ -1289,13 +1343,20 @@ func (m *Manager) SetMode(ctx context.Context, sid SessionID, modeID string) err
 		m.keepPick(sid, SessionPick{Mode: modeID})
 		return nil
 	}
+	reports := m.modeReportsOf(sid)
 	if err := conn.SetMode(ctx, sid, modeID); err != nil {
 		return err
 	}
 	m.mu.Lock()
-	m.session(sid).modeID = modeID
+	s := m.session(sid)
+	took := s.modeReports == reports
+	if took {
+		s.modeID = modeID
+	}
 	m.mu.Unlock()
-	m.savePick(sid, SessionPick{Mode: modeID})
+	if took {
+		m.savePick(sid, SessionPick{Mode: modeID})
+	}
 	return nil
 }
 
@@ -1361,11 +1422,12 @@ func (m *Manager) restorePick(ctx context.Context, conn AgentConn, sid SessionID
 		}
 	}
 	if pick.Mode != "" && pick.Mode != res.CurrentModeID && slices.ContainsFunc(modes, func(o AgentMode) bool { return o.ID == pick.Mode }) {
+		reports := m.modeReportsOf(sid)
 		if err := conn.SetMode(ctx, sid, pick.Mode); err != nil {
 			slog.Warn("[models] could not put a loaded chat back in its mode", "session", string(sid), "mode", pick.Mode, "err", err)
 		} else {
 			m.mu.Lock()
-			if s := m.sessions[sid]; s != nil {
+			if s := m.sessions[sid]; s != nil && s.modeReports == reports {
 				s.modeID = pick.Mode
 			}
 			m.mu.Unlock()
@@ -1656,6 +1718,7 @@ func (m *Manager) HandleUpdate(sid SessionID, u Update) {
 		if s := m.sessions[sid]; s != nil && u.ModeID != "" {
 			changed = u.ModeID != s.modeID && s.loadDone == nil // a plan approved, or a mode the engine switched to
 			s.modeID = u.ModeID
+			s.modeReports++
 		}
 		m.mu.Unlock()
 		if changed {

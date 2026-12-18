@@ -1,17 +1,16 @@
 ---
 name: socket.io-client
-version: 2.4.0
+version: 4.8.4
 type: npm
-summary: 
-homepage: 
+summary: Realtime application framework client
+homepage: https://github.com/socketio/socket.io/tree/main/packages/socket.io-client#readme
 license: mit
 licenses:
 - sources: LICENSE
   text: |-
     The MIT License (MIT)
 
-    Copyright (c) 2014 Guillermo Rauch
-
+    Copyright (c) 2014-present Guillermo Rauch and Socket.IO contributors
 
     Permission is hereby granted, free of charge, to any person obtaining a copy
     of this software and associated documentation files (the "Software"), to deal

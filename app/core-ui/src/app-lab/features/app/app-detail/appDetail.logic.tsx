@@ -33,6 +33,8 @@ import {
   AppLabEditSectionLogic,
   AppsSection,
   BRICK_FILE_EXTENSION,
+  EditorBricksPanelLogic,
+  EditorSketchLibrariesPanelLogic,
   isEdgeImpulseModel,
   isFileNode,
   isFolderNode,
@@ -48,6 +50,7 @@ import {
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useNavigate, useRouter, useRouterState } from '@tanstack/react-router';
 import {
+  ReactElement,
   useCallback,
   useContext,
   useEffect,
@@ -55,6 +58,7 @@ import {
   useRef,
   useState,
 } from 'react';
+import { MessageDescriptor } from 'react-intl';
 import { WretchError } from 'wretch/resolver';
 
 import { useKeywords } from '../../../../common/hooks/keywords';
@@ -64,6 +68,14 @@ import {
   makeAppBrickDetailLogic,
   useConfigureAppBrickDialog,
 } from '../../../hooks/useBrickDetail';
+import { useBrickDetailOffline } from '../../../hooks/useBrickDetailOffline';
+import { useEditorBrickListSearch } from '../../../hooks/useBrickListSearch';
+import {
+  useAppBrickVersions,
+  useInstallBrick,
+} from '../../../hooks/useBrickVersions';
+import { useCatalogueErrorNotification } from '../../../hooks/useCatalogueErrorNotification';
+import { useEditorSketchLibraryListSearch } from '../../../hooks/useEditorSketchLibraryListSearch';
 import { useImportResource } from '../../../hooks/useImportResource';
 import { useIsBoard } from '../../../hooks/useIsBoard';
 import { useNotFound } from '../../../hooks/useNotFound';
@@ -77,8 +89,8 @@ import {
   setAgentFileRenameHandled,
   stashOpenAgentPanel,
 } from '../../../openAppFile';
+import { BoardConfigurationContext } from '../../../providers/board-configuration/boardConfigurationContext';
 import { LanguageServerContext } from '../../../providers/language-server/languageServerContext';
-import { NetworkContext } from '../../../providers/network/networkContext';
 import { DETAIL_PATH_BY_SECTION } from '../../../routes/__root';
 import { useBoardLifecycleStore } from '../../../store/boardLifecycle';
 import { useNetworkSettingsDialogStore } from '../../../store/networkSettingsDialog';
@@ -93,16 +105,21 @@ import {
   SketchFileCheckError,
   useAddSketch,
 } from './hooks/useAddSketch';
+import { useAppBrickActions } from './hooks/useAppBrickActions';
 import { useAppFiles } from './hooks/useAppFiles';
 import { useAppHasSketch } from './hooks/useAppHasSketch';
 import { useEditorFiles } from './hooks/useEditorFiles';
 import { keepMovedBuffer, useFileOperations } from './hooks/useFileOperations';
 import { useFileWatch } from './hooks/useFileWatch';
 import { useLSP } from './hooks/useLSP';
-import { useSketchLibraries } from './hooks/useSketchLibraries';
-import { useAddSketchLibraryDialog } from './hooks/useSketchLibrariesDialogs';
+import {
+  AddedSketchLibrary,
+  DeletedSketchLibrary,
+  useSketchLibraries,
+} from './hooks/useSketchLibraries';
 import { messages } from './messages';
 import { moveAppQueries, renamedAppPath } from './renameInPlace';
+import { useSearchInFiles } from './search-in-files/useSearchInFiles';
 import { useCreateEditorPanelLogic } from './sub-components/editor-panel/appLabEditorPanel';
 import { EditorPanelLogicParams } from './sub-components/editor-panel/appLabEditorPanel.type';
 import { useAppDetailRuntimeLogic } from './sub-components/runtime/appDetailRuntime';
@@ -130,7 +147,17 @@ const DELETE_MESSAGES = {
   },
 } as const;
 
-const defaultOpenFoldersState = {};
+const getAddedLibraryMessage = ({
+  version,
+  previousVersion,
+}: AddedSketchLibrary): MessageDescriptor => {
+  if (!version) {
+    return messages.successfullyAddedLibrary;
+  }
+  return previousVersion
+    ? messages.libraryVersionSwitched
+    : messages.libraryInstalled;
+};
 
 // The read's answer for a folder (a link to one shows in the tree as a file): no later read can work. `cat` says "Is a directory".
 const isFolderReadError = (error: unknown): boolean =>
@@ -264,6 +291,31 @@ export const useAppDetailLogic: AppLabAppDetailLogic = function (
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [isReadOnlyApp, agentModeActive, toggleAgentPanel]);
 
+  // Each request opens the sidebar's Search in files view and focuses its field.
+  const [searchInFilesRequest, setSearchInFilesRequest] = useState(0);
+  const openSearchInFiles = useCallback(
+    () => setSearchInFilesRequest((n) => n + 1),
+    [],
+  );
+  // ⇧⌘F / Ctrl+Shift+F, anywhere in the editor; read-only apps can search too. Agent Mode keeps this route mounted, hidden.
+  useEffect(() => {
+    if (agentModeActive) {
+      return;
+    }
+    const onKeyDown = (e: KeyboardEvent): void => {
+      if (
+        (e.metaKey || e.ctrlKey) &&
+        e.shiftKey &&
+        e.key.toLowerCase() === 'f'
+      ) {
+        e.preventDefault();
+        openSearchInFiles();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [agentModeActive, openSearchInFiles]);
+
   const editorPanelSyncRef = useRef<{
     renameRightPanelTab?: (oldId: string, newId: string) => void;
     closeRightPanelTab?: (fileId: string) => void;
@@ -271,8 +323,20 @@ export const useAppDetailLogic: AppLabAppDetailLogic = function (
   }>({});
 
   const {
+    data: bricks,
+    isPending: bricksAreLoading,
+    isError: bricksError,
+    refetch: refetchBricks,
+  } = useQuery({
+    queryKey: [BoardScopedQuery.LIST_BRICKS],
+
+    queryFn: () => getBricks(),
+  });
+
+  const {
     data: appBricks,
     isError: appBricksFailed,
+    isPending: appBricksAreLoading,
     refetch: refetchAppBricks,
   } = useQuery({
     queryKey: [BoardScopedQuery.APP_BRICKS, appId],
@@ -302,6 +366,7 @@ export const useAppDetailLogic: AppLabAppDetailLogic = function (
     unlistDir,
     relistDir,
     listFailure,
+    expandedDirs,
     renameDir,
     refetchAppYaml,
     refetchSketchYaml,
@@ -312,6 +377,13 @@ export const useAppDetailLogic: AppLabAppDetailLogic = function (
     appPath: app?.path,
     onListError,
   });
+
+  // The file tree unmounts when the sidebar switches panel or collapses, and
+  // reads this only when it mounts again.
+  const defaultOpenFoldersState = useMemo(
+    () => Object.fromEntries(expandedDirs.map((dir) => [dir, true])),
+    [expandedDirs],
+  );
 
   const handleFolderExpand = useCallback(
     (path: string, isOpen: boolean) => {
@@ -385,6 +457,9 @@ export const useAppDetailLogic: AppLabAppDetailLogic = function (
     appDirListed,
     appBricks,
     appBricksFailed,
+    bricks,
+    bricksPending: bricksAreLoading,
+    bricksFailed: bricksError,
     getUnsavedFilesSubject,
   });
 
@@ -452,19 +527,24 @@ export const useAppDetailLogic: AppLabAppDetailLogic = function (
     [closeFileBothPanels, formatMessage],
   );
 
-  // With the brick list failed a brick tab looks like a file: a brick id names no path, and the root listing has every root file.
+  // A failed Brick lookup cannot distinguish catalogue ids from file paths.
   const canReadTab = useCallback(
     (fileId: string): boolean => {
-      if (appBricks) {
-        return !appBricks.some((brick) => brick.id === fileId);
+      if (bricks?.some((brick) => brick.id === fileId)) {
+        return false;
       }
-      if (!appBricksFailed || fileId.includes('/')) {
+      if (appBricks?.some((brick) => brick.id === fileId)) {
+        return false;
+      }
+      const canReadWithoutLookup =
+        !bricksError && (!appBricksFailed || fileId.includes('/'));
+      if (canReadWithoutLookup) {
         return true;
       }
       const node = findFileNode(fileId);
       return !!node && isFileNode(node);
     },
-    [appBricks, appBricksFailed, findFileNode],
+    [appBricks, appBricksFailed, findFileNode, bricks, bricksError],
   );
 
   const { renameFile, deleteFile, removeFolder, addFile, addFolder, openFile } =
@@ -475,6 +555,7 @@ export const useAppDetailLogic: AppLabAppDetailLogic = function (
       unlistDir,
       renameDir,
       fetchFile,
+      canReadFile: canReadTab,
       selectFile,
       closeFile: closeFileBothPanels,
       updateOpenFile,
@@ -510,11 +591,7 @@ export const useAppDetailLogic: AppLabAppDetailLogic = function (
     onAddSketchError: notifyAddSketchFailed,
   });
 
-  const { isConnected, networkStatusChecked } = useContext(NetworkContext);
-  // Reachable and checked: an unreachable board, or the first poll still
-  // running, is not "offline".
-  const boardOffline =
-    boardIsReachable && !!networkStatusChecked && !isConnected;
+  const { boardOffline, retryBrickDetail } = useBrickDetailOffline();
   const setNetworkSettingsDialogOpen = useNetworkSettingsDialogStore(
     (state) => state.setOpen,
   );
@@ -647,7 +724,7 @@ export const useAppDetailLogic: AppLabAppDetailLogic = function (
   );
 
   // The backend hides an import from the file watcher, so the language
-  // servers learn about the imported file or folder here.
+  // servers and the Reload button learn about the imported file or folder here.
   const importIntoApp = useCallback(
     async (
       remoteDir: string,
@@ -888,12 +965,17 @@ export const useAppDetailLogic: AppLabAppDetailLogic = function (
       brickId: string,
       params: BrickCreateUpdateRequest = {},
       isCustom = false,
+      installedVersion?: string,
     ): Promise<boolean> => {
       const response = await addAppBrickRequest(appId, brickId, params);
 
       if (response) {
         await refetchAppYaml();
-        await refetchAppBricks();
+        const { data: updatedAppBricks } = await refetchAppBricks();
+        const brickName = (
+          updatedAppBricks?.find((brick) => brick.id === brickId) ??
+          bricks?.find((brick) => brick.id === brickId)
+        )?.name;
 
         // Check if this is the WebUI brick and create required files automatically AFTER successful brick addition
         if (brickId === 'arduino:web_ui' && app?.name) {
@@ -910,14 +992,22 @@ export const useAppDetailLogic: AppLabAppDetailLogic = function (
 
         setInitialAppBrickTab('examples');
         selectFile({ fileId: brickId });
-        sendAppLabNotification({
-          message: formatMessage(
-            isCustom
-              ? messages.successfullyAddedCustomBrick
-              : messages.successfullyAddedBrick,
-          ),
-          variant: 'success',
-        });
+        let message = formatMessage(messages.successfullyAddedBrick);
+        if (isCustom) {
+          message = formatMessage(messages.successfullyAddedCustomBrick);
+        } else if (brickName && app?.name && installedVersion) {
+          message = formatMessage(messages.brickVersionAddedToApp, {
+            brickName,
+            version: installedVersion,
+            appName: app.name,
+          });
+        } else if (brickName && app?.name) {
+          message = formatMessage(messages.brickAddedToApp, {
+            brickName,
+            appName: app.name,
+          });
+        }
+        sendAppLabNotification({ message, variant: 'success' });
         return true;
       }
 
@@ -930,6 +1020,7 @@ export const useAppDetailLogic: AppLabAppDetailLogic = function (
     [
       appId,
       app,
+      bricks,
       refetchAppYaml,
       refetchAppBricks,
       addFolder,
@@ -941,13 +1032,21 @@ export const useAppDetailLogic: AppLabAppDetailLogic = function (
 
   const removeAppBrick = useCallback(
     async (brickId: string): Promise<boolean> => {
+      // Read before the refetch: the Brick is no longer in the App after it.
+      const brickName = appBricks?.find((brick) => brick.id === brickId)?.name;
       const response = await deleteAppBrick(appId, brickId);
       if (response) {
         await refetchAppYaml();
         await refetchAppBricks();
         closeFile(brickId);
         sendAppLabNotification({
-          message: formatMessage(messages.successfullyDeletedBrick),
+          message:
+            brickName && app?.name
+              ? formatMessage(messages.brickRemovedFromApp, {
+                  brickName,
+                  appName: app.name,
+                })
+              : formatMessage(messages.successfullyDeletedBrick),
           variant: 'success',
         });
       } else {
@@ -958,7 +1057,15 @@ export const useAppDetailLogic: AppLabAppDetailLogic = function (
       }
       return response;
     },
-    [appId, closeFile, formatMessage, refetchAppBricks, refetchAppYaml],
+    [
+      appId,
+      app,
+      appBricks,
+      closeFile,
+      formatMessage,
+      refetchAppBricks,
+      refetchAppYaml,
+    ],
   );
 
   const addAppCustomBrick = useCallback(
@@ -974,11 +1081,6 @@ export const useAppDetailLogic: AppLabAppDetailLogic = function (
 
         if (response && response.id) {
           invalidateDirs();
-          // A tab id missing from the brick list is shown as a file, so the
-          // tab opens only once the list has the new brick.
-          await refetchAppBricks();
-          selectFile({ fileId: response.id });
-          await refetchAppYaml();
           return response;
         }
 
@@ -993,7 +1095,7 @@ export const useAppDetailLogic: AppLabAppDetailLogic = function (
             variant: 'info',
             actions: [
               {
-                text: 'Go to settings',
+                text: formatMessage(messages.goToSettings),
                 onClick: () => navigate({ to: '/settings' }),
               },
             ],
@@ -1011,14 +1113,7 @@ export const useAppDetailLogic: AppLabAppDetailLogic = function (
         }
       }
     },
-    [
-      formatMessage,
-      selectFile,
-      refetchAppBricks,
-      invalidateDirs,
-      refetchAppYaml,
-      navigate,
-    ],
+    [formatMessage, invalidateDirs, navigate],
   );
 
   const renameAppCustomBrick = useCallback(
@@ -1359,9 +1454,14 @@ export const useAppDetailLogic: AppLabAppDetailLogic = function (
         selectFile({ fileId, openAtIndex, isPreview });
         return;
       }
+      // A copy, so the tree sees a new selection even for the open file.
+      const foundFile = findFileNode(fileId);
+      if (foundFile && isFileNode(foundFile)) {
+        setSelectedNode({ ...foundFile });
+      }
       openFile(fileId, { openAtIndex, isPreview });
     },
-    [openFile, selectFile],
+    [findFileNode, openFile, selectFile],
   );
 
   const renameFileFromEditor = useCallback(
@@ -1408,6 +1508,7 @@ export const useAppDetailLogic: AppLabAppDetailLogic = function (
       closeLspReferences,
       onToggleAgentPanel: isReadOnlyApp ? undefined : toggleAgentPanel,
       agentPanelOpen,
+      searchInFiles: openSearchInFiles,
     };
   }, [
     app?.id,
@@ -1446,6 +1547,7 @@ export const useAppDetailLogic: AppLabAppDetailLogic = function (
     toggleAgentPanel,
     agentPanelOpen,
     isReadOnlyApp,
+    openSearchInFiles,
   ]);
 
   // Single owner of the editor-panel/split state machine. Instantiated
@@ -1464,6 +1566,8 @@ export const useAppDetailLogic: AppLabAppDetailLogic = function (
     closeRightPanelTab,
     closeFileFromPanelA,
     openBrickAiModelsTab,
+    openBrickTab,
+    setFileBufferValue,
   } = useCreateEditorPanelLogic(editorPanelLogicParams);
 
   useEffect(() => {
@@ -1551,8 +1655,12 @@ export const useAppDetailLogic: AppLabAppDetailLogic = function (
         isFileNode(foundFile) &&
         activeSelectedFile.fileExtension !== BRICK_FILE_EXTENSION
       ) {
-        // Keep selectedNode as the open file, regardless of folder selection
-        setSelectedNode(foundFile);
+        // Keep selectedNode as the open file, regardless of folder selection.
+        // Same path: keep the current object, so a listing refetch does not
+        // count as a new selection in the tree.
+        setSelectedNode((prev) =>
+          prev?.path === foundFile.path ? prev : foundFile,
+        );
       }
     } else if (
       !activeSelectedFile &&
@@ -1608,12 +1716,6 @@ export const useAppDetailLogic: AppLabAppDetailLogic = function (
     },
   });
 
-  const { data: bricks } = useQuery({
-    queryKey: [BoardScopedQuery.LIST_BRICKS],
-
-    queryFn: () => getBricks(),
-  });
-
   const setSelectedFile = useCallback(
     (
       node: string | TreeNode | undefined,
@@ -1658,32 +1760,107 @@ export const useAppDetailLogic: AppLabAppDetailLogic = function (
     ],
   );
 
+  const openSearchResultFile = useCallback(
+    (path: string) => setSelectedFile(path, true),
+    [setSelectedFile],
+  );
+  const refreshBrickPages = useCallback((brickIds: string[]) => {
+    brickIds.forEach((brickId) =>
+      [
+        BoardScopedQuery.GET_BRICK_DETAILS,
+        BoardScopedQuery.GET_BRICK_INSTANCE,
+        BoardScopedQuery.GET_BRICK_API_DOCS,
+        BoardScopedQuery.GET_BRICK_EXAMPLES,
+      ].forEach((query) =>
+        queryClient.invalidateQueries({ queryKey: [query, brickId] }),
+      ),
+    );
+  }, []);
+  const { searchInFilesLogic } = useSearchInFiles({
+    appPath: app?.path,
+    appBricks,
+    readOnly: isReadOnlyApp,
+    openTabIds,
+    openFile: openSearchResultFile,
+    openBrickTab,
+    setFileBufferValue,
+    reloadLspFile,
+    onBrickFilesChanged: refreshBrickPages,
+  });
+
   const setSelectedFolder = useCallback((node: TreeNode | undefined) => {
     // For folders, use separate state for visual selection only
     // This doesn't affect file selection or open files
     setSelectedFolderState(node);
   }, []);
 
+  const useEditorBricksPanelLogic = (): ReturnType<EditorBricksPanelLogic> => {
+    const search = useEditorBrickListSearch(bricks, appBricks);
+    return {
+      ...search,
+      isPending: bricksAreLoading || appBricksAreLoading,
+      isError: bricksError || appBricksFailed,
+      retry: (): void => {
+        void Promise.all([refetchBricks(), refetchAppBricks()]);
+      },
+    };
+  };
+  const editorBricksPanelLogic = useCallback(useEditorBricksPanelLogic, [
+    bricks,
+    appBricks,
+    bricksAreLoading,
+    bricksError,
+    appBricksAreLoading,
+    appBricksFailed,
+    refetchBricks,
+    refetchAppBricks,
+  ]);
+
+  // deleteSketchLibrary depends on these two. A new function on every render
+  // would give the sketch libraries panel logic a new identity every render.
+  const onDeleteLibrarySuccess = useCallback(
+    ({ name, version }: DeletedSketchLibrary) =>
+      sendAppLabNotification({
+        message: formatMessage(messages.libraryRemoved, { name, version }),
+        variant: 'success',
+      }),
+    [formatMessage],
+  );
+  const onDeleteLibraryError = useCallback(
+    () =>
+      sendAppLabNotification({
+        message: formatMessage(messages.failedDeleteLibrary),
+        variant: 'error',
+      }),
+    [formatMessage],
+  );
+
   const {
     libraries,
     librarySearchIsLoading,
     librarySearchError,
+    librarySearchErrorCount,
     retryLibrarySearch,
     searchSketchLibraries,
+    hasMoreLibraries,
+    fetchMoreLibraries,
+    librarySearchIsFetchingMore,
     appLibraries,
     appLibrariesById,
     installingLibraryId,
     addSketchLibrary,
     deletingLibraryId,
     deleteSketchLibrary,
-    addSketchLibraryError,
   } = useSketchLibraries({
     appId,
     hasSketch,
     refetchSketchYaml,
-    onAddSuccess: () =>
+    onAddSuccess: (library) =>
       sendAppLabNotification({
-        message: formatMessage(messages.successfullyAddedLibrary),
+        message: formatMessage(getAddedLibraryMessage(library), {
+          name: library.name,
+          version: library.version,
+        }),
         variant: 'success',
       }),
     onAddError: () =>
@@ -1691,41 +1868,65 @@ export const useAppDetailLogic: AppLabAppDetailLogic = function (
         message: formatMessage(messages.failedAddLibrary),
         variant: 'error',
       }),
-    onDeleteSuccess: () =>
-      sendAppLabNotification({
-        message: formatMessage(messages.successfullyDeletedLibrary),
-        variant: 'success',
-      }),
-    onDeleteError: () =>
-      sendAppLabNotification({
-        message: formatMessage(messages.failedDeleteLibrary),
-        variant: 'error',
-      }),
+    onDeleteSuccess: onDeleteLibrarySuccess,
+    onDeleteError: onDeleteLibraryError,
   });
 
-  const {
-    openDialog: openAddSketchLibraryDialog,
-    dialogLogic: addSketchLibraryDialogLogic,
-  } = useAddSketchLibraryDialog({
-    libraries,
-    librarySearchIsLoading,
-    librarySearchError,
-    retryLibrarySearch,
-    searchSketchLibraries,
-    appLibrariesById,
-    installingLibraryId,
-    addSketchLibrary,
-    deletingLibraryId,
-    deleteSketchLibrary,
-    openExternalLink,
-    isBoard,
-    addSketchLibraryError,
-    blocked: hasSketch !== true || boardOffline,
-    closeOpenDialog: hasSketch === false,
-  });
+  const useEditorSketchLibrariesPanelLogic =
+    (): ReturnType<EditorSketchLibrariesPanelLogic> => {
+      useCatalogueErrorNotification({
+        id: 'sketch-library-search-error',
+        message: formatMessage(messages.librarySearchError),
+        actionText: formatMessage(messages.retryLibrarySearch),
+        isPending: librarySearchIsLoading,
+        isError: librarySearchError,
+        errorCount: librarySearchErrorCount,
+        retry: retryLibrarySearch,
+      });
+      return {
+        ...useEditorSketchLibraryListSearch({
+          libraries,
+          appLibrariesById,
+          searchSketchLibraries,
+        }),
+        isPending: librarySearchIsLoading,
+        appName: app?.name,
+        appLibrariesById,
+        installingLibraryId,
+        deletingLibraryId,
+        addSketchLibrary,
+        deleteSketchLibrary,
+        openExternalLink,
+        hasMoreLibraries,
+        fetchMoreLibraries,
+        librarySearchIsFetchingMore,
+      };
+    };
+  const editorSketchLibrariesPanelLogic = useCallback(
+    useEditorSketchLibrariesPanelLogic,
+    [
+      libraries,
+      appLibrariesById,
+      searchSketchLibraries,
+      librarySearchIsLoading,
+      librarySearchError,
+      librarySearchErrorCount,
+      retryLibrarySearch,
+      formatMessage,
+      app?.name,
+      installingLibraryId,
+      deletingLibraryId,
+      addSketchLibrary,
+      deleteSketchLibrary,
+      openExternalLink,
+      hasMoreLibraries,
+      fetchMoreLibraries,
+      librarySearchIsFetchingMore,
+    ],
+  );
 
   // Pure closure over the single state-machine instance created above —
-  // consumers (AppLabEditorPanel, FilesManagerSection) may invoke this
+  // consumers (AppLabEditorPanel, EditorSidebar) may invoke this
   // freely without instantiating duplicate editor-panel state.
   const useAppLabEditorPanelLogic: AppLabEditorPanelLogic =
     (): ReturnType<AppLabEditorPanelLogic> => {
@@ -1904,6 +2105,22 @@ export const useAppDetailLogic: AppLabAppDetailLogic = function (
         isFolder: false,
       });
 
+      const { boardName } = useContext(BoardConfigurationContext);
+      const appBrickVersions = useAppBrickVersions(app?.id, appBricks, bricks);
+      const installBrick = useInstallBrick();
+      const appBrickActions = useAppBrickActions({
+        appId: app?.id ?? '',
+        appName: app?.name,
+        appBricks,
+        bricks,
+        installBrick,
+        addAppBrick,
+        deleteAppBrick: removeAppBrick,
+        addAppCustomBrick,
+        renameAppCustomBrick,
+        sendAppLabNotification,
+      });
+
       const handleDragOverFolderChange = useCallback((path: string) => {
         setImportTarget((prev) => {
           if (prev.path !== path) {
@@ -1913,7 +2130,7 @@ export const useAppDetailLogic: AppLabAppDetailLogic = function (
         });
       }, []);
 
-      const renderIcon = useCallback((node: TreeNode): JSX.Element => {
+      const renderIcon = useCallback((node: TreeNode): ReactElement => {
         if (isFolderNode(node)) {
           return <></>; // No icon for folders, only caret will be shown
         }
@@ -1971,6 +2188,11 @@ export const useAppDetailLogic: AppLabAppDetailLogic = function (
         section,
         appBricks,
         bricks,
+        appBrickVersions,
+        appBrickActions,
+        boardName,
+        editorBricksPanelLogic,
+        editorSketchLibrariesPanelLogic,
         appLibraries,
         fileTree,
         selectedFile: activeSelectedFile,
@@ -1996,8 +2218,6 @@ export const useAppDetailLogic: AppLabAppDetailLogic = function (
         renameFileHandler,
         deleteFileHandler,
         moveFileHandler,
-        addSketchLibraryDialogLogic,
-        openAddSketchLibraryDialog,
         deleteSketchLibrary,
         addFolderHandler,
         appLabEditorPanelLogic,
@@ -2021,6 +2241,9 @@ export const useAppDetailLogic: AppLabAppDetailLogic = function (
         boardType: selectedBoard?.type,
         addSketch,
         openNetworkSettings,
+        retryBrickDetail,
+        searchInFilesLogic,
+        searchInFilesRequest,
       };
     };
 
@@ -2030,12 +2253,15 @@ export const useAppDetailLogic: AppLabAppDetailLogic = function (
     section,
     appBricks,
     bricks,
+    editorBricksPanelLogic,
+    editorSketchLibrariesPanelLogic,
     appLibraries,
     fileTree,
     activeSelectedFile,
     selectedFolder,
     selectedNode,
     handleFolderExpand,
+    defaultOpenFoldersState,
     checkPathConflictReported,
     importIntoApp,
     listFailure,
@@ -2053,8 +2279,6 @@ export const useAppDetailLogic: AppLabAppDetailLogic = function (
     renameFileHandler,
     deleteFileHandler,
     moveFileHandler,
-    addSketchLibraryDialogLogic,
-    openAddSketchLibraryDialog,
     deleteSketchLibrary,
     addFolderHandler,
     appLabEditorPanelLogic,
@@ -2074,10 +2298,12 @@ export const useAppDetailLogic: AppLabAppDetailLogic = function (
     selectedBoard?.type,
     addSketch,
     openNetworkSettings,
+    retryBrickDetail,
+    searchInFilesLogic,
+    searchInFilesRequest,
   ]);
 
   const { appStatus } = runtimeActionsLogic();
-
   const appTitleLogic = useCreateAppTitleLogic(
     app,
     appStatus,

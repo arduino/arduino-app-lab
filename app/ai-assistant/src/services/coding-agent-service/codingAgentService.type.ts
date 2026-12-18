@@ -21,6 +21,8 @@ export interface AgentDescriptor {
   usableWithoutKey?: boolean;
   // The engine stores a session as soon as it is created, so the chat creates one only for its first prompt.
   persistsNewSession?: boolean;
+  // The sign-in can be completed by pasting a token, for a browser that opened somewhere else.
+  pasteTokenFallback?: boolean;
   // Expected API-key prefix, used for the field placeholder + format check.
   apiKeyPrefix: string;
   // Provider console URL where the user can find/create an API key (the
@@ -148,6 +150,8 @@ export interface ToolCall {
   kind: string;
   status: ToolCallStatus;
   input?: unknown; // ACP rawInput — Go to forward (co-design TODO)
+  // The files the call touches: its ACP locations, else the paths of its diffs (all Codex sends for an edit).
+  paths?: string[];
   output?: string; // Go forwards plain text today; rich content is GA-track
   // The call acts on an app other than the session's workspace: the host resolved it, the UI only renders it.
   outsideWorkspace?: boolean;
@@ -376,7 +380,8 @@ export interface CodingAgentService {
   // restart budget is spent — from then on nothing works until the UI calls start() again.
   onRestart: (handler: (restart: AgentRestart) => void) => Unsubscribe;
   // Emits the subscription sign-in URL the agent CLI prints, so the UI can offer a copyable link.
-  onLoginUrl: (handler: (url: string) => void) => Unsubscribe;
+  // A device-code login also passes the one-time code the user types on that page.
+  onLoginUrl: (handler: (url: string, code?: string) => void) => Unsubscribe;
   // An app a session could be scoped to is gone — deleted from the UI, or by the agent's own apps_delete.
   // Its chats went with it, so a panel sitting on that workspace has to move off. Fires before the chats
   // are actually deleted on the agent, which is slow and must not hold the UI back. chatIds names the chats

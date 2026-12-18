@@ -68,6 +68,9 @@
   }
 
   .tab-item-container {
+    // Lets an empty state centre itself in the panel.
+    min-height: 100%;
+    box-sizing: border-box;
     display: flex;
     flex-direction: column;
     gap: 16px;

@@ -1,0 +1,8 @@
+// The sort button has only default and hover. The App Lab button draws its
+// focus ring on `:focus`, which a click also sets, so the ring would stay after
+// a press and read as a selected state. Keyboard focus keeps the ring.
+// The repeated class beats the button's `.button.low-contrast.secondary:focus`.
+.sort-button.sort-button.sort-button:focus:not(:focus-visible) {
+  border-color: transparent;
+  box-shadow: none;
+}

@@ -170,7 +170,9 @@ export const AgentSettings: React.FC<AgentSettingsProps> = ({
                   <AgentAction
                     comingSoon={Boolean(agent.comingSoon)}
                     installing={installingRuntime}
-                    installProgressPct={runtime.progress?.pct ?? 0}
+                    installProgressPct={
+                      runtime.operationById[agent.id]?.progress?.pct ?? 0
+                    }
                     installed={!runtimeMissing}
                     // An open sign-in counts: Manage then closes it.
                     connected={Boolean(connectedAuth) || showAuthFlow}
@@ -379,12 +381,12 @@ export const AgentSettings: React.FC<AgentSettingsProps> = ({
 
       {notice !== undefined && (
         <Toast
-          variant="success"
+          variant={notice.variant}
           autoDismiss
           onDismiss={dismissNotice}
           dismissLabel={formatMessage(messages.dismiss)}
         >
-          {notice}
+          {notice.message}
         </Toast>
       )}
 

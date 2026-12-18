@@ -1,9 +1,15 @@
-import '@testing-library/jest-dom';
+import '@testing-library/jest-dom/vitest';
 
 import { act, render, screen, waitFor } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
 import { setupServer } from 'msw/node';
-import { Component, ErrorInfo, ReactNode, useEffect } from 'react';
+import {
+  Component,
+  ErrorInfo,
+  ReactElement,
+  ReactNode,
+  useEffect,
+} from 'react';
 import { describe, expect, it } from 'vitest';
 
 import App from '../App';
@@ -101,7 +107,7 @@ const handlers = [
 const server = setupServer(...handlers);
 
 vi.mock('../App', () => ({
-  default: (): JSX.Element => {
+  default: (): ReactElement => {
     // eslint-disable-next-line react-hooks/rules-of-hooks
     useEffect(() => {
       throw new Error('error in mock component');

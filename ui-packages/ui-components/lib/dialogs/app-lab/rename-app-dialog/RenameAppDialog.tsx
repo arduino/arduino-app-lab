@@ -1,6 +1,6 @@
 import {
   APP_NAME_IN_USE_ERROR,
-  APP_NAME_INVALID_CHARACTERS_REGEX,
+  APP_NAME_INVALID_ERROR,
   AppDetailedInfo,
   CreateAppRequest,
 } from '@cloud-editor-mono/infrastructure';
@@ -64,20 +64,10 @@ export const RenameAppDialog: React.FC<RenameAppDialogProps> = ({
     setErrorMessage(undefined);
   };
 
-  const validateAppName = (name: string): boolean => {
-    // Not the file/folder rule: the app directory is slug.Make(name) server
-    // side, so the raw name never becomes a path. Spaces are fine here.
-    if (APP_NAME_INVALID_CHARACTERS_REGEX.test(name)) {
-      setErrorMessage(formatMessage(messages.appNameInvalidChars));
-      return false;
-    }
-    return true;
-  };
-
   const { mutateAsync: handleRenameApp, isPending } = useMutation({
     mutationKey: ['rename-app'],
     mutationFn: async () => {
-      if (trimmedName.length === 0 || !validateAppName(trimmedName)) {
+      if (trimmedName.length === 0) {
         return;
       }
 
@@ -96,6 +86,13 @@ export const RenameAppDialog: React.FC<RenameAppDialogProps> = ({
       } catch (error) {
         if (error instanceof Error && error.message === APP_NAME_IN_USE_ERROR) {
           setErrorMessage(formatMessage(messages.appNameInUse));
+          return;
+        }
+        if (
+          error instanceof Error &&
+          error.message === APP_NAME_INVALID_ERROR
+        ) {
+          setErrorMessage(formatMessage(messages.appNameInvalid));
           return;
         }
 
@@ -143,11 +140,7 @@ export const RenameAppDialog: React.FC<RenameAppDialogProps> = ({
           <EmojiPicker
             value={icon}
             onChange={setIcon}
-            classes={{
-              emojiPickerButton: styles['emoji-picker-button'],
-              emojiPickerButtonOpen: styles['emoji-picker-button-open'],
-              emojiPickerContainer: styles['emoji-picker'],
-            }}
+            className={styles['emoji-picker-button']}
           />
           <div className={styles['app-name']}>
             <Input

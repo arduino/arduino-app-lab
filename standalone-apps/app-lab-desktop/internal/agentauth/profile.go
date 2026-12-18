@@ -7,8 +7,10 @@ import (
 	"encoding/hex"
 	"fmt"
 	"path/filepath"
+	"regexp"
 
 	"app-lab-desktop/internal/airuntime"
+	"app-lab-desktop/internal/board"
 )
 
 // authProfile captures the credential-isolation specifics of one agent.
@@ -27,6 +29,8 @@ type authProfile struct {
 	apiKeyVerifyURL string
 	// apiKeyVerifyHeaders authenticates that request the way the provider expects.
 	apiKeyVerifyHeaders func(key string) map[string]string
+	// The ACP method that makes the adapter read apiKeyEnv; empty when it reads the variable by itself.
+	apiKeyAuthMethod string
 	// Environment confining the engine to its own directory; runs per launch, so it can mint a secret.
 	containment func(configDir string) ([]string, error)
 	// Where the engine caches its own provider catalogue, for an agent with one key per provider.
@@ -43,12 +47,20 @@ type authProfile struct {
 	sessionDeleteArgs []string
 }
 
-// How one agent does browser OAuth; every part of it is that engine's own.
+// How one agent signs the user in; every part of it is that engine's own.
 type subscriptionLogin struct {
 	loginArgs []string
+	// What to run where no browser can be opened; empty means loginArgs is the only flow.
+	headlessLoginArgs []string
+	// Which URL in the CLI's output is the sign-in link: the output carries others too.
+	urlHints []string
+	// The one-time code a device-code login prints; nil when the flow has none.
+	codeRe *regexp.Regexp
+	// How the CLI words a refusal of a pasted code; nil when nothing is pasted.
+	codeRejectedRe *regexp.Regexp
 	// read reports the persisted login. Reading another engine's file would answer for the wrong agent.
 	read func(configDir string) (SubscriptionAccount, error)
-	// clear removes App Lab's "logged in" marker; the live credential is the CLI's own logout to undo.
+	// clear removes App Lab's "logged in" marker; nil when removing credentialFiles already does it.
 	clear func(configDir string) error
 }
 
@@ -58,6 +70,8 @@ func profileFor(agent airuntime.AgentID) (authProfile, error) {
 		return claudeProfile, nil
 	case airuntime.AgentOpenCode:
 		return openCodeProfile, nil
+	case airuntime.AgentCodex:
+		return codexProfile, nil
 	default:
 		return authProfile{}, fmt.Errorf("agentauth: no auth profile for agent %q", agent)
 	}
@@ -74,9 +88,11 @@ var claudeProfile = authProfile{
 	cliBin:     "claude",
 	logoutArgs: []string{"auth", "logout"},
 	subscription: &subscriptionLogin{
-		loginArgs: []string{"auth", "login", "--claudeai"},
-		read:      readClaudeAccount,
-		clear:     clearClaudeAccount,
+		loginArgs:      []string{"auth", "login", "--claudeai"},
+		urlHints:       []string{"oauth", "claude.ai", "anthropic"},
+		codeRejectedRe: claudeInvalidCodeRe,
+		read:           readClaudeAccount,
+		clear:          clearClaudeAccount,
 	},
 	// Where the CLI keeps the OAuth credential when there is no usable OS keychain (typically Linux).
 	credentialFiles: []string{".credentials.json"},
@@ -115,6 +131,56 @@ var openCodeProfile = authProfile{
 	usableWithoutCredential: true,
 	// No subscription: session/authenticate succeeds without doing anything, so a sign-in would be a lie.
 	containment: openCodeContainment,
+}
+
+// A ChatGPT sign-in or one OpenAI key.
+var codexProfile = authProfile{
+	// Relocates the whole directory, which is where the credential, the config and AGENTS.md live.
+	configDirEnv: "CODEX_HOME",
+	apiKeyEnv:    "CODEX_API_KEY",
+	// Its adapter reads the key only on this method: without it every session answers "Authentication required".
+	apiKeyAuthMethod: "api-key",
+	// The last three steer the adapter itself: its first mode, its sign-in and its model provider.
+	scrubKeys: []string{
+		"CODEX_API_KEY", "OPENAI_API_KEY", "CODEX_ACCESS_TOKEN", "CODEX_CONFIG", "CODEX_HOME",
+		"CODEX_PATH", "OPENAI_BASE_URL", "CODEX_SANDBOX", "CODEX_SANDBOX_NETWORK_DISABLED",
+		"INITIAL_AGENT_MODE", "DEFAULT_AUTH_REQUEST", "MODEL_PROVIDER",
+	},
+	// codex, not codex-acp: the adapter speaks ACP, the sign-in and sign-out are the CLI's own.
+	cliBin:     "codex",
+	logoutArgs: []string{"logout"},
+	subscription: &subscriptionLogin{
+		loginArgs: []string{"login"},
+		// The browser flow opens a browser where the engine runs, which on a board is the board.
+		headlessLoginArgs: []string{"login", "--device-auth"},
+		urlHints:          []string{"auth.openai.com"},
+		codeRe:            codexDeviceCodeRe,
+		read:              readCodexAccount,
+		// nil: the tokens are the marker, and removing auth.json below is what clears them.
+	},
+	credentialFiles: []string{codexAuthFile},
+	// Its adapter's session/delete only archives; with no terminal attached the CLI deletes only with --force.
+	sessionDeleteArgs: []string{"delete", "--force"},
+	// Measured on the adapter: session/new answers "Authentication required" with no credential.
+	usableWithoutCredential: false,
+	// Cheapest authenticated call that needs nothing but the key.
+	apiKeyVerifyURL: "https://api.openai.com/v1/models?limit=1",
+	apiKeyVerifyHeaders: func(key string) map[string]string {
+		return map[string]string{"Authorization": "Bearer " + key}
+	},
+	containment: codexContainment,
+}
+
+// CODEX_HOME moves config, credential and instructions at once; the rest is what it would still read.
+func codexContainment(configDir string) ([]string, error) {
+	under := func(name string) string { return filepath.Join(configDir, name) }
+	return []string{
+		"HOME=" + under("home"),
+		"XDG_CONFIG_HOME=" + under("config"),
+		"XDG_DATA_HOME=" + under("data"),
+		"XDG_CACHE_HOME=" + under("cache"),
+		"npm_config_cache=" + under("npm-cache"),
+	}, nil
 }
 
 // The measured recipe: each line closes something the engine would otherwise read, run or expose.
@@ -164,6 +230,18 @@ func UsableWithoutCredential(agent airuntime.AgentID) bool {
 	return err == nil && p.usableWithoutCredential
 }
 
+// LaunchAuthMethod is the ACP method to sign in with after each launch: only a start with an API key of an adapter that needs it has one.
+func LaunchAuthMethod(agent airuntime.AgentID, opts Options) string {
+	if opts.Method != APIKey {
+		return ""
+	}
+	p, err := profileFor(agent)
+	if err != nil {
+		return ""
+	}
+	return p.apiKeyAuthMethod
+}
+
 // An agent without a browser sign-in is an error here, not an empty run of another engine's flags.
 func SubscriptionLoginArgs(agent airuntime.AgentID) ([]string, error) {
 	p, err := profileFor(agent)
@@ -172,6 +250,10 @@ func SubscriptionLoginArgs(agent airuntime.AgentID) ([]string, error) {
 	}
 	if p.subscription == nil {
 		return nil, fmt.Errorf("agentauth: %s has no browser sign-in; it authenticates with an API key", agent)
+	}
+	// On the board the engine runs on the board, so the browser it would open is the board's.
+	if board.IsSBC() && len(p.subscription.headlessLoginArgs) > 0 {
+		return p.subscription.headlessLoginArgs, nil
 	}
 	return p.subscription.loginArgs, nil
 }

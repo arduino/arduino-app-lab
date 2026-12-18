@@ -1,6 +1,6 @@
 import { ChevronRight } from '@cloud-editor-mono/images/assets/icons';
 import clsx from 'clsx';
-import { memo, ReactNode } from 'react';
+import { memo, ReactElement, ReactNode } from 'react';
 
 import { XSmall } from '../../typography';
 import styles from './details.module.scss';
@@ -94,7 +94,7 @@ const renderChevron = (
   position: DetailsProps['chevronPosition'],
   isOpen: boolean,
   chevronClass?: string,
-): JSX.Element => (
+): ReactElement => (
   <ChevronRight
     className={clsx(styles['details-chevron'], chevronClass, {
       [styles['left']]: position === 'left',

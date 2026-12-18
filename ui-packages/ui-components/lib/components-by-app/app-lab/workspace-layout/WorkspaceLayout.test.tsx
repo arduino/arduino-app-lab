@@ -7,6 +7,10 @@
 import { act, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, Mock, vi } from 'vitest';
 
+import {
+  SIDE_PANEL_DEFAULT_SIZE_PX,
+  SIDE_PANEL_MIN_SIZE_PX,
+} from './constants';
 import { panelStorageKey } from './hooks/useWorkspacePanel';
 import { WorkspaceLayout, WorkspaceLayoutProps } from './WorkspaceLayout';
 
@@ -297,25 +301,39 @@ describe('WorkspaceLayout console height persistence', () => {
 });
 
 describe('WorkspaceLayout side panel persistence', () => {
+  it('keeps the activity bar visible at 52px when collapsed', () => {
+    renderLayout();
+
+    act(() => sideHandle().collapse());
+
+    expect(sideHandle().state.sizePx).toBe(52);
+  });
+
   it('starts at the default width on first visit (nothing stored)', () => {
     renderLayout();
 
-    expect(sideHandle().state.sizePx).toBe(216);
+    expect(sideHandle().state.sizePx).toBe(SIDE_PANEL_DEFAULT_SIZE_PX);
   });
 
   it('restores a stored expanded width', () => {
-    storeSideSize(240);
+    storeSideSize(400);
     renderLayout();
 
-    expect(sideHandle().state.sizePx).toBe(240);
+    expect(sideHandle().state.sizePx).toBe(400);
     expect(sideHandle().isCollapsed()).toBe(false);
   });
 
-  it('restores collapsed when the stored size is the collapsed strip', () => {
+  it('cannot be dragged narrower than the activity bar plus 268px of content', () => {
+    renderLayout();
+
+    expect(sideEntry().props.minSize).toBe(SIDE_PANEL_MIN_SIZE_PX);
+  });
+
+  it('restores the legacy collapsed size without clipping the activity bar', () => {
     storeSideSize(44);
     renderLayout();
 
-    expect(sideHandle().state.sizePx).toBe(44);
+    expect(sideHandle().state.sizePx).toBe(52);
     expect(sideHandle().isCollapsed()).toBe(true);
   });
 
@@ -505,7 +523,7 @@ describe('WorkspaceLayout references auto-collapse', () => {
     rerender(layoutElement());
 
     expect(sideHandle().isCollapsed()).toBe(false);
-    expect(sideHandle().state.sizePx).toBe(216);
+    expect(sideHandle().state.sizePx).toBe(SIDE_PANEL_DEFAULT_SIZE_PX);
   });
 
   it('leaves a side panel the user had already collapsed collapsed', () => {
@@ -547,7 +565,7 @@ describe('WorkspaceLayout references auto-collapse', () => {
       vi.advanceTimersByTime(300);
     });
 
-    expect(readSideSize()).toBe(44);
+    expect(readSideSize()).toBe(52);
   });
 
   /**

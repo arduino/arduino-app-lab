@@ -135,7 +135,7 @@ export const useLSP = (appId: string, selectedBoard?: Board): UseLSP => {
   });
 
   // The detail of the last copy that finished, so a copy cut short by a rename runs again.
-  const copiedForRef = useRef<typeof appDetail>();
+  const copiedForRef = useRef<typeof appDetail | undefined>(undefined);
 
   // init LSP workspace (examples included: their read-only files still need to
   // be copied into the temp workspace so the Arduino preprocessor and
@@ -236,8 +236,8 @@ export const useLSP = (appId: string, selectedBoard?: Board): UseLSP => {
   }, [resetLspState]);
 
   // Bridge backend LSP logs (clangd / language-server stderr and crash/restart
-  // events) to the dev-tools console. Production builds keep this off and the
-  // desktop backend only writes slog to log files, so there is otherwise
+  // events) to the dev-tools console. Off by default, and the desktop backend
+  // only writes slog to log files in production, so there is otherwise
   // nothing to inspect when diagnosing a field issue. Enable at runtime from
   // the console with `arduinoLspDebug(true)`, or persist it with
   // `localStorage['lsp-debug'] = '1'`.

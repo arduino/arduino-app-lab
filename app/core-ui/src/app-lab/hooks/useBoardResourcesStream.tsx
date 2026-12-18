@@ -10,9 +10,11 @@ import { getBoardCacheId } from '../utils/board';
 const RECONNECT_DELAY_MS = 3000;
 
 export const useBoardResourcesStream = (): void => {
-  const streamAbortController = useRef<AbortController>();
+  const streamAbortController = useRef<AbortController | undefined>(undefined);
   const streamIsConnecting = useRef(false);
-  const reconnectTimeout = useRef<ReturnType<typeof setTimeout>>();
+  const reconnectTimeout = useRef<ReturnType<typeof setTimeout> | undefined>(
+    undefined,
+  );
 
   const applyMessage = useBoardResourcesStore((state) => state.applyMessage);
   const reset = useBoardResourcesStore((state) => state.reset);

@@ -3,6 +3,7 @@ import {
   UploadStatus,
 } from '@cloud-editor-mono/board-communication-tools';
 import { State } from '@cloud-editor-mono/common';
+import { Socket } from 'socket.io-client';
 
 import { DaemonDownloadQuota } from '../downloads/downloads.type';
 import { AgentInfoResponse, AgentPort } from './agent.type';
@@ -36,7 +37,7 @@ export interface AgentDaemonState extends State<AgentDaemonState> {
   [AgentDaemonStateKeys.Ports]: AgentPort[];
   [AgentDaemonStateKeys.NetworkPorts]: AgentPort[];
   [AgentDaemonStateKeys.AgentInfo]?: AgentInfoResponse;
-  [AgentDaemonStateKeys.Socket]?: SocketIOClient.Socket;
+  [AgentDaemonStateKeys.Socket]?: Socket;
   [AgentDaemonStateKeys.UploadStatus]?: UploadStatus;
   [AgentDaemonStateKeys.SerialMonitors]: SerialMonitor[];
   [AgentDaemonStateKeys.PortsListQuota]: DaemonGenericQuota;

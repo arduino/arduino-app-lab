@@ -5,6 +5,7 @@ export type BrickModelActions = Pick<
   | 'diskUsageWarning'
   | 'downloadEIModel'
   | 'downloadGenericModel'
+  | 'cancelModelDownload'
   | 'getDownloadInfo'
   | 'removeModel'
   | 'openModelPage'

@@ -16,9 +16,10 @@ import { useState } from 'react';
 
 import { messages } from '../../../messages';
 import { type AgentDescriptor } from '../../../services';
-import { Button, Text } from '../../../ui';
+import { type ToastVariant, Button, Text } from '../../../ui';
 import { openInSystemBrowser } from '../../../utils';
 import { ApiKeyField } from '../ApiKeyField/ApiKeyField';
+import { CopyField } from '../ProviderCredentials/CopyField';
 import { ProviderCredentials } from '../ProviderCredentials/ProviderCredentials';
 import { StartBuildingButton } from '../StartBuildingButton/StartBuildingButton';
 import { type AuthTab } from '../utils/useAgentAuthFlow';
@@ -29,6 +30,7 @@ type AgentAuthProps = {
   authTab: AuthTab;
   signingIn: boolean;
   authUrl?: string;
+  loginCode?: string;
   onSignIn: () => Promise<void>;
   tokenEntry: boolean;
   onShowTokenEntry: VoidFunction;
@@ -47,7 +49,7 @@ type AgentAuthProps = {
   // Given, an agent with provider keys gets a button that starts it with the keys added so far.
   onStartBuilding?: () => Promise<void>;
   // Where the provider form says a key change went through; its failures stay on its own line.
-  onNotify?: (message: string, kind: 'error' | 'success') => void;
+  onNotify?: (message: string, kind: ToastVariant) => void;
   // Where this surface is, named to the other one when it refuses a second provider sign-in.
   place?: string;
 };
@@ -60,6 +62,7 @@ export const AgentAuth: React.FC<AgentAuthProps> = ({
   authTab,
   signingIn,
   authUrl,
+  loginCode,
   onSignIn,
   tokenEntry,
   onShowTokenEntry,
@@ -104,35 +107,57 @@ export const AgentAuth: React.FC<AgentAuthProps> = ({
     return (
       <div className={styles['signin-waiting']}>
         <Text size={TextSize.XXSmall} className={styles['signin-waiting-text']}>
-          {formatMessage(messages.signInBrowserOpening)}{' '}
-          <span className={styles['signin-waiting-hint']}>
-            {formatMessage(messages.signInOpenLinkHint)}
-          </span>
+          {loginCode ? (
+            formatMessage(messages.signInDeviceCodeHint)
+          ) : (
+            <>
+              {formatMessage(messages.signInBrowserOpening)}{' '}
+              <span className={styles['signin-waiting-hint']}>
+                {formatMessage(messages.signInOpenLinkHint)}
+              </span>
+            </>
+          )}
         </Text>
-        {authUrl && (
-          <div className={styles['auth-url']}>
-            <span className={styles['auth-url-text']} title={authUrl}>
-              {authUrl}
-            </span>
-            <button
-              type="button"
-              className={styles['auth-url-copy']}
-              aria-label={formatMessage(messages.copyLink)}
-              onClick={(): void => void copyAuthUrl(authUrl)}
-            >
-              {urlCopied ? (
-                <Checkmark
-                  className={styles['auth-url-copy-icon']}
-                  aria-hidden="true"
-                />
-              ) : (
-                <FileCopy
-                  className={styles['auth-url-copy-icon']}
-                  aria-hidden="true"
-                />
-              )}
-            </button>
-          </div>
+        {loginCode ? (
+          <>
+            {authUrl && (
+              <CopyField
+                value={authUrl}
+                copyLabel={formatMessage(messages.providerCopySignInPage)}
+              />
+            )}
+            <CopyField
+              value={loginCode}
+              label={formatMessage(messages.providerSignInDeviceCode)}
+              copyLabel={formatMessage(messages.providerCopyDeviceCode)}
+            />
+          </>
+        ) : (
+          authUrl && (
+            <div className={styles['auth-url']}>
+              <span className={styles['auth-url-text']} title={authUrl}>
+                {authUrl}
+              </span>
+              <button
+                type="button"
+                className={styles['auth-url-copy']}
+                aria-label={formatMessage(messages.copyLink)}
+                onClick={(): void => void copyAuthUrl(authUrl)}
+              >
+                {urlCopied ? (
+                  <Checkmark
+                    className={styles['auth-url-copy-icon']}
+                    aria-hidden="true"
+                  />
+                ) : (
+                  <FileCopy
+                    className={styles['auth-url-copy-icon']}
+                    aria-hidden="true"
+                  />
+                )}
+              </button>
+            </div>
+          )
         )}
         {!verifyingToken && (
           <div className={styles['signin-waiting-status']}>
@@ -146,60 +171,61 @@ export const AgentAuth: React.FC<AgentAuthProps> = ({
           </div>
         )}
 
-        {/* Escape hatch for a browser that never opened (or opened elsewhere):
-            reveal a field for the token the provider's page shows. */}
-        {!tokenEntry ? (
-          <div className={styles['paste-token-row']}>
-            <Text
-              size={TextSize.XXSmall}
-              className={styles['paste-token-hint']}
-            >
-              {formatMessage(messages.signInPasteTokenHint)}
-            </Text>
-            <button
-              type="button"
-              className={styles['paste-token-btn']}
-              onClick={onShowTokenEntry}
-            >
-              {formatMessage(messages.signInPasteToken)}
-            </button>
-          </div>
-        ) : (
-          <>
-            <Input
-              inputStyle={InputStyle.AppLab}
-              surface="below-1"
-              value={loginToken}
-              onChange={onLoginTokenChange}
-              // Pasting is the whole point of the field, so it verifies right
-              // away — the paste replaces the value rather than merging into it.
-              onPaste={(e): void => {
-                const pasted = e.clipboardData.getData('text').trim();
-                if (pasted === '') {
-                  return;
-                }
-                e.preventDefault();
-                void onSubmitToken(pasted);
-              }}
-              onEnter={(): void => void onSubmitToken()}
-              autoFocus
-              disabled={verifyingToken}
-              placeholder={formatMessage(messages.signInTokenPlaceholder)}
-              aria-label={formatMessage(messages.signInTokenLabel)}
-            />
-            {verifyingToken && (
-              <div className={styles['signin-waiting-status']}>
-                <span
-                  className={styles['signin-waiting-spinner']}
-                  aria-hidden="true"
-                />
-                <Text size={TextSize.XXSmall} className={styles['hint']}>
-                  {formatMessage(messages.signInVerifyingToken)}
-                </Text>
-              </div>
-            )}
-          </>
-        )}
+        {/* Escape hatch for a browser that never opened: a field for the token the
+            page shows. Only for an engine that asks for one. */}
+        {agent.pasteTokenFallback &&
+          (!tokenEntry ? (
+            <div className={styles['paste-token-row']}>
+              <Text
+                size={TextSize.XXSmall}
+                className={styles['paste-token-hint']}
+              >
+                {formatMessage(messages.signInPasteTokenHint)}
+              </Text>
+              <button
+                type="button"
+                className={styles['paste-token-btn']}
+                onClick={onShowTokenEntry}
+              >
+                {formatMessage(messages.signInPasteToken)}
+              </button>
+            </div>
+          ) : (
+            <>
+              <Input
+                inputStyle={InputStyle.AppLab}
+                surface="below-1"
+                value={loginToken}
+                onChange={onLoginTokenChange}
+                // Pasting is the whole point of the field, so it verifies right
+                // away — the paste replaces the value rather than merging into it.
+                onPaste={(e): void => {
+                  const pasted = e.clipboardData.getData('text').trim();
+                  if (pasted === '') {
+                    return;
+                  }
+                  e.preventDefault();
+                  void onSubmitToken(pasted);
+                }}
+                onEnter={(): void => void onSubmitToken()}
+                autoFocus
+                disabled={verifyingToken}
+                placeholder={formatMessage(messages.signInTokenPlaceholder)}
+                aria-label={formatMessage(messages.signInTokenLabel)}
+              />
+              {verifyingToken && (
+                <div className={styles['signin-waiting-status']}>
+                  <span
+                    className={styles['signin-waiting-spinner']}
+                    aria-hidden="true"
+                  />
+                  <Text size={TextSize.XXSmall} className={styles['hint']}>
+                    {formatMessage(messages.signInVerifyingToken)}
+                  </Text>
+                </div>
+              )}
+            </>
+          ))}
 
         {tokenErrorNode}
       </div>

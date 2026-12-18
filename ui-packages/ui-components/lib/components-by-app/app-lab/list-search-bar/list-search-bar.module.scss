@@ -1,0 +1,35 @@
+@use "../../../typography/typography.module.scss" as typography;
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-family: typography.$open-sans-font-family;
+}
+
+.search {
+  flex: 1;
+  min-width: 0;
+}
+
+.empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 32px 16px;
+  text-align: center;
+  color: var(--text-subtle);
+  font-family: typography.$open-sans-font-family;
+  font-size: 12px;
+  line-height: 1.6;
+
+  p {
+    margin: 0;
+  }
+}
+
+.empty-title {
+  font-weight: 700;
+  word-break: break-word;
+}

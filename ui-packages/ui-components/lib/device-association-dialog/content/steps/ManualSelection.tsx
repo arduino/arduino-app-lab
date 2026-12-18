@@ -1,5 +1,5 @@
 import { PluginCables } from '@cloud-editor-mono/images/assets/icons';
-import { useContext, useMemo } from 'react';
+import { ReactElement, useContext, useMemo } from 'react';
 import { MessageDescriptor } from 'react-intl';
 
 import { useI18n } from '../../../i18n/useI18n';
@@ -35,7 +35,7 @@ const ManualSelection: React.FC<ManualSelectionProps> = (
 
   const { devices, devicesAreLoading } = getDevicesListLogic();
 
-  const renderPluginBoardPrompt = (): JSX.Element => {
+  const renderPluginBoardPrompt = (): ReactElement => {
     return (
       <div className={styles['plugin-board-prompt']}>
         <PluginCables />

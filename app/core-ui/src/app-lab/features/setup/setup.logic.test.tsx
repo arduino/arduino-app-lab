@@ -289,7 +289,7 @@ beforeEach(() => {
   };
 
   linuxCredentialsCtxValue = {
-    isVentunoQ: false,
+    isUbuntu: false,
     userPasswordChecked: false,
     userPasswordIsSet: false,
     setUserPassword: vi.fn(),

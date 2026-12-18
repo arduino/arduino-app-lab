@@ -1,5 +1,5 @@
 import clsx from 'clsx';
-import { useRef } from 'react';
+import { ReactElement, useRef } from 'react';
 import { AriaTabPanelProps, useTabPanel } from 'react-aria';
 import { TabListState } from 'react-stately';
 
@@ -12,7 +12,7 @@ interface TabPanelProps extends AriaTabPanelProps {
   };
 }
 
-export function TabPanel(props: TabPanelProps): JSX.Element {
+export function TabPanel(props: TabPanelProps): ReactElement {
   const { state, classes } = props;
 
   const ref = useRef(null);

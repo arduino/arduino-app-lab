@@ -430,6 +430,17 @@ describe('useAppFileTree', () => {
     ).toBe(true);
   });
 
+  it('reports the expanded directories, so a remounted tree can reopen them', async () => {
+    const { result } = renderTree();
+    await waitFor(() => expect(result.current.fileTree).toBeDefined());
+
+    await expandPythonLib(result);
+    expect(result.current.expandedDirs).toEqual(['', 'python', 'python/lib']);
+
+    act(() => result.current.collapseDir('python/lib'));
+    expect(result.current.expandedDirs).toEqual(['', 'python']);
+  });
+
   describe('a directory that fails to list', () => {
     // Expands `python` on a backend that cannot read it, and waits for the
     // failure to have been reported.

@@ -8,11 +8,12 @@ import {
   UNO,
 } from '@cloud-editor-mono/images/assets/learn';
 import clsx from 'clsx';
+import { ReactElement } from 'react';
 
 import { LearnListItemWithColors } from '../learn';
 import styles from './learn-item.module.scss';
 
-const getIcon = (icon: string | undefined): JSX.Element => {
+const getIcon = (icon: string | undefined): ReactElement => {
   switch (icon) {
     case 'AI':
       return <AI />;

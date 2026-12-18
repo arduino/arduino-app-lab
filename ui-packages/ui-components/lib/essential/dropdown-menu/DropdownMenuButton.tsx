@@ -1,4 +1,5 @@
 import type { Key } from '@react-types/shared';
+import { ItemProps } from '@react-types/shared';
 import clsx from 'clsx';
 import { ComponentProps, memo, ReactElement, useRef } from 'react';
 import { useButton, useMenuTrigger } from 'react-aria';
@@ -55,7 +56,7 @@ export interface DropdownMenuButtonProps<
 
 export function DropdownMenuButton<T, L extends MessageDescriptor | string>(
   props: DropdownMenuButtonProps<T, L>,
-): JSX.Element {
+): ReactElement {
   const {
     id,
     title,
@@ -140,7 +141,9 @@ export function DropdownMenuButton<T, L extends MessageDescriptor | string>(
           >
             {sections.map((section) => (
               <Section key={section.name} items={section.items}>
-                {(item: DropdownMenuItemType<T, L>): ReactElement => {
+                {(
+                  item: DropdownMenuItemType<T, L>,
+                ): ReactElement<ItemProps<DropdownMenuItemType<T, L>>> => {
                   const label =
                     typeof item.label === 'string'
                       ? item.label

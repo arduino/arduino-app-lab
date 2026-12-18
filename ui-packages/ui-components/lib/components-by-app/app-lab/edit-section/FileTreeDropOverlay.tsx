@@ -1,6 +1,6 @@
-import dropZoneStyles from '@cloud-editor-mono/ide-workbench/lib/editor-panel/editor-split-drop-zone.module.scss';
+import dropZoneStyles from '@cloud-editor-mono/ide-toolkit/lib/editor-panel/editor-split-drop-zone.module.scss';
 import clsx from 'clsx';
-import { CSSProperties, useLayoutEffect, useState } from 'react';
+import { CSSProperties, ReactElement, useLayoutEffect, useState } from 'react';
 
 const RIGHT_PANEL_ID = 'split-right';
 const LEFT_PANEL_ID = 'split-left';
@@ -40,7 +40,7 @@ interface FileTreeDropOverlayProps {
 const FileTreeDropOverlay = ({
   containerRef,
   pointer,
-}: FileTreeDropOverlayProps): JSX.Element | null => {
+}: FileTreeDropOverlayProps): ReactElement | null => {
   // Recompute geometry on every pointer update so the highlight follows
   // the user's cursor across panels. Layout-effect avoids a flash of stale
   // geometry between dragover and paint.

@@ -34,7 +34,7 @@ type LearnResourceEntry struct {
 	Tags         []Tag           `json:"tags"`
 	Icon         string          `json:"icon"`
 	Category     string          `json:"category"`
-	LastRevision *time.Time      `json:"lastRevision"`
+	LastRevision *time.Time      `json:"lastRevision" ts_type:"string"`
 }
 
 type FullLearnResource struct {

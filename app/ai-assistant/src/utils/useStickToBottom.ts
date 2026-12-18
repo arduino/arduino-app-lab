@@ -1,3 +1,4 @@
+import type { NullableRef } from '@cloud-editor-mono/ui-components/lib/common/react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 // Tolerance (px) within which the thread still counts as scrolled to its top
@@ -14,7 +15,7 @@ const distanceFromTop = (el: HTMLDivElement): number =>
   Math.max(0, el.scrollHeight - el.clientHeight + el.scrollTop);
 
 export interface StickToBottom {
-  ref: React.RefObject<HTMLDivElement>;
+  ref: NullableRef<HTMLDivElement>;
   atBottom: boolean;
   atTop: boolean;
   onScroll: (el: HTMLDivElement) => void;

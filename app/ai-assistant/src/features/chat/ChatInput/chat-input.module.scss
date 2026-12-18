@@ -87,6 +87,7 @@
   line-height: 1.6;
   padding: 12px 44px 12px 16px;
   max-height: 160px;
+  overflow-x: hidden;
   overflow-y: hidden;
 
   scrollbar-gutter: stable;
@@ -218,4 +219,10 @@
 // The model menu and its second level, when the models are grouped by provider.
 .chat-input-model-menu {
   width: 320px;
+  max-height: 440px;
+}
+
+// Other models: shorter than the first level, as in the design.
+.chat-input-model-submenu {
+  max-height: 296px;
 }

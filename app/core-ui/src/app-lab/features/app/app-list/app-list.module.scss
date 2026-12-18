@@ -27,15 +27,19 @@
   color: inherit;
   border-radius: 8px;
 
+  &:has(> :focus-visible) {
+    outline: 2px solid var(--border-selected);
+    outline-offset: -2px;
+  }
+
+  > :focus-visible {
+    outline: none;
+  }
+
   // Material ripple animation for imported app
   &--highlighted {
     position: relative;
     overflow: hidden;
-
-    // Remove overflow when dropdown menu is open to allow menu to escape
-    &.menu-open {
-      overflow: visible;
-    }
 
     &::before {
       content: '';
@@ -94,18 +98,4 @@
   .my-apps {
     grid-template-columns: repeat(5, 1fr);
   }
-}
-
-
-.dropdown-menu-button-wrapper {
-  width: auto;
-  pointer-events: all;
-  height: unset;
-}
-
-// chrome (surface, items, icons) lives in the shared AppActionsMenu; only the
-// static-popover offset under the top-bar button stays here
-.dropdown-menu {
-  margin-top: 4px;
-  left: -120px;
 }

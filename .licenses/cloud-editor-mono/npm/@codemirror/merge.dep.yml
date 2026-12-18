@@ -1,6 +1,6 @@
 ---
 name: "@codemirror/merge"
-version: 6.12.2
+version: 6.12.3
 type: npm
 summary: A diff/merge view for CodeMirror
 homepage:

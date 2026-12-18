@@ -215,6 +215,38 @@ func (a *App) WriteFileContent(path string, content string, suppressWatch bool) 
 	return fs.WriteFileContent(a.boardConn(), path, content)
 }
 
+// SearchInApp searches the files of the app at appPath. A newer call or CancelSearch makes a running one return fs.ErrSearchCancelled ("search-cancelled").
+func (a *App) SearchInApp(appPath, query string, opts fs.SearchOptions) (fs.SearchResult, error) {
+	if query == "" {
+		return fs.SearchResult{Files: []fs.SearchFile{}}, nil
+	}
+	ctx, done := a.startSearch()
+	defer done()
+	return fs.SearchFiles(ctx, a.boardConn(), appPath, query, opts)
+}
+
+func (a *App) CancelSearch() {
+	a.searchMu.Lock()
+	defer a.searchMu.Unlock()
+	if a.searchCancel != nil {
+		a.searchCancel()
+		a.searchCancel = nil
+	}
+}
+
+// ReplaceInApp holds the watcher for every path it writes, like WriteFileContent with suppressWatch.
+func (a *App) ReplaceInApp(edits []fs.FileReplace) ([]fs.FileReplaceResult, error) {
+	var paths []string
+	for _, e := range edits {
+		if e.Content == nil {
+			paths = append(paths, e.Path)
+		}
+	}
+	a.suppressHold(paths...)
+	defer a.suppressRelease(paths...)
+	return fs.ReplaceInFiles(a.boardConn(), edits)
+}
+
 func (a *App) RenameFile(oldPath string, newPath string, suppressWatch bool) error {
 	if suppressWatch {
 		a.suppressHold(oldPath, newPath)
@@ -385,6 +417,12 @@ func (a *App) Flash(imageVersion flasher.OSImageRelease, preserveUserPartition b
 	// download that never landed) leaves the board alone, so the agent keeps working.
 	if (err == nil || writing) && a.dropAgent() {
 		a.emit("acp:restart", agent.RestartInfo{GaveUp: true, Reason: boardFlashedReason})
+	}
+	// A successful flash resets the board configuration, including the custom name. Clear the cached
+	// custom name so that when the board is re-detected, it will use the actual name from the board
+	// (which will be the default/generic name after a flash).
+	if err == nil {
+		a.selectedBoard.Info.CustomName = ""
 	}
 	return err
 }

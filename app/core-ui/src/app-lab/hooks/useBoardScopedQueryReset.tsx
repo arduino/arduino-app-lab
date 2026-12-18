@@ -18,7 +18,7 @@ export const useBoardScopedQueryReset = (): void => {
   );
 
   // Kept for a board with no cache id too: the next board's selection must still reset what it loaded.
-  const lastConnectedBoard = useRef<{ id?: string }>();
+  const lastConnectedBoard = useRef<{ id?: string } | undefined>(undefined);
 
   useEffect(() => {
     if (!hasBoard) {

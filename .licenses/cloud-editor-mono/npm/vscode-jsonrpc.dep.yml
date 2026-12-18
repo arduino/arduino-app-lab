@@ -1,9 +1,9 @@
 ---
 name: vscode-jsonrpc
-version: 9.0.2
+version: 10.0.1
 type: npm
 summary: A json rpc implementation over streams
-homepage:
+homepage: https://github.com/microsoft/vscode-languageserver-node/tree/main/jsonrpc
 license: mit
 licenses:
 - sources: License.txt

@@ -1,9 +1,10 @@
+import { ReactElement } from 'react';
 import { useFilter } from 'react-aria';
 
 import { highlightText } from '../../../../utils';
 
 type UseHighlightText = {
-  (text: string, searchQuery: string): JSX.Element;
+  (text: string, searchQuery: string): ReactElement;
 };
 
 export const useHighlightText: UseHighlightText = function useHighlightText(

@@ -1,3 +1,5 @@
+import { ReactElement } from 'react';
+
 import { WrapperTitle } from '../../essential/wrapper-title';
 import { XSmall } from '../../typography';
 import { SetToolbarSelection } from '../Toolbar.type';
@@ -17,7 +19,7 @@ const ToolbarButton: React.FC<ToolbarButtonProps> = (
 ) => {
   const { id, onClick, classes, label, Icon, disabled, children } = props;
 
-  const renderToolbarButton = (): JSX.Element => (
+  const renderToolbarButton = (): ReactElement => (
     <button
       id={id}
       onClick={onClick}

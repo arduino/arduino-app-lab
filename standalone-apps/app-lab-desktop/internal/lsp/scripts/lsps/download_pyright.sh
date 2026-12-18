@@ -15,11 +15,10 @@ download_pyright() {
         fi
 
         if check_version "$folder" "python/pyright/" "$BASEDPYRIGHT_VERSION"; then
-            warn "basedpyright ${BASEDPYRIGHT_VERSION} already exists for ${folder}, skipping..."
             return
         fi
 
-        info "Installing basedpyright ${BASEDPYRIGHT_VERSION} for ${folder}..."
+        mark_work
         local INSTALL_DIR="${BIN_DIR}/${folder}/python/pyright"
 
         rm -rf "$INSTALL_DIR"
@@ -28,7 +27,7 @@ download_pyright() {
 
         create_node_wrapper "$INSTALL_DIR" "basedpyright-langserver" "node_modules/basedpyright/langserver.index.js" "../../node/node" "$folder"
 
-        archive_asset "$INSTALL_DIR" "pyright-bundle" "$folder"
+        archive_asset "$INSTALL_DIR" "pyright-bundle" "$folder" || return 1
 
         cleanup_asset "$INSTALL_DIR" "pyright-bundle" "$folder"
 

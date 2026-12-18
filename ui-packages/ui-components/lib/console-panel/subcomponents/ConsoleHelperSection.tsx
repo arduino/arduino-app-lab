@@ -1,5 +1,6 @@
 import { ManagedOtaErrors } from '@cloud-editor-mono/infrastructure';
 import clsx from 'clsx';
+import { ReactElement } from 'react';
 
 import { useI18n } from '../../i18n/useI18n';
 import styles from '../console-panel.module.scss';
@@ -23,7 +24,7 @@ const ConsoleHelperSection: React.FC<ConsoleHelperProps> = (
 
   const getTimeoutMessage = (
     status: ConsolePanelStatus,
-  ): JSX.Element | string => {
+  ): ReactElement | string => {
     const message = {
       VERIFYING: formatMessage(messages.verifyTimeout),
       //Add timeout messages here
@@ -41,7 +42,7 @@ const ConsoleHelperSection: React.FC<ConsoleHelperProps> = (
   const getMessage = (
     status: ConsolePanelStatus,
     errReason?: ManagedOtaErrors,
-  ): JSX.Element | string => {
+  ): ReactElement | string => {
     switch (status) {
       case ConsolePanelStatus.ERROR: {
         if (!errReason) return '';

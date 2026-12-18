@@ -19,7 +19,8 @@
   max-height: 280px;
   overflow-y: auto;
   margin: 0;
-  padding: 4px;
+  // No top padding: a sticky group label sticks below it, and rows show through the gap.
+  padding: 0 4px 4px;
   list-style: none;
   background: var(--surface-bg-above, #374146);
   border-radius: 8px;
@@ -29,6 +30,19 @@
 
   li {
     display: flex;
+  }
+
+  > li:first-child {
+    margin-top: 4px;
+  }
+
+  // A sticky label leaves its margin behind when it sticks; padding moves with it. The -1px margin
+  // starts it where `top: -1px` sticks it, so it does not move when the list scrolls.
+  > li.picker-group-label:first-child {
+    margin-top: -1px;
+    padding-top: 5px;
+    min-height: 38px;
+    box-sizing: border-box;
   }
 }
 
@@ -40,6 +54,97 @@
 .picker-menu--left {
   right: auto;
   left: 0;
+}
+
+// The search field stays above the list; only the list scrolls.
+.picker-menu--search {
+  overflow: hidden;
+  padding: 4px;
+}
+
+// Opaque and above the sticky group labels, so no row shows between the field and the label.
+// WebKit paints the list's scrolled rows a few px past its top edge, over this box, unless the box
+// has a compositing layer of its own.
+.picker-search-wrap {
+  position: relative;
+  z-index: 2;
+  will-change: transform;
+  flex-shrink: 0;
+  padding: 2px 2px 6px;
+  background: var(--surface-bg-above);
+}
+
+.picker-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  padding: 3px 12px;
+  box-sizing: border-box;
+  background: var(--component-bg-baseline);
+  border: 1px solid var(--border-default);
+  border-radius: 4px;
+  cursor: text;
+
+  &:focus-within {
+    border-color: var(--border-selected);
+  }
+}
+
+// The glyph is 12px inside the design's 16px icon slot.
+.picker-search-icon {
+  width: 12px;
+  height: 12px;
+  margin: 2px;
+  flex-shrink: 0;
+  color: var(--icon-subtle);
+}
+
+.picker-search-input {
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  border: none;
+  outline: none;
+  background: transparent;
+  color: var(--text-default);
+  font-family: inherit;
+  font-size: 12px;
+  line-height: 1.6;
+
+  &::placeholder {
+    color: var(--text-subtle);
+  }
+}
+
+// With hundreds of models the native thumb shrinks to a dot. App Lab's global
+// `#al-body ::-webkit-scrollbar-thumb` sets no min-height, so this one applies.
+.picker-list,
+.picker-submenu {
+  &::-webkit-scrollbar-thumb:vertical {
+    min-height: 40px;
+  }
+}
+
+// position: relative makes it the offsetParent the scroll to the selected option measures against.
+.picker-list {
+  position: relative;
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+  // Starts the first label where `top: -1px` sticks it, so it does not move when the list scrolls;
+  // the padding keeps its text in place.
+  > li.picker-group-label:first-child {
+    margin-top: -1px;
+    padding-top: 1px;
+    min-height: 34px;
+    box-sizing: border-box;
+  }
 }
 
 // Placed by PickerSubmenu in viewport coordinates, from its inline top and left.
@@ -69,8 +174,18 @@
   line-height: 1.6;
 }
 
+// Sticky so a long group (OpenRouter) keeps its provider in view; the next label covers it.
 .picker-group-label {
+  position: sticky;
+  // -1px: at 0, rows show above the label while the list scrolls.
+  top: -1px;
+  z-index: 1;
+  background: var(--surface-bg-above);
   text-transform: uppercase;
+
+  &[data-stuck] {
+    box-shadow: inset 0 -1px 0 var(--border-default);
+  }
 }
 
 .picker-option {

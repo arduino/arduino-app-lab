@@ -1,4 +1,6 @@
-import type { TreeNode } from '../../../file-tree';
+import { ReactElement } from 'react';
+
+import type { TreeNode } from '../file-tree';
 import styles from './app-lab-edit-section.module.scss';
 
 interface GlobalDragPreviewProps {
@@ -15,7 +17,7 @@ export const GlobalDragPreview = ({
   x,
   y,
   renderIcon,
-}: GlobalDragPreviewProps): JSX.Element => {
+}: GlobalDragPreviewProps): ReactElement => {
   const visibleNodes = nodes.slice(0, MAX_CHIPS);
   const remainingCount = nodes.length - MAX_CHIPS;
   const isMultiple = nodes.length > 1;

@@ -1,0 +1,1 @@
+export const CLOUD_CONNECTOR_PRIVATE_ORGANIZATION_ID = 'my-cloud';

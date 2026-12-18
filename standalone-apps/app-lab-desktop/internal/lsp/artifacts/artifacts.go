@@ -147,7 +147,7 @@ func CopyResources(resourcesDir string) error {
 	}
 
 	if resourcesExist(subFS, resourcesDir) {
-		slog.Info("LSP resources already verified, skipping extraction", "path", resourcesDir)
+		slog.Debug("LSP resources already verified, skipping extraction", "path", resourcesDir)
 		return nil
 	}
 
@@ -257,7 +257,7 @@ func resourcesExist(fSys fs.FS, resourcesDir string) bool {
 			slog.Warn("Missing required LSP asset", "path", asset.path)
 			return false
 		}
-		slog.Info("LSP asset verified", "path", asset.path)
+		slog.Debug("LSP asset verified", "path", asset.path)
 	}
 
 	err := fs.WalkDir(fSys, ".", func(p string, d fs.DirEntry, err error) error {
@@ -299,7 +299,7 @@ func resourcesExist(fSys fs.FS, resourcesDir string) bool {
 		if err != nil || strings.TrimSpace(string(embeddedVersion)) != strings.TrimSpace(string(localVersion)) {
 			return fmt.Errorf("version mismatch or missing for %s", p)
 		}
-		slog.Info("LSP version match", "path", p, "version", strings.TrimSpace(string(embeddedVersion)))
+		slog.Debug("LSP version match", "path", p, "version", strings.TrimSpace(string(embeddedVersion)))
 		return nil
 	})
 

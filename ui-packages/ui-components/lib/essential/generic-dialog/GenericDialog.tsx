@@ -1,5 +1,7 @@
 import clsx from 'clsx';
+import { ReactElement } from 'react';
 
+import type { NullableRef } from '../../common/react';
 import { Dialog } from '../dialog';
 import styles from './generic-dialog.module.scss';
 import {
@@ -16,8 +18,8 @@ import {
 } from './GenericDialogHeader';
 
 export interface GenericDialogProps {
-  children?: JSX.Element;
-  dialogRef?: React.RefObject<HTMLDivElement>;
+  children?: ReactElement;
+  dialogRef?: NullableRef<HTMLDivElement>;
   themeClass?: string;
   classes?: {
     container?: string;

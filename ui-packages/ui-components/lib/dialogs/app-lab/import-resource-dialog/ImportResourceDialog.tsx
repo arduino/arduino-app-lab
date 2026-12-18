@@ -4,6 +4,7 @@ import {
   TriangleSharp,
   UploadLight as Upload,
 } from '@cloud-editor-mono/images/assets/icons';
+import { RELEASE_ALREADY_INSTALLED_ERROR } from '@cloud-editor-mono/infrastructure';
 import clsx from 'clsx';
 import React, {
   DragEvent,
@@ -55,6 +56,7 @@ export const ImportResourceDialog: React.FC<ImportResourceDialogProps> = ({
     onOpenChange,
     startImport,
     type,
+    isRelease,
     pendingRelease,
     enablePreparation = true,
     setEnablePreparation,
@@ -68,7 +70,7 @@ export const ImportResourceDialog: React.FC<ImportResourceDialogProps> = ({
 
   const dialogMessages = useMemo(() => {
     if (type === 'app') {
-      return {
+      const appMessages = {
         dialogTitle: messages.titleApp,
         bodyTitle: messages.uploadTitleApp,
         bodyDescription: messages.uploadDescriptionApp,
@@ -79,6 +81,24 @@ export const ImportResourceDialog: React.FC<ImportResourceDialogProps> = ({
         footerButton: messages.goToMyApp,
         dragDrop: messages.dragDropApp,
       };
+      if (errorMessage === RELEASE_ALREADY_INSTALLED_ERROR) {
+        return {
+          ...appMessages,
+          uploadFailed: messages.uploadFailedDuplicateRelease,
+          uploadFailedDescription:
+            messages.uploadFailedDescriptionDuplicateRelease,
+          footerButton: messages.okGotIt,
+        };
+      }
+      if (isRelease) {
+        return {
+          ...appMessages,
+          uploadFailed: messages.uploadFailedRelease,
+          uploadFailedDescription: messages.uploadFailedDescriptionRelease,
+          footerButton: messages.okGotIt,
+        };
+      }
+      return appMessages;
     } else if (type === 'folder') {
       return {
         dialogTitle: messages.titleFolder,
@@ -104,7 +124,7 @@ export const ImportResourceDialog: React.FC<ImportResourceDialogProps> = ({
       footerButton: messages.retry,
       dragDrop: messages.dragDropFile,
     };
-  }, [type]);
+  }, [type, errorMessage, isRelease]);
 
   const title = useMemo(() => {
     return formatMessage(dialogMessages.dialogTitle);
@@ -213,16 +233,8 @@ export const ImportResourceDialog: React.FC<ImportResourceDialogProps> = ({
       closeable={
         type !== 'app' || (status !== ImportStatus.Uploading && !isInstalling)
       }
+      isDismissable={status !== ImportStatus.Uploading && !isInstalling}
       footer={footer}
-      contentProps={{
-        ...(status === ImportStatus.Uploading || isInstalling
-          ? {
-              onEscapeKeyDown: (e): void => e.preventDefault(),
-              onPointerDownOutside: (e): void => e.preventDefault(),
-              onInteractOutside: (e): void => e.preventDefault(),
-            }
-          : null),
-      }}
       classes={{
         content: styles['dialog-content'],
         body: isReleaseStep ? styles['release-body'] : styles['dialog-body'],
@@ -363,7 +375,11 @@ export const ImportResourceDialog: React.FC<ImportResourceDialogProps> = ({
             <span className={styles['upload-failed--description']}>
               {formatMessage(dialogMessages.uploadFailedDescription)}
             </span>
-            {errorMessage && <ErrorBanner message={errorMessage} />}
+            {/* A duplicate release has its own title and description; the raw code is not shown. */}
+            {errorMessage &&
+              errorMessage !== RELEASE_ALREADY_INSTALLED_ERROR && (
+                <ErrorBanner message={errorMessage} />
+              )}
           </div>
         )}
       </div>

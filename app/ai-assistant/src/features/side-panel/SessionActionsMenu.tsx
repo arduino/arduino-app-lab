@@ -5,14 +5,16 @@ import {
   IconOperationPinNormal,
 } from '@cloud-editor-mono/images/assets/icons';
 import {
-  DropdownMenuButton,
+  ButtonSize,
+  Menu,
+  MenuButton,
+  MenuItem,
+  MenuTrigger,
   useI18n,
 } from '@cloud-editor-mono/ui-components/lib/components-by-app/app-lab';
-import clsx from 'clsx';
-import { Key } from 'react';
+import { ReactElement } from 'react';
 
 import { messages } from '../../messages';
-import styles from './session-actions-menu.module.scss';
 
 export interface SessionActionsMenuProps {
   pinned?: boolean;
@@ -26,54 +28,38 @@ export const SessionActionsMenu = ({
   onRename,
   onPin,
   onDelete,
-}: SessionActionsMenuProps): JSX.Element => {
+}: SessionActionsMenuProps): ReactElement => {
   const { formatMessage } = useI18n();
 
   return (
-    <DropdownMenuButton
-      title={formatMessage(messages.sessionActionsTooltip)}
-      sections={[
-        {
-          name: 'session-actions',
-          items: [
-            {
-              id: 'rename',
-              label: formatMessage(messages.sessionsRename),
-              labelPrefix: <IconOperationEditPenNormal />,
-            },
-            {
-              id: 'pin',
-              label: formatMessage(
-                pinned ? messages.sessionsUnpin : messages.sessionsPin,
-              ),
-              labelPrefix: <IconOperationPinNormal />,
-            },
-            {
-              id: 'delete',
-              label: formatMessage(messages.sessionsDelete),
-              labelPrefix: <IconOperationDeleteNormal />,
-              itemClassName: styles['delete-item'],
-            },
-          ],
-        },
-      ]}
-      onAction={(key: Key): void => {
-        if (key === 'rename') {
-          onRename();
-        } else if (key === 'pin') {
-          onPin();
-        } else {
-          onDelete();
-        }
-      }}
-      useStaticPosition={false}
-      buttonChildren={<IconNavigationMenuMoreHorizontal />}
-      classes={{
-        dropdownMenuButtonWrapper: styles['menu-button-wrapper'],
-        dropdownMenuButton: styles['menu-button'],
-        dropdownMenu: styles['menu'],
-        dropdownMenuItem: clsx(styles['menu-item']),
-      }}
-    />
+    <MenuTrigger placement="bottom end">
+      <MenuButton
+        Icon={IconNavigationMenuMoreHorizontal}
+        label={formatMessage(messages.sessionActionsTooltip)}
+        size={ButtonSize.XXSmall}
+      />
+      <Menu size="small">
+        <MenuItem
+          id="rename"
+          icon={IconOperationEditPenNormal}
+          onAction={onRename}
+        >
+          {formatMessage(messages.sessionsRename)}
+        </MenuItem>
+        <MenuItem id="pin" icon={IconOperationPinNormal} onAction={onPin}>
+          {formatMessage(
+            pinned ? messages.sessionsUnpin : messages.sessionsPin,
+          )}
+        </MenuItem>
+        <MenuItem
+          id="delete"
+          icon={IconOperationDeleteNormal}
+          isDestructive
+          onAction={onDelete}
+        >
+          {formatMessage(messages.sessionsDelete)}
+        </MenuItem>
+      </Menu>
+    </MenuTrigger>
   );
 };

@@ -11,6 +11,6 @@ export {
   type OnClickInclude,
 } from '../../sidenav/sidenav.type';
 export * from '../../typography';
-export * from '@cloud-editor-mono/ide-workbench/lib/code-editor/index';
-export * from '@cloud-editor-mono/ide-workbench/lib/code-mirror/index';
-export * from '@cloud-editor-mono/ide-workbench/lib/editor-tabs-bar/index';
+export * from '@cloud-editor-mono/ide-toolkit/lib/code-editor/index';
+export * from '@cloud-editor-mono/ide-toolkit/lib/code-mirror/index';
+export * from '@cloud-editor-mono/ide-toolkit/lib/editor-tabs-bar/index';

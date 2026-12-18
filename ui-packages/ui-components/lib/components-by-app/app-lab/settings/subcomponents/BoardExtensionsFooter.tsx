@@ -6,6 +6,7 @@ import {
   useTooltip,
   XXXSmall,
 } from '@cloud-editor-mono/ui-components/lib/components-by-app/app-lab';
+import { ReactElement } from 'react';
 
 import { boardExtensionsMessages } from '../messages';
 import styles from '../settings.module.scss';
@@ -16,7 +17,7 @@ export interface BoardExtensionsFooterProps {
 
 export const BoardExtensionsFooter = ({
   openPasswordDialog,
-}: BoardExtensionsFooterProps): JSX.Element => {
+}: BoardExtensionsFooterProps): ReactElement => {
   const { formatMessage } = useI18n();
 
   const { props: tooltipPropsCarrier, renderTooltip: renderTooltipCarrier } =

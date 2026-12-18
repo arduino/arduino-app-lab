@@ -1,5 +1,4 @@
 import { ArduinoLogo } from '@cloud-editor-mono/images/assets/icons';
-import type { AppBrickListItem } from '@cloud-editor-mono/infrastructure';
 import {
   AppLabEditorPanel,
   Banner,
@@ -11,31 +10,40 @@ import {
   WorkspaceLayout,
 } from '@cloud-editor-mono/ui-components/lib/components-by-app/app-lab';
 import clsx from 'clsx';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
-import type { TreeNode } from '../../../file-tree';
+import { EditorAppContext } from '../brick-detail/editorAppContext';
+import type { TreeNode } from '../file-tree';
 import styles from './app-lab-edit-section.module.scss';
+import { toEditorAppBrickActions } from './appBrickActions';
 import {
   AppLabEditSectionLogic,
-  FilesManagerSectionLogic,
+  DraggedBrick,
+  EditorSidebarLogic,
 } from './appLabEditSection.type';
 import FileTreeDropOverlay from './FileTreeDropOverlay';
 import { GlobalDragPreview } from './GlobalDragPreview';
 import { messages } from './messages';
-import { FilesManagerSection } from './subcomponents/FilesManagerSection';
+import { BrickDownloadToasts } from './sub-components/brick-download-toasts/BrickDownloadToasts';
+import { EditorSidebar } from './sub-components/editor-sidebar/EditorSidebar';
 
-interface AppEditSectionProps {
+interface AppLabEditSectionProps {
   appLabEditSectionLogic: AppLabEditSectionLogic;
 }
 
-const AppFilesSection: React.FC<AppEditSectionProps> = (
-  props: AppEditSectionProps,
+const AppLabEditSection: React.FC<AppLabEditSectionProps> = (
+  props: AppLabEditSectionProps,
 ) => {
   const { appLabEditSectionLogic } = props;
   const {
     app,
     appBricks,
     bricks,
+    appBrickVersions,
+    appBrickActions,
+    boardName,
+    editorBricksPanelLogic,
+    editorSketchLibrariesPanelLogic,
     appLibraries,
     section,
     fileTree,
@@ -54,8 +62,6 @@ const AppFilesSection: React.FC<AppEditSectionProps> = (
     renameFileHandler,
     deleteFileHandler,
     moveFileHandler,
-    addSketchLibraryDialogLogic,
-    openAddSketchLibraryDialog,
     deleteSketchLibrary,
     addFolderHandler,
     multipleConsolePanelLogic,
@@ -84,18 +90,59 @@ const AppFilesSection: React.FC<AppEditSectionProps> = (
     boardType,
     addSketch,
     openNetworkSettings,
+    retryBrickDetail,
+    searchInFilesLogic,
+    searchInFilesRequest,
   } = appLabEditSectionLogic();
 
   const { lspState } = appLabEditorPanelLogic();
   const { formatMessage } = useI18n();
+
+  const {
+    addBrick,
+    pendingBrickIds,
+    downloads,
+    stopDownload,
+    openDeleteAppBrickDialog,
+  } = appBrickActions;
+  const downloadingBrickIds = useMemo(
+    () => downloads.map((download) => download.brick.id),
+    [downloads],
+  );
+  const isReadOnly = app?.release === true || section !== 'my-apps';
+  const editorAppBrickActions = useMemo(
+    () =>
+      toEditorAppBrickActions({
+        appName: app?.name,
+        appBricks,
+        isReadOnly,
+        pendingBrickIds,
+        downloadingBrickIds,
+        addBrick,
+        openDeleteAppBrickDialog,
+        isBoardOffline: boardOffline,
+        retryBrickDetail,
+      }),
+    [
+      app?.name,
+      appBricks,
+      isReadOnly,
+      pendingBrickIds,
+      downloadingBrickIds,
+      addBrick,
+      openDeleteAppBrickDialog,
+      boardOffline,
+      retryBrickDetail,
+    ],
+  );
 
   const draggingFileNodesRef = useRef<TreeNode[] | null>(null);
   const onFileDragStart = useCallback((nodes: TreeNode[]): void => {
     draggingFileNodesRef.current = nodes;
   }, []);
 
-  const draggingBrickRef = useRef<AppBrickListItem | null>(null);
-  const onBrickDragStart = useCallback((brick: AppBrickListItem): void => {
+  const draggingBrickRef = useRef<DraggedBrick | null>(null);
+  const onBrickDragStart = useCallback((brick: DraggedBrick): void => {
     draggingBrickRef.current = brick;
   }, []);
   const onBrickDragEnd = useCallback((): void => {
@@ -103,11 +150,15 @@ const AppFilesSection: React.FC<AppEditSectionProps> = (
   }, []);
 
   // REFACTOR: should split this in different logics
-  const filesManagerSectionLogic = useCallback<FilesManagerSectionLogic>(
+  const editorSidebarLogic = useCallback<EditorSidebarLogic>(
     () => ({
       app,
       appBricks,
       bricks,
+      appBrickVersions,
+      boardName,
+      editorBricksPanelLogic,
+      editorSketchLibrariesPanelLogic,
       appLibraries,
       section,
       fileTree,
@@ -122,8 +173,6 @@ const AppFilesSection: React.FC<AppEditSectionProps> = (
       addFileHandler,
       renameFileHandler,
       deleteFileHandler,
-      addSketchLibraryDialogLogic,
-      openAddSketchLibraryDialog,
       deleteSketchLibrary,
       addFolderHandler,
       addAppBrick,
@@ -156,11 +205,17 @@ const AppFilesSection: React.FC<AppEditSectionProps> = (
       boardType,
       addSketch,
       openNetworkSettings,
+      searchInFilesLogic,
+      searchInFilesRequest,
     }),
     [
       app,
       appBricks,
       bricks,
+      appBrickVersions,
+      boardName,
+      editorBricksPanelLogic,
+      editorSketchLibrariesPanelLogic,
       appLibraries,
       section,
       fileTree,
@@ -174,8 +229,6 @@ const AppFilesSection: React.FC<AppEditSectionProps> = (
       addFileHandler,
       renameFileHandler,
       deleteFileHandler,
-      addSketchLibraryDialogLogic,
-      openAddSketchLibraryDialog,
       deleteSketchLibrary,
       addFolderHandler,
       addAppBrick,
@@ -208,6 +261,8 @@ const AppFilesSection: React.FC<AppEditSectionProps> = (
       boardType,
       addSketch,
       openNetworkSettings,
+      searchInFilesLogic,
+      searchInFilesRequest,
     ],
   );
 
@@ -248,10 +303,20 @@ const AppFilesSection: React.FC<AppEditSectionProps> = (
       setIsDragOver(false);
     };
 
+    // A row removed from the page during its drag gets no dragend here, so its
+    // refs would outlive the drag. This capture listener runs before the new
+    // row's own dragstart handler sets them again.
+    const handleDragStart = (): void => {
+      draggingFileNodesRef.current = null;
+      draggingBrickRef.current = null;
+    };
+
+    document.addEventListener('dragstart', handleDragStart, true);
     document.addEventListener('dragover', handleDragOver, true);
     document.addEventListener('dragend', handleDragEnd, true);
 
     return () => {
+      document.removeEventListener('dragstart', handleDragStart, true);
       document.removeEventListener('dragover', handleDragOver, true);
       document.removeEventListener('dragend', handleDragEnd, true);
       if (dragOverTimerRef.current) clearTimeout(dragOverTimerRef.current);
@@ -264,6 +329,16 @@ const AppFilesSection: React.FC<AppEditSectionProps> = (
       e.stopPropagation();
       setIsDragOver(true);
       setDragPointer({ x: e.clientX, y: e.clientY });
+    }
+  }, []);
+
+  // CodeMirror ignores a cancelled dragover, so it draws no drop cursor for a
+  // file or Brick drag. The file tree's react-dnd backend cancels any drop that
+  // carries text before CodeMirror sees it, so a drop cursor drawn here would
+  // stay in the code.
+  const hideEditorDropCursor = useCallback((e: React.DragEvent): void => {
+    if (draggingFileNodesRef.current || draggingBrickRef.current) {
+      e.preventDefault();
     }
   }, []);
 
@@ -343,16 +418,17 @@ const AppFilesSection: React.FC<AppEditSectionProps> = (
     !!lspReferencesResult && !!closeLspReferences && !!lspGoToReference;
 
   return (
-    <>
+    <EditorAppContext.Provider value={editorAppBrickActions}>
       <WorkspaceLayout
         // Remount when the app loads, so per-app panel sizes are read at mount; not on its id, which an agent rename changes in place.
         key={app?.id ? 'loaded' : 'loading'}
         appId={app?.id}
         sideContent={(api): React.ReactNode => (
-          <FilesManagerSection
+          <EditorSidebar
             isCollapsed={api.isCollapsed}
             toggleCollapsed={api.toggleCollapsed}
-            logic={filesManagerSectionLogic}
+            logic={editorSidebarLogic}
+            appBrickActions={appBrickActions}
           />
         )}
         referencesContent={
@@ -368,6 +444,7 @@ const AppFilesSection: React.FC<AppEditSectionProps> = (
           <div
             ref={editorRef}
             className={styles['editor']}
+            onDragOverCapture={hideEditorDropCursor}
             onDragOver={handleDragOver}
             onDragLeave={handleDragLeave}
             onDrop={handleDrop}
@@ -404,6 +481,7 @@ const AppFilesSection: React.FC<AppEditSectionProps> = (
           <MultipleConsolePanel
             multipleConsolePanelLogic={multipleConsolePanelLogic}
             isCollapsed={api.isCollapsed}
+            isCollapsedKnown={api.isCollapsedKnown}
             toggleCollapse={api.toggleCollapsed}
             isMaximized={api.isMaximized}
             onMaximize={api.toggleMaximize}
@@ -419,8 +497,9 @@ const AppFilesSection: React.FC<AppEditSectionProps> = (
           renderIcon={renderIcon}
         />
       )}
-    </>
+      <BrickDownloadToasts downloads={downloads} onStop={stopDownload} />
+    </EditorAppContext.Provider>
   );
 };
 
-export default AppFilesSection;
+export default AppLabEditSection;

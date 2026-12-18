@@ -2,8 +2,8 @@
 name: "@formatjs/icu-skeleton-parser"
 version: 1.3.18
 type: npm
-summary: 
-homepage: 
+summary:
+homepage:
 license: mit
 licenses:
 - sources: LICENSE.md

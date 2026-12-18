@@ -4,7 +4,7 @@ import {
   useQuery,
 } from '@tanstack/react-query';
 import { act, renderHook, waitFor } from '@testing-library/react';
-import { PropsWithChildren } from 'react';
+import { PropsWithChildren, ReactElement } from 'react';
 import { IntlProvider } from 'react-intl';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -45,6 +45,8 @@ vi.mock(
     return {
       ...actual,
       getApps: vi.fn(),
+      getAppBricks: vi.fn(),
+      getBricks: vi.fn(),
       getConfig: vi.fn(),
       updateAppDetail: vi.fn(),
       watchAppsDir: vi.fn(),
@@ -56,6 +58,15 @@ vi.mock(
 
 vi.mock('../../notifications', () => ({ sendAppLabNotification: vi.fn() }));
 
+const openCreateRelease = vi.hoisted(() => vi.fn());
+
+vi.mock('../../release/releaseDialogs.logic', () => ({
+  useCreateReleaseTrigger: (): {
+    openCreateRelease: typeof openCreateRelease;
+    disabledReason: () => undefined;
+  } => ({ openCreateRelease, disabledReason: (): undefined => undefined }),
+}));
+
 const domainServices = vi.mocked(
   await import(
     '@cloud-editor-mono/domain/src/services/services-by-app/app-lab'
@@ -63,7 +74,7 @@ const domainServices = vi.mocked(
 );
 
 const createWrapper = () =>
-  function AppListTestWrapper({ children }: PropsWithChildren): JSX.Element {
+  function AppListTestWrapper({ children }: PropsWithChildren): ReactElement {
     const client = new QueryClient({
       defaultOptions: { queries: { retry: false } },
     });
@@ -77,6 +88,8 @@ beforeEach(() => {
   vi.clearAllMocks();
   domainServices.getApps.mockResolvedValue([]);
   domainServices.getConfig.mockResolvedValue({ directories: {} });
+  domainServices.getBricks.mockResolvedValue([]);
+  domainServices.getAppBricks.mockResolvedValue([]);
 });
 
 afterEach(() => {
@@ -117,7 +130,7 @@ describe('useAppListLogic - set as default', () => {
         return useAppListLogic('my-apps');
       },
       {
-        wrapper: ({ children }: PropsWithChildren): JSX.Element => (
+        wrapper: ({ children }: PropsWithChildren): ReactElement => (
           <QueryClientProvider client={appQueryClient}>
             {children}
           </QueryClientProvider>
@@ -152,7 +165,7 @@ describe('useAppListLogic - set as default', () => {
     domainServices.getApps.mockResolvedValue(apps);
     const Wrapper = createWrapper();
     const { result } = renderHook(() => useAppListLogic('my-apps'), {
-      wrapper: ({ children }: PropsWithChildren): JSX.Element => (
+      wrapper: ({ children }: PropsWithChildren): ReactElement => (
         <IntlProvider locale="en">
           <Wrapper>{children}</Wrapper>
         </IntlProvider>
@@ -219,5 +232,26 @@ describe('useAppListLogic - set as default', () => {
     });
 
     expect(sendAppLabNotification).not.toHaveBeenCalled();
+  });
+});
+
+describe('useAppListLogic - Create release', () => {
+  beforeEach(() => {
+    boardIsReachableMock = true;
+  });
+
+  it('opens the dialog without loading the Bricks of the App', async () => {
+    const { result } = renderHook(() => useAppListLogic('my-apps'), {
+      wrapper: createWrapper(),
+    });
+
+    await act(async () => {
+      await result.current.appActions.onCreateRelease({ id: 'community-app' });
+    });
+
+    expect(domainServices.getAppBricks).not.toHaveBeenCalled();
+    expect(domainServices.getBricks).not.toHaveBeenCalled();
+    expect(sendAppLabNotification).not.toHaveBeenCalled();
+    expect(openCreateRelease).toHaveBeenCalledWith({ id: 'community-app' });
   });
 });

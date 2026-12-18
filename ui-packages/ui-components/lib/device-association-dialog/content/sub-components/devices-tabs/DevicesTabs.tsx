@@ -1,4 +1,4 @@
-import { FC, Key } from 'react';
+import { FC, Key, ReactElement } from 'react';
 import { Item } from 'react-stately';
 
 import { Tabs, TabsProps } from '../../../../essential/tab-list/Tabs';
@@ -14,7 +14,7 @@ interface DevicesTabsProps {
   tabs: DetectedDevicesGroupItem[];
   selectedTab?: DetectedDevicesGroup;
   selectTab: (key: Key) => void;
-  children: JSX.Element;
+  children: ReactElement;
   isTabListHidden?: boolean;
   classes?: TabsProps['classes'];
 }

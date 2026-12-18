@@ -3,6 +3,8 @@ import { EditorState, Extension } from '@codemirror/state';
 import { EditorView, lineNumbers } from '@codemirror/view';
 import { RefCallback, useCallback, useEffect, useRef } from 'react';
 
+import type { NullableRef } from '../../common/react';
+
 export type UseCodeDiffBlockCodeMirror = (
   originalCode: string,
   modifiedCode: string,
@@ -17,7 +19,7 @@ export function createUseCodeDiffBlockHook(
   originalCode: string,
   modifiedCode: string,
   startingLine: number,
-) => React.RefObject<HTMLDivElement> {
+) => NullableRef<HTMLDivElement> {
   return function useCodeMirrorCodeDiffBlock(
     originalCode: string,
     modifiedCode: string,

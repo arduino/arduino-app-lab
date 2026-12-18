@@ -1,12 +1,12 @@
 ---
 name: github.com/arduino/arduino-app-cli/pkg/board/remote/local
-version: v0.14.0-rc.6.0.20261012142739-0a31d48fc50e
+version: v0.14.1-0.20261026111643-499e2cb069b5
 type: go
 summary:
 homepage: https://pkg.go.dev/github.com/arduino/arduino-app-cli/pkg/board/remote/local
 license: gpl-3.0
 licenses:
-- sources: arduino-app-cli@v0.14.0-rc.6.0.20261012142739-0a31d48fc50e/LICENSE
+- sources: arduino-app-cli@v0.14.1-0.20261026111643-499e2cb069b5/LICENSE
   text: |2
                         GNU GENERAL PUBLIC LICENSE
                            Version 3, 29 June 2007
@@ -682,7 +682,7 @@ licenses:
     the library.  If this is what you want to do, use the GNU Lesser General
     Public License instead of this License.  But first, please read
     <https://www.gnu.org/licenses/why-not-lgpl.html>.
-- sources: arduino-app-cli@v0.14.0-rc.6.0.20261012142739-0a31d48fc50e/README.md
+- sources: arduino-app-cli@v0.14.1-0.20261026111643-499e2cb069b5/README.md
   text: |-
     GPL-3.0-or-later
 

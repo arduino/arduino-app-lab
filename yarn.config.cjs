@@ -25,7 +25,7 @@ const COMPONENT_FIELDS = ['peerDependencies', 'dependencies'];
 // install it from separate repositories (docs/adr/0002, phase 4b). Its
 // peerDependencies are the list a consumer must install; it declares nothing
 // else, and the root still owns every installed version.
-const WORKBENCH = 'ui-packages/ide-workbench';
+const TOOLKIT = 'ui-packages/ide-toolkit';
 const ROOT_BIN = path.join(__dirname, 'node_modules', '.bin');
 
 // `resolution` is null for some root dependencies, so fall back to what is
@@ -66,7 +66,7 @@ module.exports = {
       const cwd = dep.workspace.cwd;
       if (cwd === '.') continue;
       if (cwd === COMPONENT) continue;
-      if (cwd === WORKBENCH && dep.type === 'peerDependencies') continue;
+      if (cwd === TOOLKIT && dep.type === 'peerDependencies') continue;
       dep.error(
         `declare ${dep.ident} in the root package.json; workspace packages declare no dependencies`,
       );

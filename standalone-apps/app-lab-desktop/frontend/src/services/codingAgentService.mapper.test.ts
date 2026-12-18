@@ -191,6 +191,35 @@ describe('mapUpdate', () => {
     ).toMatchObject({ outsideWorkspace: true, outsideApp: 'Weather Station' });
   });
 
+  it('keeps the files a call touches, and omits an empty list', () => {
+    expect(
+      mapUpdate({
+        type: 'tool_call',
+        toolCall: {
+          id: 't1',
+          title: 'Editing files',
+          kind: 'edit',
+          status: 'in_progress',
+          paths: ['/mirror/app/python/main.py'],
+        },
+      }),
+    ).toMatchObject({ toolCall: { paths: ['/mirror/app/python/main.py'] } });
+    expect(
+      mapUpdate({
+        type: 'tool_call',
+        toolCall: {
+          id: 't2',
+          title: 'List boards',
+          status: 'pending',
+          paths: [],
+        },
+      }),
+    ).toEqual({
+      type: 'tool_call',
+      toolCall: { id: 't2', title: 'List boards', kind: '', status: 'pending' },
+    });
+  });
+
   it('keeps the free flag of an advertised model', () => {
     expect(
       mapUpdate({

@@ -2,6 +2,7 @@ import { Config } from '@cloud-editor-mono/common';
 import { WretchError } from 'wretch/resolver';
 
 import {
+  defaultHandleError,
   httpDelete,
   httpDeleteRaw,
   httpGet,
@@ -22,6 +23,7 @@ import {
   SERVER_CLOSED_ERROR_CODE,
 } from '../fetch-event-source';
 import { getWebSocket, WebSocketHandlers } from '../websocket';
+import { mapBrickResponse } from './mapper';
 import {
   AIModelItem,
   AIModelsListResult,
@@ -30,6 +32,7 @@ import {
   AppPort,
   BrickCreateUpdateRequest,
   BrickDetails,
+  BrickUninstallResult,
   CloneAppRequest,
   CloneAppResult,
   CreateAppRequest,
@@ -56,9 +59,24 @@ import {
 } from './orchestratorApi.type';
 
 export const APP_NAME_IN_USE_ERROR = 'APP_NAME_IN_USE';
+export const APP_NAME_INVALID_ERROR = 'APP_NAME_INVALID';
 export const BOARD_STORAGE_FULL_ERROR = 'BOARD_STORAGE_FULL';
+export const RELEASE_ALREADY_INSTALLED_ERROR = 'RELEASE_ALREADY_INSTALLED';
+// SSE error code sent by arduino-app-cli (sse.go, AppAlreadyExistsErr).
+const APP_ALREADY_EXISTS_SSE_CODE = 'app_already_exists';
+
+// arduino-app-cli has no error code for this: it answers 400 with this text when a name's slug is empty.
+const INVALID_APP_NAME_DETAILS = 'invalid app name';
+
+const isInvalidAppNameError = (error: WretchError): boolean =>
+  error.status === 400 &&
+  typeof error.json?.details === 'string' &&
+  error.json.details.includes(INVALID_APP_NAME_DETAILS);
 
 function handleOrchestratorError(error: WretchError): never {
+  if (isInvalidAppNameError(error)) {
+    throw new Error(APP_NAME_INVALID_ERROR);
+  }
   if (error.status === 507) {
     throw new Error(BOARD_STORAGE_FULL_ERROR);
   }
@@ -162,6 +180,13 @@ export async function getAppPortsV1Request(
   return response.ports || [];
 }
 
+function handleUpdateAppError(error: WretchError): void {
+  if (isInvalidAppNameError(error)) {
+    throw new Error(APP_NAME_INVALID_ERROR);
+  }
+  defaultHandleError(error);
+}
+
 export async function updateAppDetailV1Request(
   id: string,
   body: UpdateAppDetailRequest,
@@ -173,6 +198,7 @@ export async function updateAppDetailV1Request(
     url: origin,
     endpoint,
     body,
+    handleError: handleUpdateAppError,
   });
 
   return response?.id;
@@ -435,7 +461,11 @@ export async function installAppReleaseV1Request(
       } else if (event.event === StreamEventType.Error) {
         const data = JSON.parse(event.data) as ErrorData;
         if (data.code === SERVER_CLOSED_ERROR_CODE) return;
-        failure = new Error(data.message || data.code);
+        if (data.code === APP_ALREADY_EXISTS_SSE_CODE) {
+          failure = new Error(RELEASE_ALREADY_INSTALLED_ERROR);
+        } else {
+          failure = new Error(data.message || data.code);
+        }
         abortController.abort();
       }
     },
@@ -467,8 +497,11 @@ export async function prepareAppV1Request(
 
 export async function getBricksV1Request(
   origin: string = Config.ORCHESTRATOR_API_URL,
+  query?: string,
 ): Promise<ListBrickResult> {
-  const endpoint = `/v1/bricks`;
+  const endpoint = query
+    ? `/v1/bricks?query=${encodeURIComponent(query)}`
+    : `/v1/bricks`;
 
   const response = await httpGet<ListBrickResult>({ url: origin, endpoint });
 
@@ -478,7 +511,10 @@ export async function getBricksV1Request(
     );
   }
 
-  return response;
+  return {
+    ...response,
+    bricks: response.bricks?.map((brick) => mapBrickResponse(brick)),
+  };
 }
 
 export async function getExamplesV1Request(
@@ -514,7 +550,208 @@ export async function getBrickDetailsV1Request(
     );
   }
 
-  return response;
+  return mapBrickResponse(response);
+}
+
+export const BRICK_INSUFFICIENT_STORAGE_CODE = 'insufficient_storage';
+
+// `status` is the HTTP status when the request failed before a stream opened;
+// `code` is the code of an `error` event of the stream. `versions` are the
+// versions a failed uninstall removed.
+export interface BrickRequestErrorOptions {
+  status?: number;
+  code?: string;
+  versions?: string[];
+}
+
+export class BrickRequestError extends Error {
+  readonly status?: number;
+  readonly code?: string;
+  readonly versions?: string[];
+
+  constructor(
+    message: string,
+    { status, code, versions }: BrickRequestErrorOptions = {},
+  ) {
+    super(message);
+    this.name = 'BrickRequestError';
+    this.status = status;
+    this.code = code;
+    this.versions = versions;
+  }
+}
+
+async function readErrorDetails(res: Response): Promise<string> {
+  try {
+    const body = (await res.json()) as { details?: string };
+    return body.details || `HTTP ${res.status}`;
+  } catch {
+    return `HTTP ${res.status}`;
+  }
+}
+
+export interface BrickInstallProgress {
+  // One stream reports several steps (the Brick archive, then each container
+  // image), each with its own total.
+  name?: string;
+  current: number;
+  total: number;
+}
+
+export interface BrickInstallResult {
+  id: string;
+  version: string;
+  already_installed: boolean;
+}
+
+export interface InstallBrickV1Options {
+  onProgress?: (progress: BrickInstallProgress) => void;
+  // An abort stops the install; the promise rejects with an AbortError.
+  signal?: AbortSignal;
+}
+
+// The response is the progress stream. It resolves with the `done` payload.
+// Without a version, the CLI installs the latest one for the board.
+export async function installBrickV1Request(
+  id: string,
+  version: string | undefined,
+  { onProgress, signal }: InstallBrickV1Options = {},
+  origin: string = Config.ORCHESTRATOR_API_URL,
+): Promise<BrickInstallResult> {
+  // An `abort` listener never fires for a signal that is already aborted.
+  if (signal?.aborted) {
+    throw new DOMException('The Brick install was stopped', 'AbortError');
+  }
+  const query = version ? `?version=${encodeURIComponent(version)}` : '';
+  const sseUrl = `${origin}/v1/bricks/${id}${query}`;
+  const abortController = new AbortController();
+  const abortFromCaller = (): void => abortController.abort();
+  signal?.addEventListener('abort', abortFromCaller);
+
+  let result: BrickInstallResult | undefined;
+  let failure: Error | undefined;
+
+  const handlers: EventSourceHandlers = {
+    onopen: async (res: Response): Promise<void> => {
+      if (!res.ok) {
+        failure = new BrickRequestError(await readErrorDetails(res), {
+          status: res.status,
+        });
+        throw failure;
+      }
+    },
+    // The stream ends after `done` or `error`; a close without either must not
+    // reconnect, because a reconnect sends the install again.
+    onclose: (): void => {
+      throw new Error('The Brick install ended without a result');
+    },
+    onerror: (error: Error): void => {
+      throw error;
+    },
+    onmessage: (event) => {
+      if (result || failure || !event.data) {
+        return;
+      }
+      if (event.event === StreamEventType.Progress) {
+        const data = JSON.parse(event.data) as BrickInstallProgress;
+        onProgress?.({
+          name: data.name,
+          current: data.current,
+          total: data.total,
+        });
+      } else if (event.event === StreamEventType.Done) {
+        result = JSON.parse(event.data) as BrickInstallResult;
+        abortController.abort();
+      } else if (event.event === StreamEventType.Error) {
+        const data = JSON.parse(event.data) as ErrorData;
+        if (data.code === SERVER_CLOSED_ERROR_CODE) {
+          return;
+        }
+        failure = new BrickRequestError(data.message || data.code, {
+          code: data.code,
+        });
+        abortController.abort();
+      }
+    },
+  };
+
+  try {
+    await putEventSource({ url: sseUrl, handlers, abortController });
+  } catch (error) {
+    if (!result && !failure && !signal?.aborted) {
+      throw error;
+    }
+  } finally {
+    signal?.removeEventListener('abort', abortFromCaller);
+  }
+
+  if (result) {
+    return result;
+  }
+  if (failure) {
+    throw failure;
+  }
+  // fetch-event-source resolves, not rejects, when its signal aborts.
+  if (signal?.aborted) {
+    throw new DOMException('The Brick install was stopped', 'AbortError');
+  }
+  throw new Error('The Brick install ended without a result');
+}
+
+interface BrickUninstallErrorBody {
+  details?: string;
+  versions?: unknown;
+}
+
+// A raw request keeps wretch's default errorType, 'text': the body arrives in
+// `error.text` and `error.json` stays unset.
+const readUninstallErrorBody = (
+  error: WretchError,
+): BrickUninstallErrorBody | undefined => {
+  try {
+    const body: unknown = JSON.parse(error.text ?? '');
+    return typeof body === 'object' && body !== null
+      ? (body as BrickUninstallErrorBody)
+      : undefined;
+  } catch {
+    return undefined;
+  }
+};
+
+// Without a version, every installed version is uninstalled. A failure after
+// some versions were removed is a 500 that lists them in `versions`.
+export async function uninstallBrickV1Request(
+  id: string,
+  version?: string,
+  origin: string = Config.ORCHESTRATOR_API_URL,
+): Promise<BrickUninstallResult> {
+  const query = version ? `?version=${encodeURIComponent(version)}` : '';
+  const endpoint = `/v1/bricks/${id}${query}`;
+
+  const response = await httpDeleteRaw({
+    url: origin,
+    endpoint,
+    handleError: (error: WretchError): never => {
+      const body = readUninstallErrorBody(error);
+      const versions = Array.isArray(body?.versions)
+        ? body.versions.filter(
+            (version): version is string => typeof version === 'string',
+          )
+        : undefined;
+      throw new BrickRequestError(body?.details || error.message, {
+        status: error.status,
+        versions,
+      });
+    },
+  });
+
+  if (!response) {
+    throw new Error(
+      `Call to "${endpoint}" did not respond with the expected result`,
+    );
+  }
+
+  return (await response.json()) as BrickUninstallResult;
 }
 
 export async function getConfigV1Request(
@@ -552,6 +789,20 @@ export async function postAppStopStreamV1Request(
   origin = Config.ORCHESTRATOR_API_URL,
 ): Promise<void> {
   const endpoint = `/v1/apps/${id}/stop`;
+  const sseUrl = `${origin}${endpoint}`;
+
+  return postEventSource({ url: sseUrl, handlers, abortController });
+}
+
+// The daemon decides from the changes made to the app whether it reloads in place or
+// stops and starts the app again.
+export async function postAppRestartStreamV1Request(
+  id: string,
+  handlers: EventSourceHandlers,
+  abortController?: AbortController,
+  origin = Config.ORCHESTRATOR_API_URL,
+): Promise<void> {
+  const endpoint = `/v1/apps/${id}/restart`;
   const sseUrl = `${origin}${endpoint}`;
 
   return postEventSource({ url: sseUrl, handlers, abortController });
@@ -880,6 +1131,7 @@ export async function installEIModelV1Request(
   projectId: string,
   impulseId: string,
   origin: string = Config.ORCHESTRATOR_API_URL,
+  abortController?: AbortController,
 ): Promise<AIModelItem> {
   const endpoint = `/v1/models/ei/projects/${projectId}`;
   const body = {
@@ -891,6 +1143,7 @@ export async function installEIModelV1Request(
     endpoint,
     body,
     headers: { 'x-api-key': apiKey },
+    wretchOptions: { signal: abortController?.signal },
     handleError: (error) => {
       if (error.status === 507) {
         throw new Error('Insufficient space on the board.');

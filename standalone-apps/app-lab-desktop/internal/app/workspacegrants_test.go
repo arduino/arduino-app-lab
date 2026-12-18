@@ -995,17 +995,18 @@ func TestAGrantSavedAcrossARewriteKeepsTheRewrite(t *testing.T) {
 	}
 }
 
-// Keys no call the board takes can match (an edit's text, an app tool scoped to an app's name) go at the first read, from every bucket.
+// Keys no call the board takes can match (an edit's text, an app tool scoped to an app's name, a plan approval) go at the first read, from every bucket.
 func TestDeadGrantKeysAreDroppedWhenTheFileIsRead(t *testing.T) {
 	a := testApp(t)
 	dir := agentStoreDirs(t)[airuntime.AgentOpenCode]
 	startEngineFake(t, a, &engineFake{})
 	dead := "edit\x00Edit B1__user-blink-6b812e/main.py\x00args\x00" + `{"new_string":"KEY = 'secret'"}`
 	byName := "other\x00arduino-board_apps_edit\x00qa-imp-l4-095837-d"
+	plan := "switch_mode\x00Ready to code?\x00"
 	board := "other\x00mcp__arduino-board__models_delete\x00args\x00" + `{"id":"m1"}`
 	if err := writeWorkspaceGrants(dir, map[string][]string{
-		boardGrantKey("", ""):    {dead, byName, board},
-		boardGrantKey("B2", "x"): {dead, byName},
+		boardGrantKey("", ""):    {dead, byName, plan, board},
+		boardGrantKey("B2", "x"): {dead, byName, plan},
 		"legacy":                 {dead},
 	}); err != nil {
 		t.Fatal(err)

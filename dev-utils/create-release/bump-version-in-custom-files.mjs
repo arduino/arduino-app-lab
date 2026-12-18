@@ -6,7 +6,7 @@
  ******************************************************************/
 import { exit } from 'node:process';
 
-import glob from 'glob';
+import { globSync } from 'glob';
 import { replaceInFileSync } from 'replace-in-file';
 
 function run(prevVersion, newVersion) {
@@ -37,14 +37,8 @@ function run(prevVersion, newVersion) {
 }
 
 function findEnvFiles() {
-  return glob.sync('./**/.env.{development,production,test}', {
-    ignore: [
-      './node_modules/**',
-      'build/**',
-      '.yarn/**',
-      'dist/**',
-      '__engines__/**',
-    ],
+  return globSync('./**/.env.{development,production,test}', {
+    ignore: ['./node_modules/**', 'build/**', '.yarn/**', 'dist/**'],
   });
 }
 function replaceVersionInEnvFiles(envFiles, newVersion) {

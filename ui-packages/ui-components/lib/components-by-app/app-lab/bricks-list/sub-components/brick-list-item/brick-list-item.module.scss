@@ -5,24 +5,23 @@
 $skeleton-opacity: 0.1 !default;
 .brick-item {
   display: flex;
-  height: 75px;
   align-items: center;
-  gap: 16px;
+  gap: 12px;
   align-self: stretch;
   width: 100%;
   background: var(--component-bg-below-1, #171e21);
-  border: 1px solid var(--border-inverted, #232b2e);
-  border-radius: 16px;
-  padding: 16px;
+  // transparent so the accent border of the selected row does not move the content
+  border: 1px solid transparent;
+  border-radius: 6px;
+  padding: 7px;
   cursor: pointer;
 
-  &:hover {
-    background: var(--component-bg-flexible, rgba(174, 184, 184, 0.15));
+  &.flat {
+    background: transparent;
   }
 
-  &.disabled {
-    pointer-events: none;
-    opacity: 0.5;
+  &:hover {
+    background: var(--component-bg-flexible);
   }
 
   &.selected {
@@ -59,14 +58,13 @@ $skeleton-opacity: 0.1 !default;
     .title-container {
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: 6px;
       width: 100%;
       overflow: hidden;
     }
 
     .title {
       color: var(--text-default, #fff);
-      font-weight: 700;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
@@ -78,6 +76,33 @@ $skeleton-opacity: 0.1 !default;
         opacity: $skeleton-opacity;
         height: 20px;
         width: 100%;
+      }
+    }
+
+    .meta {
+      color: var(--text-default);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      min-width: 0;
+      max-width: 100%;
+      text-align: left;
+
+      &:has(svg) {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+      }
+
+      svg {
+        width: 12px;
+        height: 12px;
+        flex: none;
+        color: var(--text-accent);
+
+        path {
+          fill: currentColor;
+        }
       }
     }
 

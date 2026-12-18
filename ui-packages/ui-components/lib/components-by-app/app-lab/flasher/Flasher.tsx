@@ -51,6 +51,7 @@ export const Flasher: React.FC<FlasherProps> = ({
     setFlashing,
     setSucceeded,
     close,
+    canExit,
     getCurrentImage,
     listAvailableImages,
     getAvailableFreeSpace,
@@ -159,15 +160,17 @@ export const Flasher: React.FC<FlasherProps> = ({
   return (
     <section className={styles['main']}>
       <div className={styles['header']}>
-        <Button
-          variant={ButtonVariant.Secondary}
-          appearance={ButtonAppearance.LowContrast}
-          Icon={Exit}
-          disabled={disabled}
-          onClick={handleClose}
-        >
-          {formatMessage(messages.exitButton)}
-        </Button>
+        {canExit && (
+          <Button
+            variant={ButtonVariant.Secondary}
+            appearance={ButtonAppearance.LowContrast}
+            Icon={Exit}
+            disabled={disabled}
+            onClick={handleClose}
+          >
+            {formatMessage(messages.exitButton)}
+          </Button>
+        )}
       </div>
       <div className={styles['body']}>
         <div className={styles['stepper']}>

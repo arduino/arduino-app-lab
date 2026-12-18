@@ -1,12 +1,11 @@
 import {
-  ChevronDown,
   MediaCamera,
   MediaDisplay,
 } from '@cloud-editor-mono/images/assets/icons';
-import { useCallback, useMemo } from 'react';
+import { ReactElement, useCallback, useMemo } from 'react';
 
-import { DropdownMenuButton } from '../../../../essential/dropdown-menu';
 import { useI18n, XXSmall } from '../../../shared';
+import { Select } from '../../essential/select';
 import { Info } from '../../settings-section/subcomponents/Info';
 import { Row } from '../../settings-section/subcomponents/Row';
 import { boardExtensionsMessages } from '../messages';
@@ -25,7 +24,7 @@ export const CarrierOption = ({
   device,
   status,
   onChange,
-}: CarrierOptionProps): JSX.Element => {
+}: CarrierOptionProps): ReactElement => {
   const { formatMessage } = useI18n();
 
   const name = useMemo(() => {
@@ -74,36 +73,18 @@ export const CarrierOption = ({
         </div>
       }
     >
-      <DropdownMenuButton
-        sections={[
-          {
-            name: 'Actions',
-            items: device.options.map((option) => ({
-              id: option,
-              label: renderLabel(option),
-            })),
-          },
-        ]}
-        buttonChildren={
-          <>
-            {renderLabel(value)}
-            <ChevronDown />
-          </>
-        }
-        // react-aria computes the position against the viewport, which only
-        // matches where the popover is placed when it is portaled.
-        useStaticPosition={false}
-        usePortal
-        onAction={(key): void =>
+      <Select
+        aria-label={name}
+        size="small"
+        className={styles['select']}
+        items={device.options.map((option) => ({
+          id: option,
+          label: renderLabel(option),
+        }))}
+        value={value}
+        onChange={(key): void =>
           onChange(carrierName, device.name, key as string)
         }
-        classes={{
-          dropdownMenu: styles['dropdown-menu'],
-          dropdownMenuButton: styles['dropdown-menu-button'],
-          dropdownMenuButtonOpen: styles['dropdown-menu-button-open'],
-          dropdownMenuButtonWrapper: styles['dropdown-menu-button-wrapper'],
-          dropdownMenuPopover: styles['dropdown-menu-popover'],
-        }}
       />
       {device.deviceType === 'display' && value !== 'none' && (
         <Info>{formatMessage(boardExtensionsMessages.carrierTooltip)}</Info>

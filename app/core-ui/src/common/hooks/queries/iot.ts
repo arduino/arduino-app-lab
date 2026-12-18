@@ -511,7 +511,9 @@ export const useIotUploadQueries: UseIotUploadQueries = function (
   // The check that is running, set in the same call that starts it. The
   // mutation's `isPending` reaches React one macrotask later, so a second
   // click before that re-render would still read `false`.
-  const readinessCheckInFlight = useRef<IotReadinessTarget>();
+  const readinessCheckInFlight = useRef<IotReadinessTarget | undefined>(
+    undefined,
+  );
 
   // A check started for another thing or device must not start a compile.
   // Changing the device resets the mutation observer, but the running
@@ -812,7 +814,9 @@ export const useIotUploadQueries: UseIotUploadQueries = function (
   // One OTA request per compilation output. The effect also re-runs when
   // `verifyIoTSketchOnSuccess` changes (device selection), and cached output
   // must not start another upload then.
-  const uploadedCompilationOutput = useRef<typeof compilationOutput>();
+  const uploadedCompilationOutput = useRef<
+    typeof compilationOutput | undefined
+  >(undefined);
 
   useEffect(() => {
     if (!compilationOutput || !enableGetOutput) {

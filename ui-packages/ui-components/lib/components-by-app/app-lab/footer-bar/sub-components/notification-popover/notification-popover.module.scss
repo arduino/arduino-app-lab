@@ -1,0 +1,48 @@
+.notification-menu-content {
+    background: var(--surface-bg-baseline, #232b2e);
+    padding: 4px;
+}
+
+.notification-item {
+    color: var(--text-default, rgba(255, 255, 255, 1));
+    border-radius: 2px;
+    padding: 4px 8px;
+    cursor: default;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+
+    &.is-clickable {
+        cursor: pointer;
+    }
+
+    .notification-icon {
+        height: 16px;
+        width: 16px;
+        display: flex;
+        align-items: center;
+        
+        svg {
+            path {
+                fill: var(--text-default, rgba(255, 255, 255, 1));
+            }
+        }
+    }
+
+    &:hover {
+        background-color: var(--component-bg-flexible, rgba(174, 184, 184, 0.15));
+        /* Darker shade on hover */
+    }
+}
+
+.no-notifications {
+    padding: 4px 8px;
+    color: var(--text-subtle, rgba(201, 210, 210, 1));
+    text-align: center;
+}
+
+// Take the panel's monospace family; the typography component hardcodes Open Sans.
+.notification-text,
+.no-notifications {
+    font-family: inherit !important;
+}

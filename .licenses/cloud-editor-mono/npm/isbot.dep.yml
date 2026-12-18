@@ -1,0 +1,70 @@
+---
+name: isbot
+version: 5.2.3
+type: npm
+summary: "\U0001F916/\U0001F468‍\U0001F9B0 Recognise bots/crawlers/spiders using the
+  user agent string."
+homepage: https://isbot.js.org
+license: unlicense
+licenses:
+- sources: LICENSE
+  text: |
+    # Unlicense
+
+    This is free and unencumbered software released into the public domain.
+
+    Anyone is free to copy, modify, publish, use, compile, sell, or
+    distribute this software, either in source code form or as a compiled
+    binary, for any purpose, commercial or non-commercial, and by any
+    means.
+
+    In jurisdictions that recognize copyright laws, the author or authors
+    of this software dedicate any and all copyright interest in the
+    software to the public domain. We make this dedication for the benefit
+    of the public at large and to the detriment of our heirs and
+    successors. We intend this dedication to be an overt act of
+    relinquishment in perpetuity of all present and future rights to this
+    software under copyright law.
+
+    THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+    EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+    MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.
+    IN NO EVENT SHALL THE AUTHORS BE LIABLE FOR ANY CLAIM, DAMAGES OR
+    OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE,
+    ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR
+    OTHER DEALINGS IN THE SOFTWARE.
+
+    For more information, please refer to <http://unlicense.org/>
+notices:
+- sources: AUTHORS
+  text: |-
+    omrilotan (https://github.com/omrilotan)
+    gorangajic (https://github.com/gorangajic)
+    deedeeh (https://github.com/deedeeh)
+    dependabot[bot] (https://github.com/apps/dependabot)
+    itayganor (https://github.com/itayganor)
+    franzmoro (https://github.com/franzmoro)
+    webinista (https://github.com/webinista)
+    LeaVerou (https://github.com/LeaVerou)
+    maximn (https://github.com/maximn)
+    rynmsh (https://github.com/rynmsh)
+    oskarrisberg (https://github.com/oskarrisberg)
+    ArkadyFukzon (https://github.com/ArkadyFukzon)
+    viraptor (https://github.com/viraptor)
+    timbowhite (https://github.com/timbowhite)
+    chinesedfan (https://github.com/chinesedfan)
+    deadlypants1973 (https://github.com/deadlypants1973)
+    dependabot-preview[bot] (https://github.com/apps/dependabot-preview)
+    drewbard (https://github.com/drewbard)
+    interisti (https://github.com/interisti)
+    jonathanlotan (https://github.com/jonathanlotan)
+    kieranstartup (https://github.com/kieranstartup)
+    lirantal (https://github.com/lirantal)
+    migara (https://github.com/migara)
+    neraks (https://github.com/neraks)
+    niftylettuce (https://github.com/niftylettuce)
+    wcho (https://github.com/wcho)
+    simonecorsi (https://github.com/simonecorsi)
+    0x7f (https://github.com/0x7f)
+    mhluska (https://github.com/mhluska)
+    hijarian (https://github.com/hijarian)

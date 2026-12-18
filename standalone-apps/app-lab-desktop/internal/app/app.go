@@ -22,6 +22,7 @@ import (
 	"sync/atomic"
 	"time"
 
+	"github.com/wailsapp/wails/v2/pkg/logger"
 	"github.com/wailsapp/wails/v2/pkg/options"
 	"github.com/wailsapp/wails/v2/pkg/options/assetserver"
 )
@@ -29,6 +30,7 @@ import (
 type App struct {
 	ctxHolder      *context.Holder
 	version        string
+	wailsLogLevel  logger.LogLevel
 	updater        *update.Updater
 	learnSvc       *learn.Learn
 	AuthFlow       *auth.Flow
@@ -76,16 +78,21 @@ type App struct {
 	boardGen          uint64                // bumped on every board change (guarded by checkoutMu): a mirror sync from a previous board must not write to the new one
 	checkoutMu        sync.Mutex            // guards checkedOut, ghostMirrors, pendingSyncIssues and turns
 
+	searchMu     sync.Mutex
+	searchCancel func() // cancels the running SearchInApp (guarded by searchMu)
+	searchID     uint64 // the running search, so one that ends does not clear its successor's cancel (guarded by searchMu)
+
 	// appID → held while a sync, a checkout or a checkout reset works on that mirror (the map itself is guarded by checkoutMu)
 	checkoutLocks map[string]*sync.Mutex
 }
 
-func New(version string, learnSvc *learn.Learn) *App {
+func New(version string, learnSvc *learn.Learn, wailsLogLevel logger.LogLevel) *App {
 
 	ctxHolder := context.NewHolder()
 	a := &App{
 		ctxHolder:         ctxHolder,
 		version:           version,
+		wailsLogLevel:     wailsLogLevel,
 		learnSvc:          learnSvc,
 		selectedBoard:     board.Noop(),
 		hostReads:         hostread.NewAllowSet(),

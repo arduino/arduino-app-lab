@@ -15,27 +15,32 @@ type callInputs struct {
 	mu      sync.Mutex
 	inputs  map[string]any
 	arrived map[string]chan struct{} // closed once the call's arguments are in inputs
+	titles  map[string]string        // Codex asks with an empty title too, so the call's own one is kept
 }
 
 func callKey(sid SessionID, callID string) string { return string(sid) + "\x00" + callID }
 
 // A pending call's input is still empty on OpenCode, so only a running call, or one already carrying arguments, counts.
-func (c *callInputs) announce(sid SessionID, callID string, input any, status string) {
+func (c *callInputs) announce(sid SessionID, callID, title string, input any, status string) {
 	if callID == "" {
 		return
 	}
 	key := callKey(sid, callID)
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	switch {
-	case status == "completed" || status == "failed":
+	if status == "completed" || status == "failed" {
 		delete(c.inputs, key)
 		delete(c.arrived, key)
-		return
-	case status != "in_progress" && !hasArguments(input):
+		delete(c.titles, key)
 		return
 	}
 	ch := c.channelLocked(key)
+	if title != "" {
+		c.titles[key] = title
+	}
+	if status != "in_progress" && !hasArguments(input) {
+		return
+	}
 	c.inputs[key] = input
 	select {
 	case <-ch:
@@ -66,10 +71,17 @@ func (c *callInputs) wait(ctx context.Context, sid SessionID, callID string) (an
 	return input, ok
 }
 
+// title is the title the call announced, "" when none did.
+func (c *callInputs) title(sid SessionID, callID string) string {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return c.titles[callKey(sid, callID)]
+}
+
 // channelLocked returns the call's arrival channel, creating it; c.mu must be held.
 func (c *callInputs) channelLocked(key string) chan struct{} {
 	if c.arrived == nil {
-		c.inputs, c.arrived = map[string]any{}, map[string]chan struct{}{}
+		c.inputs, c.arrived, c.titles = map[string]any{}, map[string]chan struct{}{}, map[string]string{}
 	}
 	ch, ok := c.arrived[key]
 	if !ok {
@@ -88,6 +100,7 @@ func (c *callInputs) forget(sid SessionID) {
 		if strings.HasPrefix(key, prefix) {
 			delete(c.inputs, key)
 			delete(c.arrived, key)
+			delete(c.titles, key)
 		}
 	}
 }

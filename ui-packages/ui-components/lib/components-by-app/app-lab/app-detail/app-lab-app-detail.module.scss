@@ -13,15 +13,10 @@
 }
 
 .layout-group {
-  height: 100%;
+  flex: 1;
+  min-height: 0;
   width: 100%;
-}
-
-.main-column {
-  height: 100%;
-  width: 100%;
-  display: flex;
-  flex-direction: column;
+  border-top: 1px solid var(--border-inverted);
 }
 
 // The inner div of each `<Panel>`; see `.panel` in workspace-layout.module.scss.
@@ -92,8 +87,7 @@ h2 {
 }
 
 .editor-panel {
-  flex: 1;
-  min-height: 0;
+  height: 100%;
   display: flex;
   flex-direction: column;
 }

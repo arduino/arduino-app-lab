@@ -2,7 +2,7 @@ import {
   OnboardingBack,
   OnboardingNext,
 } from '@cloud-editor-mono/images/assets/icons';
-import { ElementType, MouseEvent, MouseEventHandler } from 'react';
+import { ElementType, MouseEvent, MouseEventHandler, ReactNode } from 'react';
 import { TooltipRenderProps } from 'react-joyride';
 
 import { Button } from '../essential/button';
@@ -14,6 +14,17 @@ import styles from './onboarding.module.scss';
 // only call preventDefault on the event they receive.
 const toPressHandler = (onClick: MouseEventHandler<HTMLElement>) => (): void =>
   onClick(new window.MouseEvent('click') as unknown as MouseEvent<HTMLElement>);
+
+// react-joyride also puts the step's label in `children`, which the icon buttons
+// would render next to their icon; its types do not declare that field. The rest
+// has to survive: joyride focuses `[data-action=primary]` when a step opens.
+const withoutLabel = ({
+  children: _label,
+  ...rest
+}: TooltipRenderProps['backProps'] & { children?: ReactNode }): Omit<
+  TooltipRenderProps['backProps'],
+  'children'
+> => rest;
 
 const Tooltip: ElementType<TooltipRenderProps> = (
   props: TooltipRenderProps,
@@ -28,8 +39,9 @@ const Tooltip: ElementType<TooltipRenderProps> = (
     tooltipProps,
     size,
   } = props;
-  const { onClick: onBack, ...backButtonProps } = backProps;
-  const { onClick: onPrimary, ...primaryButtonProps } = primaryProps;
+  const { onClick: onBack, ...backButtonProps } = withoutLabel(backProps);
+  const { onClick: onPrimary, ...primaryButtonProps } =
+    withoutLabel(primaryProps);
 
   return (
     <div {...tooltipProps} className={styles['tooltip']}>

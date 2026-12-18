@@ -11,6 +11,12 @@ export const appItemMessages = defineMessages({
     defaultMessage: 'Running',
     description: 'Indicates that the app is currently running',
   },
+  actionsLabel: {
+    id: 'appItem.actionsLabel',
+    defaultMessage: 'App actions',
+    description:
+      'Accessible label of the button that opens the app actions menu',
+  },
   actionRename: {
     id: 'appItem.actionRename',
     defaultMessage: 'Rename',
@@ -30,10 +36,5 @@ export const appItemMessages = defineMessages({
     id: 'appItem.actionExport',
     defaultMessage: 'Export App',
     description: 'Action to export the app',
-  },
-  actionRunAsStartup: {
-    id: 'appItem.actionRunAtStartup',
-    defaultMessage: 'Run at startup',
-    description: 'Label for the run at startup action',
   },
 });

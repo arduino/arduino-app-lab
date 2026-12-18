@@ -2,10 +2,13 @@
 import { assertNonNull, Config } from '@cloud-editor-mono/common';
 import {
   applyBoardUpdateWailsFallback,
+  BrickRelease,
   checkBoardUpdateWailsFallback,
   getBoardUpdateLogsWailsFallback,
   getEIProjectAPIKey,
   OrchestratorService,
+  readAppYamlBrick,
+  readUninstalledVersions,
 } from '@cloud-editor-mono/domain/src/services/services-by-app/app-lab';
 import {
   addAppBrickV1Request,
@@ -14,6 +17,7 @@ import {
   AIModelItem,
   applyBoardUpdateV1Request,
   BrickCreateUpdateRequest,
+  BrickUninstallResult,
   checkBoardUpdateV1Request,
   cloneAppV1Request,
   createAppBuildV1Request,
@@ -47,15 +51,19 @@ import {
   getSystemPropertyV1Request,
   getSystemResourcesStreamV1Request,
   getVersionV1Request,
+  hasBrickVersionsApi,
   installAIModelV1Request,
   installAppReleaseV1Request,
+  installBrickV1Request,
   installEIModelV1Request,
   ListAppParams,
   ListLibrariesParams,
+  postAppRestartStreamV1Request,
   postAppStartStreamV1Request,
   postAppStopStreamV1Request,
   prepareAppV1Request,
   renameAppCustomBrickV1Request,
+  uninstallBrickV1Request,
   updateAppBrickV1Request,
   updateAppDetailV1Request,
   upsertSystemPropertyV1Request,
@@ -76,8 +84,9 @@ import {
   SelectAppDialog,
   WriteReleaseFile,
 } from '../../wailsjs/go/app/App';
+import { getAppFileContent } from './arduinoAppFilesService.impl.standalone';
 
-const getOrchestratorURL = async (): Promise<string | undefined> => {
+export const getOrchestratorURL = async (): Promise<string | undefined> => {
   try {
     // Board and desktop use case
     if (Config.FORCE_IS_BOARD) {
@@ -301,11 +310,25 @@ export const renameAppCustomBrick: OrchestratorService['renameAppCustomBrick'] =
     return renameAppCustomBrickV1Request(appId, brickId, params, origin);
   };
 
-export const getBricks: OrchestratorService['getBricks'] = async function () {
+// Set from the Bricks list, the first Brick request App Lab makes. Until the
+// list loads, the versions API counts as unavailable.
+let isBrickVersionsApi = false;
+
+export const isBrickVersionsAvailable: OrchestratorService['isBrickVersionsAvailable'] =
+  () => isBrickVersionsApi;
+
+export const getBricks: OrchestratorService['getBricks'] = async function (
+  params,
+) {
   const origin = await getOrchestratorURL();
 
-  const response = await getBricksV1Request(origin);
-  return response.bricks?.filter((brick) => brick.author === 'Arduino') || [];
+  const response = await getBricksV1Request(origin, params?.query);
+  const bricks = response.bricks ?? [];
+  // A search can match no Brick, which would read as an older CLI.
+  if (!params?.query) {
+    isBrickVersionsApi = bricks.some(hasBrickVersionsApi);
+  }
+  return bricks;
 };
 
 export const getExamples: OrchestratorService['getExamples'] =
@@ -337,6 +360,15 @@ export const stopApp: OrchestratorService['stopApp'] = async function (
 ) {
   const origin = await getOrchestratorURL();
   return postAppStopStreamV1Request(id, handlers, abortController, origin);
+};
+
+export const restartApp: OrchestratorService['restartApp'] = async function (
+  id: string,
+  handlers: EventSourceHandlers,
+  abortController?: AbortController,
+) {
+  const origin = await getOrchestratorURL();
+  return postAppRestartStreamV1Request(id, handlers, abortController, origin);
 };
 
 export const getAppPorts: OrchestratorService['getAppPorts'] = async function (
@@ -615,12 +647,19 @@ export const downloadAIModel: OrchestratorService['downloadAIModel'] = async (
 export const installEIModel: OrchestratorService['installEIModel'] = async (
   projectId: string,
   impulseId: string,
+  abortController?: AbortController,
 ): Promise<AIModelItem> => {
   const [origin, apiKey] = await Promise.all([
     getOrchestratorURL(),
     getEIProjectAPIKey(projectId),
   ]);
-  return installEIModelV1Request(apiKey, projectId, impulseId, origin);
+  return installEIModelV1Request(
+    apiKey,
+    projectId,
+    impulseId,
+    origin,
+    abortController,
+  );
 };
 
 export const deleteAIModel: OrchestratorService['deleteAIModel'] = async (
@@ -631,3 +670,143 @@ export const deleteAIModel: OrchestratorService['deleteAIModel'] = async (
 
   await deleteAIModelV1Request(id, origin, isForced);
 };
+
+// The CLI sends no date or Apps per version.
+export const getBrickReleases: OrchestratorService['getBrickReleases'] =
+  async function (brickId) {
+    const details = await getBrickDetails(brickId);
+    return (details.versions ?? []).flatMap((release): BrickRelease[] => {
+      if (!release.version) {
+        return [];
+      }
+      return [
+        {
+          version: release.version,
+          installed: !!release.installed,
+          sizeBytes: release.size,
+          ...(release.orphan !== undefined && { orphan: release.orphan }),
+        },
+      ];
+    });
+  };
+
+export const installBrickVersion: OrchestratorService['installBrickVersion'] =
+  async function (brickId, version, options) {
+    const origin = await getOrchestratorURL();
+    await installBrickV1Request(
+      brickId,
+      version,
+      {
+        signal: options?.signal,
+        onProgress: ({ name, current, total }) => {
+          // The CLI names the archive step `<id>@<version>` and reports the
+          // image pull after it from 0, so the archive's 100% would go back.
+          if (name?.startsWith(`${brickId}@`)) {
+            return;
+          }
+          options?.onProgress?.({ receivedBytes: current, totalBytes: total });
+        },
+      },
+      origin,
+    );
+  };
+
+// The Brick is uninstalled, but an image the CLI could not remove still uses
+// disk space on the board; the commonest cause is a stopped App's container.
+const logUninstallWarnings = ({ id, warnings }: BrickUninstallResult): void => {
+  warnings?.forEach((warning) =>
+    console.warn(`Uninstalling ${id} left an image on the board: ${warning}`),
+  );
+};
+
+export const uninstallBrickVersion: OrchestratorService['uninstallBrickVersion'] =
+  async function (brickId, version) {
+    const origin = await getOrchestratorURL();
+    logUninstallWarnings(
+      await uninstallBrickV1Request(brickId, version, origin),
+    );
+  };
+
+const getInstalledVersions = async (brickId: string): Promise<string[]> =>
+  (await getBrickReleases(brickId)).flatMap((release) =>
+    release.installed ? [release.version] : [],
+  );
+
+// A failure after some versions were removed keeps the others installed, and
+// the result names them. A 409 (a running App uses a version) removes nothing
+// and rejects.
+export const uninstallBrick: OrchestratorService['uninstallBrick'] =
+  async function (brickId, versions) {
+    const origin = await getOrchestratorURL();
+    if (versions) {
+      const results = await Promise.allSettled(
+        versions.map((version) =>
+          uninstallBrickV1Request(brickId, version, origin),
+        ),
+      );
+      results.forEach((result) => {
+        if (result.status === 'fulfilled') {
+          logUninstallWarnings(result.value);
+        }
+      });
+      const failed = versions.filter(
+        (_, index) => results[index].status === 'rejected',
+      );
+      const firstFailure = results.find(
+        (result): result is PromiseRejectedResult =>
+          result.status === 'rejected',
+      );
+      if (failed.length === versions.length && firstFailure) {
+        throw firstFailure.reason;
+      }
+      return { failed };
+    }
+    const installed = await getInstalledVersions(brickId);
+    try {
+      logUninstallWarnings(
+        await uninstallBrickV1Request(brickId, undefined, origin),
+      );
+      return { failed: [] };
+    } catch (error) {
+      const removed = readUninstalledVersions(error);
+      if (removed.length === 0) {
+        throw error;
+      }
+      return {
+        failed: installed.filter((version) => !removed.includes(version)),
+      };
+    }
+  };
+
+// The API sends the installed version, not the pin: only app.yaml has it.
+const readAppYaml = async (appId: string): Promise<string> => {
+  const { path } = await getAppDetail(appId);
+  if (!path) {
+    throw new Error(`The App ${appId} has no path`);
+  }
+  return getAppFileContent(`${path}/app.yaml`);
+};
+
+export const getAppBrickVersion: OrchestratorService['getAppBrickVersion'] =
+  async function (appId, brickId) {
+    const { version } =
+      readAppYamlBrick(await readAppYaml(appId), brickId) ?? {};
+    return version ? { mode: 'pinned', version } : { mode: 'latest' };
+  };
+
+// The PUT replaces the Brick's variables, so the ones app.yaml holds are sent
+// again; the model is kept when the request names none. A version that is not
+// installed refuses variables, so it is installed first.
+export const setAppBrickVersion: OrchestratorService['setAppBrickVersion'] =
+  async function (appId, brickId, choice) {
+    const version = choice.mode === 'pinned' ? choice.version : '';
+    if (version && !(await getInstalledVersions(brickId)).includes(version)) {
+      await installBrickVersion(brickId, version);
+    }
+    const { variables } =
+      readAppYamlBrick(await readAppYaml(appId), brickId) ?? {};
+    const success = await addAppBrick(appId, brickId, { version, variables });
+    if (!success) {
+      throw new Error(`Could not set the version of ${brickId} in ${appId}`);
+    }
+  };

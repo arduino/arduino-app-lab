@@ -37,7 +37,7 @@ const ESM_EXTENSION_FIX_LOADER = pathToFileURL(
 // unless it is on its own allowlist, which these are not. Without the flag a
 // test reads Node's `localStorage` — `undefined` unless `--localstorage-file`
 // is given — instead of jsdom's. The flag needs Node >= 22.4; older versions
-// exit with `bad option`. The repo pins 26.1.0 (setup-dev-env.sh, CI).
+// exit with `bad option`. The repo pins Node in mise.toml.
 const VITEST_EXEC_ARGV = [
   '--loader',
   ESM_EXTENSION_FIX_LOADER,
@@ -127,7 +127,11 @@ function libConfig({
       ssr:
         mode === 'test'
           ? {
-              noExternal: ['@react-aria/i18n', 'react-aria'],
+              noExternal: [
+                '@react-aria/i18n',
+                '@react-aria/interactions',
+                'react-aria',
+              ],
             }
           : undefined,
       test: {
@@ -201,7 +205,7 @@ function appLabChunking(id) {
   }
   // The exclusion that used to sit here kept ui-components/lib/code-editor out
   // of this chunk, so the .ino keyword table could split off on its own. The
-  // editor cluster moved to ui-packages/ide-workbench (ADR-0002 phase 4a) and
+  // editor cluster moved to ui-packages/ide-toolkit (ADR-0002 phase 4a) and
   // is not matched by this rule at all, so it is already outside b-split and
   // the exclusion named a path that no longer exists.
   if (id.includes('ui-packages/ui-components')) {
@@ -302,6 +306,7 @@ function appConfig({ port, envDir, pathLevel, isWails } = {}) {
           ? {
               noExternal: [
                 '@react-aria/i18n',
+                '@react-aria/interactions',
                 'react-aria',
                 '@cloud-editor-ui-components',
               ],

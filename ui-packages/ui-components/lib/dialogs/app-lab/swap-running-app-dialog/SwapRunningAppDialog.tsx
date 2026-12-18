@@ -1,4 +1,5 @@
 import { Play } from '@cloud-editor-mono/images/assets/icons';
+import { ReactElement } from 'react';
 
 import {
   AppLabDialog,
@@ -31,7 +32,7 @@ export const SwapRunningAppDialog: React.FC<SwapRunningAppDialogProps> = ({
     handleSwap,
   } = logic();
 
-  const nameTags = (className: string): Record<string, () => JSX.Element> => ({
+  const nameTags = (className: string): Record<string, () => ReactElement> => ({
     running: () => (
       <span className={className} title={runningAppName}>
         {runningAppName}

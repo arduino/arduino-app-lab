@@ -1,5 +1,5 @@
-import { codeBlockTags } from '@cloud-editor-mono/ide-workbench/lib/code-mirror/extensions/language/codeBlockHighLightStyle';
-import { highlightStyle } from '@cloud-editor-mono/ide-workbench/lib/code-mirror/extensions/language/highlightStyle';
+import { codeBlockTags } from '@cloud-editor-mono/ide-toolkit/lib/code-mirror/extensions/language/codeBlockHighLightStyle';
+import { highlightStyle } from '@cloud-editor-mono/ide-toolkit/lib/code-mirror/extensions/language/highlightStyle';
 import { defaultKeymap, history, historyKeymap } from '@codemirror/commands';
 import { cpp } from '@codemirror/lang-cpp';
 import {

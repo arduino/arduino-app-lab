@@ -1,5 +1,5 @@
 import clsx from 'clsx';
-import React from 'react';
+import React, { ReactElement } from 'react';
 
 import styles from './examples-section.module.scss';
 
@@ -11,7 +11,7 @@ export interface ExamplesSectionProps {
 export const ExamplesSection = ({
   children,
   className,
-}: ExamplesSectionProps): JSX.Element => {
+}: ExamplesSectionProps): ReactElement => {
   return (
     <section className={clsx(styles['examples-section'], className)}>
       {children}

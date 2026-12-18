@@ -1,4 +1,5 @@
 import { fireEvent, render, screen } from '@testing-library/react';
+import { ReactElement } from 'react';
 import { IntlProvider } from 'react-intl';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -36,7 +37,7 @@ const logic: TrainNewModelDialogLogic = () => ({
   openEdgeImpulse: vi.fn(),
 });
 
-const dialog = (open: boolean): JSX.Element => (
+const dialog = (open: boolean): ReactElement => (
   <IntlProvider locale="en">
     <TrainNewModelDialog open={open} onOpenChange={vi.fn()} logic={logic} />
   </IntlProvider>

@@ -147,6 +147,22 @@ const AppLabContent = () => (
     />
 
     <Field
+      title="Multiline · filled"
+      inputStyle={InputStyle.AppLab}
+      multiline
+      placeholder="Placeholder"
+    />
+
+    <Field
+      title="Multiline · outlined, label"
+      inputStyle={InputStyle.AppLab}
+      multiline
+      outlined
+      label="Label"
+      placeholder="Placeholder"
+    />
+
+    <Field
       title="Password"
       inputStyle={InputStyle.AppLab}
       sensitive

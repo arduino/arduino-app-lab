@@ -7,7 +7,7 @@
         fill: var(--feedback-success-default) !important;
     }
 
-    &.active {
+    &[aria-expanded='true'] {
         border: 2px solid var(--border-strong);
     }
 }

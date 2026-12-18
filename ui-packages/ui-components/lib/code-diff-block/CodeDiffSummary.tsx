@@ -1,7 +1,8 @@
 import { ApplyFix, GoToError } from '@cloud-editor-mono/images/assets/icons';
-import { useEffect, useRef, useState } from 'react';
+import { RefObject, useEffect, useRef, useState } from 'react';
 import { useIntersection } from 'react-use';
 
+import type { NullableRef } from '../common/react';
 import { IconButton } from '../essential/icon-button';
 import { useI18n } from '../i18n/useI18n';
 import { useTooltip } from '../tooltip';
@@ -18,7 +19,7 @@ interface CodeDiffSummaryProps {
     lineToScroll?: number,
   ) => void;
   handleApplyPatchAvailability: () => string | false;
-  parentRef: React.RefObject<HTMLDivElement>;
+  parentRef: NullableRef<HTMLDivElement>;
   lineToScroll: number;
   isSending?: boolean;
 }
@@ -40,7 +41,8 @@ const CodeDiffSummary: React.FC<CodeDiffSummaryProps> = (
 
   const summaryRef = useRef<HTMLDivElement>(null);
 
-  const intersection = useIntersection(summaryRef, {
+  // react-use types this ref as non-null; useIntersection checks ref.current itself.
+  const intersection = useIntersection(summaryRef as RefObject<HTMLElement>, {
     root: parentRef.current,
     threshold: 1,
   });

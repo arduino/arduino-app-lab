@@ -11,11 +11,13 @@ export const CONSOLE_PANEL_MAX_FRACTION = 0.8;
 // exact maximum size (group total − editor minSize).
 export const EDITOR_PANEL_MIN_SIZE_PX = 48;
 
-// Side panel sizing.
-export const SIDE_PANEL_DEFAULT_SIZE_PX = 216;
-export const SIDE_PANEL_MIN_SIZE_PX = 152;
+// Side panel sizing. The default is the 52 px activity bar plus a 300 px
+// panel, the width the Bricks, Sketch libraries and Search rows are designed for.
+export const SIDE_PANEL_DEFAULT_SIZE_PX = 352;
+// Below this the Search in files row no longer fits: its text area is the content width minus 207 px.
+export const SIDE_PANEL_MIN_SIZE_PX = 320;
 export const SIDE_PANEL_MAX_SIZE_PX = 600;
-export const SIDE_PANEL_COLLAPSED_SIZE_PX = 44;
+export const SIDE_PANEL_COLLAPSED_SIZE_PX = 52;
 
 // References panel sizing.
 export const LSP_REFERENCES_PANEL_DEFAULT_SIZE_PX = 312;

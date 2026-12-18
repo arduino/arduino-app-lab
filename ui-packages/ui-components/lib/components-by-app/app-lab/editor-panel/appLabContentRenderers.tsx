@@ -1,8 +1,8 @@
 import {
   PaneContentContext,
   PaneContentRenderer,
-} from '@cloud-editor-mono/ide-workbench/lib/editor-panel/index';
-import { BRICK_FILE_EXTENSION } from '@cloud-editor-mono/ide-workbench/lib/editor-tabs-bar/index';
+} from '@cloud-editor-mono/ide-toolkit/lib/editor-panel/index';
+import { BRICK_FILE_EXTENSION } from '@cloud-editor-mono/ide-toolkit/lib/editor-tabs-bar/index';
 import { Suspense } from 'react';
 
 import { SecretsPaneExtras } from '../../../secrets-editor';
@@ -17,6 +17,10 @@ import { BrickDetail, MarkdownReader } from './lazyViews';
  * opaquely and never inspects it. Extends the secrets contract because
  * App Lab also registers `secretsWorkspaceRenderer` (pane A only).
  */
+// The editor has more room than the Brick list, so Figma gives the Model
+// column a wider minimum here.
+const EDITOR_AI_MODELS_MODEL_COLUMN_MIN_WIDTH = 320;
+
 export interface AppLabPaneExtras extends SecretsPaneExtras {
   brickDetailLogic?: BrickDetailLogic;
   /** Selected brick sub-tab (e.g. 'overview', 'examples'), persisted per
@@ -41,6 +45,10 @@ const brickContentRenderer: PaneContentRenderer = {
       <div className={styles['brick-container']}>
         <Suspense fallback={null}>
           <BrickDetail
+            aiModelsView="table"
+            aiModelsTableModelColumnMinWidth={
+              EDITOR_AI_MODELS_MODEL_COLUMN_MIN_WIDTH
+            }
             brickId={ctx.file.id}
             brickDetailLogic={brickDetailLogic}
             selectedTab={extras?.brickSelectedTab}

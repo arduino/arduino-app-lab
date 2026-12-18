@@ -17,7 +17,7 @@ import type {
 } from '@cloud-editor-mono/ui-components/lib/components-by-app/app-lab';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, renderHook, waitFor } from '@testing-library/react';
-import { ContextType, createElement, ReactNode } from 'react';
+import { ContextType, createElement, ReactElement, ReactNode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { LanguageServerContext } from '../../../../providers/language-server/languageServerContext';
@@ -106,7 +106,7 @@ const renderUseLSP = async (): Promise<{
     setLspStates: vi.fn(),
     resetLspState: vi.fn(),
   } as unknown as ContextType<typeof LanguageServerContext>;
-  const wrapper = ({ children }: { children: ReactNode }): JSX.Element =>
+  const wrapper = ({ children }: { children: ReactNode }): ReactElement =>
     createElement(
       QueryClientProvider,
       { client: queryClient },

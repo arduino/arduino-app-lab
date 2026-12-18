@@ -1,36 +1,38 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 
 import {
   AgentDescriptor,
   AgentId,
   install,
   listAgents,
-  onProgress,
-  RuntimeProgress,
   status,
 } from '../../../services';
-import { useAiAssistantStore } from '../../../store';
+import {
+  runRuntimeOperation,
+  RuntimeOperationState,
+  useAiAssistantStore,
+} from '../../../store';
+import { type ToastNotice, type ToastVariant } from '../../../ui';
+import { useRuntimeErrorReport } from '../../../utils';
 import { restartForNewCredential } from '../utils/restartForNewCredential';
 
 export interface ConnectPanelLogic {
   agents: AgentDescriptor[];
   // The card currently expanded into its auth options (after Connect).
   expandedId?: AgentId;
-  // The card whose runtime is installing (Install button shows a spinner).
-  installingId?: AgentId;
+  // Each agent's runtime op in flight, from any view (an installing card shows a spinner).
+  operationById: Partial<Record<AgentId, RuntimeOperationState>>;
   // Per-agent runtime install state; undefined while the initial check runs.
   installedById: Partial<Record<AgentId, boolean>>;
-  // Latest progress event emitted by the installing runtime.
-  installProgress?: RuntimeProgress;
   toast?: string;
   dismissToast: VoidFunction;
   // Surface an auth error in the panel toast (passed to the shared auth flow).
   showError: (message: string) => void;
-  // A success line for its own toast, as in Settings.
-  notice?: string;
+  // A success or warning line for its own toast, as in Settings.
+  notice?: ToastNotice;
   dismissNotice: VoidFunction;
-  // Where the provider form reports what went well: its failures stay on its own line, so none come here.
-  notify: (message: string) => void;
+  // Where the provider form reports what went well; an error still goes to the error toast.
+  notify: (message: string, kind?: ToastVariant) => void;
   // Download + install the agent's runtime dependencies (shown when missing). Resolves to whether it
   // succeeded, so the caller can move straight on to the auth step.
   installRuntime: (agentId: AgentId) => Promise<boolean>;
@@ -42,9 +44,6 @@ export interface ConnectPanelLogic {
   finishAuth: (agentId: AgentId) => Promise<void>;
 }
 
-const errorText = (e: unknown): string =>
-  e instanceof Error ? e.message : String(e);
-
 export const useConnectPanelLogic = (): ConnectPanelLogic => {
   const agents = useMemo(() => listAgents(), []);
   const setAuth = useAiAssistantStore((s) => s.setAuth);
@@ -54,11 +53,13 @@ export const useConnectPanelLogic = (): ConnectPanelLogic => {
   const installedById = useAiAssistantStore((s) => s.runtimeInstalled);
   const setRuntimeInstalled = useAiAssistantStore((s) => s.setRuntimeInstalled);
 
+  // From the store: an install started in Settings, or before a remount, is still running in Go.
+  const operationById = useAiAssistantStore((s) => s.runtimeOperations);
+
   const [expandedId, setExpandedId] = useState<AgentId>();
-  const [installingId, setInstallingId] = useState<AgentId>();
-  const [installProgress, setInstallProgress] = useState<RuntimeProgress>();
   const [toast, setToast] = useState<string>();
-  const [notice, setNotice] = useState<string>();
+  const [notice, setNotice] = useState<ToastNotice>();
+  const reportError = useRuntimeErrorReport(setToast);
 
   // Resolve each agent's runtime install state up front so the card can offer
   // Install (missing) or Connect (present). A failed check reads as missing.
@@ -84,43 +85,25 @@ export const useConnectPanelLogic = (): ConnectPanelLogic => {
     };
   }, [agents, setRuntimeInstalled]);
 
-  // From a ref because the subscription is made once: another agent's install moved this card's bar.
-  const installingIdRef = useRef<AgentId>();
-  installingIdRef.current = installingId;
-  useEffect(() => {
-    try {
-      return onProgress((event) => {
-        const mine = installingIdRef.current;
-        if (event.agent && mine && event.agent !== mine) {
-          return;
-        }
-        setInstallProgress(event);
-      });
-    } catch {
-      return undefined;
-    }
-  }, []);
-
   // Install click: download the runtime dependencies, then mark it installed so the card can move on
   // to the auth step (Connect is the fallback once the caller's auth flow is cancelled).
   const installRuntime = useCallback(
     async (agentId: AgentId): Promise<boolean> => {
-      setInstallingId(agentId);
       setToast(undefined);
-      setInstallProgress(undefined);
       try {
-        await install(agentId);
-        setRuntimeInstalled(agentId, true);
-        return true;
+        return await runRuntimeOperation(
+          { agentId, kind: 'install' },
+          async () => {
+            await install(agentId);
+            setRuntimeInstalled(agentId, true);
+          },
+        );
       } catch (e) {
-        setToast(errorText(e));
+        reportError(agentId, e);
         return false;
-      } finally {
-        setInstallingId(undefined);
-        setInstallProgress(undefined);
       }
     },
-    [setRuntimeInstalled],
+    [setRuntimeInstalled, reportError],
   );
 
   // Expanding a card is not choosing an agent: nothing has started yet, so nothing is named.
@@ -149,14 +132,19 @@ export const useConnectPanelLogic = (): ConnectPanelLogic => {
 
   const dismissToast = useCallback((): void => setToast(undefined), []);
   const dismissNotice = useCallback((): void => setNotice(undefined), []);
-  const notify = useCallback((message: string): void => setNotice(message), []);
+  const notify = useCallback(
+    (message: string, kind: ToastVariant = 'success'): void =>
+      kind === 'error'
+        ? setToast(message)
+        : setNotice({ message, variant: kind }),
+    [],
+  );
 
   return {
     agents,
     expandedId,
-    installingId,
+    operationById,
     installedById,
-    installProgress,
     toast,
     dismissToast,
     showError: setToast,

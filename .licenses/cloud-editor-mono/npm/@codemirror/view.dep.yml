@@ -1,6 +1,6 @@
 ---
 name: "@codemirror/view"
-version: 6.43.9
+version: 6.43.15
 type: npm
 summary: DOM view component for the CodeMirror code editor
 homepage:

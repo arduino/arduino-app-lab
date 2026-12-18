@@ -17,17 +17,16 @@ import {
   ConsolePanelProps,
   IconButton,
   ProgressBar,
-  SerialMonitor,
   Tabs,
   useI18n,
 } from '@cloud-editor-mono/ui-components/lib/components-by-app/app-lab';
 import clsx from 'clsx';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
-import { codeMirrorParams } from './config';
 import { useSendMessage } from './hooks/useSendMessage';
 import { messages } from './messages';
 import styles from './multiple-console-panel.module.scss';
+import ConsoleTab from './sub-components/ConsoleTab';
 import { getOrderedConsoleTabs } from './utils';
 
 const MultipleConsolePanel: React.FC<ConsolePanelProps> = (
@@ -37,6 +36,7 @@ const MultipleConsolePanel: React.FC<ConsolePanelProps> = (
   const {
     multipleConsolePanelLogic,
     isCollapsed = true,
+    isCollapsedKnown = true,
     toggleCollapse,
     isMaximized,
     onMaximize,
@@ -50,9 +50,12 @@ const MultipleConsolePanel: React.FC<ConsolePanelProps> = (
     activeTab,
     setActiveTab,
     selectedBoard,
-    serialMonitorLogic,
+    consoleTabLogic,
+    clipboard,
+    useWebWorker,
     isAppStarting,
     isAppStopping,
+    isAppReloading = false,
   } = multipleConsolePanelLogic();
 
   const [autoscrollStates, setAutoscrollStates] = useState<
@@ -62,11 +65,21 @@ const MultipleConsolePanel: React.FC<ConsolePanelProps> = (
     Record<string, boolean>
   >({});
 
+  const isAppBusy = isAppStarting || isAppStopping || isAppReloading;
+  const wasAppBusyRef = useRef(false);
+
+  // Open only when the App becomes busy, so the user can still close the
+  // console while it starts or stops. Wait for the real collapsed state, or a
+  // busy mount reads the placeholder `false` and never opens.
   useEffect(() => {
-    if ((isAppStarting || isAppStopping) && isCollapsed) {
+    if (!isCollapsedKnown) {
+      return;
+    }
+    if (isAppBusy && !wasAppBusyRef.current && isCollapsed) {
       toggleCollapse?.();
     }
-  }, [isAppStarting, isAppStopping, isCollapsed, toggleCollapse]);
+    wasAppBusyRef.current = isAppBusy;
+  }, [isAppBusy, isCollapsed, isCollapsedKnown, toggleCollapse]);
 
   const placeholder = useSendMessage(selectedBoard);
 
@@ -239,7 +252,7 @@ const MultipleConsolePanel: React.FC<ConsolePanelProps> = (
         <div className={styles['console-panel-monitor']}>
           <ProgressBar
             classes={{ progressBar: styles['progress-bar'] }}
-            active={isAppStarting || isAppStopping}
+            active={isAppBusy}
           />
           {orderedConsoleTabs.length === 0 ? (
             <div className={styles['console-panel-monitor--empty']}>
@@ -250,49 +263,15 @@ const MultipleConsolePanel: React.FC<ConsolePanelProps> = (
             </div>
           ) : (
             orderedConsoleTabs.map((tab) => (
-              <SerialMonitor
+              <ConsoleTab
                 key={`monitor-${tab}-${consoleSources[tab].id}`}
-                classes={{
-                  wrapper: clsx(styles['serial-monitor-wrapper'], {
-                    [styles['hidden']]: activeTab !== tab,
-                  }),
-                  contents: {
-                    content: clsx(
-                      styles['serial-monitor-contents-content'],
-                      consoleSources[tab].style
-                        ? styles[
-                            `serial-monitor-contents-content--${consoleSources[tab].style}`
-                          ]
-                        : null,
-                    ),
-                    wrapper: clsx(styles['serial-monitor-contents-wrapper'], {
-                      [styles['has-actions']]:
-                        tab === CONSOLE_SOURCE_KEYS.SERIAL_MONITOR,
-                    }),
-                    viewNewDataButton:
-                      styles['serial-monitor-scroll-down-app-lab'],
-                  },
-                  actions: {
-                    wrapper: styles['serial-monitor-actions-wrapper'],
-                    selector: {
-                      wrapper: styles['serial-monitor-actions-selector'],
-                      menu: styles['serial-monitor-actions-selector-menu'],
-                      menuPopover:
-                        styles['serial-monitor-actions-selector-menu-popover'],
-                    },
-                    input: {
-                      input: styles['serial-monitor-actions-input'],
-                      button: styles['serial-monitor-actions-input-button'],
-                    },
-                  },
-                }}
-                sendMessagePlaceholder={placeholder}
-                hasToolbar={false}
-                hasActions={tab === CONSOLE_SOURCE_KEYS.SERIAL_MONITOR}
-                serialMonitorLogic={serialMonitorLogic}
-                resetSource={consoleSources[tab].resetSubject}
-                logSource={consoleSources[tab].subject}
-                codeMirrorParams={codeMirrorParams}
+                source={consoleSources[tab]}
+                consoleTabLogic={consoleTabLogic}
+                isActive={activeTab === tab}
+                hasSendRow={tab === CONSOLE_SOURCE_KEYS.SERIAL_MONITOR}
+                placeholder={placeholder}
+                clipboard={clipboard}
+                useWebWorker={useWebWorker}
                 autoScrollEnabled={autoscrollStates[tab] ?? true}
                 onAutoScrollChanged={(enabled): void =>
                   handleAutoScrollChanged(tab, enabled)

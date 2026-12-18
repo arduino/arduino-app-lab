@@ -4,6 +4,8 @@ import {
 } from '@cloud-editor-mono/ui-components/lib/components-by-app/app-lab';
 import { useEffect, useMemo, useState } from 'react';
 
+import { isImpulseOfModelId } from '../../helpers';
+
 export interface EdgeImpulseModelState {
   /** All impulses for the model (empty array for non-EI models). */
   impulses: AiModelImpulse[];
@@ -24,6 +26,7 @@ export function useEdgeImpulseModel(
   model: BrickDetailModel,
   inUseModelId: string | undefined,
   readOnly: boolean | undefined,
+  isReadOnlyApp = false,
 ): EdgeImpulseModelState {
   const impulses = useMemo(
     () => model.edgeImpulseProps?.impulses || [],
@@ -33,26 +36,64 @@ export function useEdgeImpulseModel(
   const [selectedImpulseId, setSelectedImpulseId] = useState<
     string | undefined
   >();
-  const selectedImpulse = impulses.find((i) => i.id === selectedImpulseId);
+  const impulseInUse = useMemo(() => {
+    if (!inUseModelId) {
+      return undefined;
+    }
+    return impulses.find(
+      (impulse) => impulse.installedModelId === inUseModelId,
+    );
+  }, [impulses, inUseModelId]);
+  const getSelectedImpulse = (): AiModelImpulse | undefined => {
+    if (!isReadOnlyApp) {
+      return impulses.find((impulse) => impulse.id === selectedImpulseId);
+    }
 
-  const impulseInUse = useMemo(
-    () => impulses.find((i) => i.installedModelId === inUseModelId),
-    [impulses, inUseModelId],
-  );
+    if (impulseInUse?.id) {
+      return impulseInUse;
+    }
+
+    if (!inUseModelId) {
+      return undefined;
+    }
+    return impulses.find((impulse) =>
+      isImpulseOfModelId(impulse, inUseModelId),
+    );
+  };
+  const selectedImpulse = getSelectedImpulse();
 
   useEffect(() => {
-    if (!selectedImpulseId) {
-      setSelectedImpulseId(
-        impulseInUse?.id ||
-          impulses.find((i) => i.isInstalled)?.id ||
-          impulses[0]?.id,
-      );
+    const hasSelectedImpulse = impulses.some(
+      (impulse) => impulse.id === selectedImpulseId,
+    );
+    if (hasSelectedImpulse) {
+      return;
     }
-  }, [impulseInUse, impulseInUse?.id, impulses, readOnly, selectedImpulseId]);
+
+    const firstInstalledImpulse = impulses.find(
+      (impulse) => impulse.isInstalled,
+    );
+    const notInstalledImpulseInUse = inUseModelId
+      ? impulses.find((impulse) => isImpulseOfModelId(impulse, inUseModelId))
+      : undefined;
+    setSelectedImpulseId(
+      impulseInUse?.id ||
+        notInstalledImpulseInUse?.id ||
+        firstInstalledImpulse?.id ||
+        impulses[0]?.id,
+    );
+  }, [
+    impulseInUse,
+    impulseInUse?.id,
+    impulses,
+    inUseModelId,
+    readOnly,
+    selectedImpulseId,
+  ]);
 
   return {
     impulses,
-    selectedImpulseId,
+    selectedImpulseId: isReadOnlyApp ? selectedImpulse?.id : selectedImpulseId,
     setSelectedImpulseId,
     selectedImpulse,
     impulseInUse,

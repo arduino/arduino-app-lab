@@ -78,13 +78,17 @@
 .input-container.app-lab {
   .input {
     box-sizing: border-box;
+    // An input keeps its intrinsic width as its flex minimum; without this it
+    // covers the buttons next to it in a narrow panel.
+    min-width: 0;
     height: 28px;
-    padding: 0 28px 0 27px;
+    padding: 0 28px 0 31px;
     border: 1px solid transparent;
     border-radius: 4px;
-    background: var(--surface-bg-below-1);
+    background: var(--component-bg-below-1);
     color: var(--text-default);
-    font-size: typography.$font-size-xx-small;
+    font-size: typography.$font-size-xxx-small;
+    line-height: 1.6;
     letter-spacing: 0.12px;
     caret-color: var(--text-subtle);
 

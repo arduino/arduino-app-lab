@@ -7,7 +7,6 @@ import {
   RenameAppDialogLogic,
   SnackbarProps,
 } from '@cloud-editor-mono/ui-components/lib/components-by-app/app-lab';
-import React from 'react';
 
 export interface AppActions {
   onRename: (app: AppInfo) => void;
@@ -35,5 +34,5 @@ export interface UseAppListLogic {
   exportAppDialogLogic: ExportAppDialogLogic;
   releaseInfoDialogLogic: ReleaseInfoDialogLogic;
   defaultApp?: AppInfo;
-  handleAppClick: (appId: string, e?: React.MouseEvent) => void;
+  handleAppClick: (appId: string) => void;
 }

@@ -584,7 +584,7 @@ export const useMainLogic: UseMainLogic =
         const targetUrl = loc.href && new URL(loc.href);
         if (targetUrl) targetUrl.searchParams.set('view-mode', 'preview');
 
-        const lastToastId = useRef<string>();
+        const lastToastId = useRef<string | undefined>(undefined);
 
         const { spaces } = useCloudContext();
         const organizationId = isCreatedSketch

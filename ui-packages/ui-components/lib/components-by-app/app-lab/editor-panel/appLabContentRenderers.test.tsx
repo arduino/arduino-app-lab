@@ -6,12 +6,12 @@
  * behavior, when brick/markdown were hard-coded inside EditorPanel.
  */
 
-import { CodeEditorLogic } from '@cloud-editor-mono/ide-workbench/lib/code-editor';
+import { CodeEditorLogic } from '@cloud-editor-mono/ide-toolkit/lib/code-editor';
 import {
   EditorPanel,
   EditorPanelFile,
   EditorPanelLogic,
-} from '@cloud-editor-mono/ide-workbench/lib/editor-panel';
+} from '@cloud-editor-mono/ide-toolkit/lib/editor-panel';
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -21,14 +21,14 @@ import {
   AppLabPaneExtras,
 } from './appLabContentRenderers';
 
-vi.mock('@cloud-editor-mono/ide-workbench/lib/code-editor', () => ({
+vi.mock('@cloud-editor-mono/ide-toolkit/lib/code-editor', () => ({
   CodeEditor: ({ viewInstanceId }: { viewInstanceId: string }) => (
     <div data-testid="code-editor" data-view-instance={viewInstanceId} />
   ),
 }));
 
 vi.mock(
-  '@cloud-editor-mono/ide-workbench/lib/code-mirror/codeMirrorViewInstances',
+  '@cloud-editor-mono/ide-toolkit/lib/code-mirror/codeMirrorViewInstances',
   () => ({
     ViewInstances: { Editor: 'editor', Editor2: 'editor2' },
     linkSplitEditors: vi.fn(),
@@ -40,14 +40,20 @@ vi.mock('../brick-detail/BrickDetail', () => ({
   default: ({
     brickId,
     selectedTab,
+    aiModelsView,
+    aiModelsTableModelColumnMinWidth,
   }: {
     brickId: string;
     selectedTab?: string;
+    aiModelsView?: string;
+    aiModelsTableModelColumnMinWidth?: number;
   }) => (
     <div
       data-testid="brick-detail"
       data-brick-id={brickId}
       data-selected-tab={selectedTab}
+      data-ai-models-view={aiModelsView}
+      data-ai-models-model-min-width={aiModelsTableModelColumnMinWidth}
     />
   ),
 }));
@@ -59,10 +65,10 @@ vi.mock('../markdown-reader/MarkdownReader', () => ({
 }));
 
 vi.mock(
-  '@cloud-editor-mono/ide-workbench/lib/editor-tabs-bar',
+  '@cloud-editor-mono/ide-toolkit/lib/editor-tabs-bar',
   async (importOriginal) => {
     const actual = await importOriginal<
-      typeof import('@cloud-editor-mono/ide-workbench/lib/editor-tabs-bar')
+      typeof import('@cloud-editor-mono/ide-toolkit/lib/editor-tabs-bar')
     >();
     return {
       ...actual,
@@ -74,7 +80,7 @@ vi.mock(
 );
 
 vi.mock(
-  '@cloud-editor-mono/ide-workbench/lib/editor-toolbar/EditorToolbar',
+  '@cloud-editor-mono/ide-toolkit/lib/editor-toolbar/EditorToolbar',
   () => ({
     default: ({ isRendered }: { isRendered: boolean }) => (
       <div data-testid="editor-toolbar" data-rendered={String(isRendered)} />
@@ -83,17 +89,17 @@ vi.mock(
 );
 
 vi.mock(
-  '@cloud-editor-mono/ide-workbench/lib/editor-controls/EditorControls',
+  '@cloud-editor-mono/ide-toolkit/lib/editor-controls/EditorControls',
   () => ({
     default: () => <div data-testid="editor-controls" />,
   }),
 );
 
 vi.mock(
-  '@cloud-editor-mono/ide-workbench/lib/editor-status',
+  '@cloud-editor-mono/ide-toolkit/lib/editor-status',
   async (importOriginal) => {
     const actual = await importOriginal<
-      typeof import('@cloud-editor-mono/ide-workbench/lib/editor-status')
+      typeof import('@cloud-editor-mono/ide-toolkit/lib/editor-status')
     >();
     return {
       ...actual,
@@ -111,7 +117,7 @@ vi.mock('../../../essential/wrapper-title', () => ({
 }));
 
 vi.mock(
-  '@cloud-editor-mono/ide-workbench/lib/editor-panel/EditorSplitDropZone',
+  '@cloud-editor-mono/ide-toolkit/lib/editor-panel/EditorSplitDropZone',
   () => ({
     default: () => null,
   }),
@@ -189,6 +195,8 @@ describe('appLabContentRenderers through EditorPanel', () => {
     const brick = await screen.findByTestId('brick-detail');
     expect(brick.dataset.brickId).toBe('my-brick');
     expect(brick.dataset.selectedTab).toBe('examples');
+    expect(brick.dataset.aiModelsView).toBe('table');
+    expect(brick.dataset.aiModelsModelMinWidth).toBe('320');
     expect(screen.queryByTestId('code-editor')).toBeNull();
   });
 

@@ -1,0 +1,194 @@
+@use "../../../../typography/typography.module.scss" as typography;
+
+$fill-corner-radius: 5px;
+$fill-corner-size: $fill-corner-radius $fill-corner-radius;
+$fill-corner-bottom-start: radial-gradient(
+  circle at 100% 0,
+  transparent calc($fill-corner-radius - 0.5px),
+  var(--surface-bg-below-1) $fill-corner-radius
+);
+$fill-corner-bottom-end: radial-gradient(
+  circle at 0 0,
+  transparent calc($fill-corner-radius - 0.5px),
+  var(--surface-bg-below-1) $fill-corner-radius
+);
+
+.scroll-container {
+  --table-min-width: 0px;
+
+  position: relative;
+  box-sizing: border-box;
+  min-width: var(--table-min-width);
+  max-width: 100%;
+  overflow: auto;
+  border: 1px solid var(--border-inverted);
+  border-radius: 8px;
+  isolation: isolate;
+}
+
+.table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-family: typography.$open-sans-font-family;
+  font-size: 12px;
+  line-height: 19px;
+  letter-spacing: 0.01em;
+  color: var(--text-default);
+  background-color: var(--surface-bg-below-1);
+  outline: none;
+
+  &[data-focus-visible] {
+    outline: 2px solid var(--border-accent);
+    outline-offset: -2px;
+  }
+
+  > thead > tr > th {
+    position: relative;
+    height: 36px;
+    padding-block: 8px;
+    padding-inline: 0 12px;
+    box-sizing: border-box;
+    text-align: start;
+    font-weight: 600;
+    background-color: var(--surface-bg-baseline);
+  }
+
+  > tbody > tr > :is(td, th) {
+    height: 52px;
+    padding-block: 2px;
+    padding-inline: 0 12px;
+    box-sizing: border-box;
+    text-align: start;
+    vertical-align: middle;
+    font-weight: 400;
+    color: var(--text-subtle);
+    background-color: var(--surface-bg-below-1);
+  }
+
+  > tbody > tr + tr > :is(td, th) {
+    height: 53px;
+    border-top: 1px solid var(--border-inverted);
+  }
+
+  > tbody > tr:is(:hover, [data-hovered]):not([data-disabled]):not([data-selected]) {
+    --table-row-fill: linear-gradient(
+      var(--component-bg-flexible),
+      var(--component-bg-flexible)
+    );
+  }
+
+  > tbody > tr[data-selected] {
+    --table-row-fill: linear-gradient(
+      var(--component-bg-selected),
+      var(--component-bg-selected)
+    );
+  }
+
+  > tbody > tr > :is(td, th) {
+    background-image: var(--table-row-fill, none);
+    background-repeat: no-repeat;
+    background-position: center;
+    background-size: 100% calc(100% - 4px);
+  }
+
+  > tbody > tr > :first-child {
+    background-position: right center;
+    background-size: calc(100% - 2px) calc(100% - 4px);
+  }
+
+  > tbody > tr > :last-child {
+    background-position: left center;
+    background-size: calc(100% - 2px) calc(100% - 4px);
+  }
+
+  > tbody > tr > :first-child:last-child {
+    background-position: center;
+    background-size: calc(100% - 4px) calc(100% - 4px);
+  }
+
+  // The fill sits 2px inside the table border, where the border radius does
+  // not clip it. In the last row, a patch of the cell colour on top of the
+  // fill rounds its bottom corners.
+  > tbody > tr:last-child > :first-child {
+    background-image: $fill-corner-bottom-start, var(--table-row-fill, none);
+    background-position: left 2px bottom 2px, right center;
+    background-size: $fill-corner-size, calc(100% - 2px) calc(100% - 4px);
+  }
+
+  > tbody > tr:last-child > :last-child {
+    background-image: $fill-corner-bottom-end, var(--table-row-fill, none);
+    background-position: right 2px bottom 2px, left center;
+    background-size: $fill-corner-size, calc(100% - 2px) calc(100% - 4px);
+  }
+
+  > tbody > tr:last-child > :first-child:last-child {
+    background-image: $fill-corner-bottom-start, $fill-corner-bottom-end,
+      var(--table-row-fill, none);
+    background-position: left 2px bottom 2px, right 2px bottom 2px, center;
+    background-size: $fill-corner-size, $fill-corner-size,
+      calc(100% - 4px) calc(100% - 4px);
+  }
+
+  > tbody > tr[data-disabled] > :is(td, th) {
+    color: var(--text-inverted-subtle);
+  }
+
+  > thead > tr > th[data-focus-visible],
+  > tbody > tr[data-focus-visible],
+  > tbody > tr > [data-focus-visible] {
+    outline: 2px solid var(--border-accent);
+    outline-offset: -2px;
+  }
+
+  > tbody[data-empty] > tr > td {
+    padding: 24px;
+    text-align: center;
+  }
+
+  > thead > tr > :first-child,
+  > tbody:not([data-empty]) > tr > :first-child {
+    padding-inline-start: 14px;
+  }
+
+  > thead > tr > :last-child,
+  > tbody:not([data-empty]) > tr > :last-child {
+    padding-inline-end: 14px;
+  }
+
+  > thead > tr > [data-table-actions],
+  > tbody:not([data-empty]) > tr > [data-table-actions] {
+    padding-inline-end: 10px;
+  }
+
+  > tbody:not([data-empty]) > tr > [data-table-actions] {
+    text-align: end;
+    white-space: nowrap;
+  }
+}
+
+.cell-text {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.table {
+  > thead > tr > [data-table-pinned],
+  > tbody:not([data-empty]) > tr > [data-table-pinned] {
+    --table-pinned-offset: 0px;
+
+    position: sticky;
+    inset-inline-start: var(--table-pinned-offset);
+    z-index: 1;
+  }
+}
+
+.scroll-container[data-table-scrolled] > .table {
+  > thead > tr > [data-table-pinned-last],
+  > tbody:not([data-empty]) > tr > [data-table-pinned-last] {
+    border-inline-end: 1px solid var(--border-inverted);
+    box-shadow: 6px 0 8px -6px var(--shadow-overlay);
+  }
+}

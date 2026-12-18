@@ -1,7 +1,7 @@
 import { Board } from '@cloud-editor-mono/ui-components/lib/components-by-app/app-lab';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, renderHook, waitFor } from '@testing-library/react';
-import React, { ReactNode } from 'react';
+import React, { ReactElement, ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { useBoardLifecycleStore } from '../store/boardLifecycle';
@@ -36,7 +36,7 @@ const netB = makeBoard({
 
 let queryClient: QueryClient;
 
-const wrapper = ({ children }: { children: ReactNode }): JSX.Element => (
+const wrapper = ({ children }: { children: ReactNode }): ReactElement => (
   <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
 );
 

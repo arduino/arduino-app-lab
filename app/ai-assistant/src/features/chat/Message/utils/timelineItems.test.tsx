@@ -18,7 +18,7 @@ const { formatMessage, formatList } = createIntl({ locale: 'en' });
 const toolCall = (
   kind: string,
   title: string,
-  extra: { input?: unknown; output?: string } = {},
+  extra: { input?: unknown; output?: string; paths?: string[] } = {},
 ): MessagePart => ({
   type: 'tool_call',
   toolCall: { id: 't1', kind, title, status: 'completed', ...extra },
@@ -138,6 +138,27 @@ describe('timelineItems file rows', () => {
         }),
       ),
     ).toEqual({ title: 'Deleted', label: 'old.py' });
+  });
+
+  // Codex's edit has no input: the host passes on the paths of its diffs.
+  it('names the file of an edit that only has paths', () => {
+    expect(
+      row(
+        toolCall('edit', 'Editing files', {
+          paths: ['/x/ai-mirror/b__app-a1b2c3/python/main.py'],
+        }),
+      ),
+    ).toEqual({ title: 'Edited', label: 'main.py' });
+  });
+
+  it('counts the files of an edit that has several paths', () => {
+    expect(
+      row(
+        toolCall('edit', 'Editing files', {
+          paths: ['/x/ai-mirror/a/python/main.py', '/x/ai-mirror/a/README.md'],
+        }),
+      ),
+    ).toEqual({ title: 'Edited 2 files', label: undefined });
   });
 });
 

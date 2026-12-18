@@ -22,25 +22,15 @@ static WKWebView *findWebView(NSView *view) {
 	return nil;
 }
 
-// WKWebView.pageZoom is macOS 11+, and App Lab still declares 10.13 as its minimum.
-static int pageZoomAvailable(void) {
-	if (@available(macOS 11.0, *)) {
-		return 1;
-	}
-	return 0;
-}
-
 static void setPageZoom(double factor) {
-	if (@available(macOS 11.0, *)) {
-		dispatch_async(dispatch_get_main_queue(), ^{
-			for (NSWindow *window in [NSApp windows]) {
-				WKWebView *webview = findWebView(window.contentView);
-				if (webview != nil) {
-					webview.pageZoom = factor;
-				}
+	dispatch_async(dispatch_get_main_queue(), ^{
+		for (NSWindow *window in [NSApp windows]) {
+			WKWebView *webview = findWebView(window.contentView);
+			if (webview != nil) {
+				webview.pageZoom = factor;
 			}
-		});
-	}
+		}
+	});
 }
 */
 import "C"
@@ -50,4 +40,4 @@ func set(factor float64) {
 }
 
 // Available reports whether set can change the zoom on this machine.
-func Available() bool { return C.pageZoomAvailable() != 0 }
+func Available() bool { return true }

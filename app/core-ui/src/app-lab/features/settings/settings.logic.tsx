@@ -642,6 +642,8 @@ export const createUseSettingsLogic = function (): UseSettingsLogic {
           isConnected: !!isConnected,
           open: connectDialogOpen,
           loggedIn: !!user,
+          userName: user?.name,
+          userEmail: user?.email,
           organizations: organizations || [],
           login,
           connect: (): void => {

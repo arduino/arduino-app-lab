@@ -14,7 +14,7 @@ import {
   XSmall,
   XXSmall,
 } from '@cloud-editor-mono/ui-components/lib/components-by-app/app-lab';
-import { useRef } from 'react';
+import { ReactElement, useRef } from 'react';
 
 import {
   sectionActionMessages,
@@ -38,7 +38,7 @@ interface SectionContainerProps<T extends SetupItem> {
 
 export function SectionContainer<T extends SetupItem>(
   props: SectionContainerProps<T>,
-): JSX.Element {
+): ReactElement {
   const {
     currentStep,
     itemsLength,

@@ -22,6 +22,7 @@ import { messages, providerSignInBrands } from '../../../messages';
 import { type AgentDescriptor, type AgentProvider } from '../../../services';
 import {
   type PickerOptionContent,
+  type ToastVariant,
   Blocked,
   ConfirmDialog,
   Picker,
@@ -43,7 +44,7 @@ type ProviderCredentialsProps = {
   onFirstCredential?: () => void | Promise<void>;
   onCredentialsChanged?: () => void | Promise<void>;
   // Where the outcome is shown: the host's toast, so an accepted key is as visible as a refused one.
-  onNotify?: (message: string, kind: 'error' | 'success') => void;
+  onNotify?: (message: string, kind: ToastVariant) => void;
   // Failures stay on the form's own line, and only what went well goes to onNotify.
   inlineErrors?: boolean;
   // True while a key is checked, a sign-in waits or every key is being deleted: starting the agent then would miss it.
@@ -107,7 +108,11 @@ export const ProviderCredentials: React.FC<ProviderCredentialsProps> = ({
         : outcome.verified
         ? messages.providerKeyAdded
         : messages.providerKeyUnchecked;
-    onNotify(formatMessage(message, { provider: outcome.provider }), 'success');
+    const unchecked = outcome.kind === 'added' && !outcome.verified;
+    onNotify(
+      formatMessage(message, { provider: outcome.provider }),
+      unchecked ? 'warning' : 'success',
+    );
   };
   const logic = useProviderCredentialsLogic(
     agent,

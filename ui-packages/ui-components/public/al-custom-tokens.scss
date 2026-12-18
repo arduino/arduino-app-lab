@@ -15,6 +15,7 @@
   --text-disabled: #7f8c8d;
   --welcome-text-primary: #ecf1f1;
   --shadow-overlay: rgba(0, 0, 0, 0.25);
+  --shadow-panel: rgba(0, 0, 0, 0.45);
 
   // App Lab pins the editor surface to main's (multi-panel-editor) palette.
   // ce-tokens.scss (imported just above in al-tokens.scss) restores the Cloud
@@ -26,6 +27,8 @@
   --editor-background-selection: #aeb8b826;
   --editor-lines-background: #171e21;
   --editor-lines-foreground: #5d6a6b;
+  // Continues the inactive tabs' bottom border to the right end of the tabs bar.
+  --editor-tabs-bar-border-color: var(--editor-border-color);
 
   // App Lab bands the whole active line; the Cloud Editor's selected-line box on
   // the line number is turned off here (the number still brightens via
@@ -38,6 +41,10 @@
   // --surface-bg-below-2 on its own container.
   --scrollbar-thumb: var(--border-strong);
   --scrollbar-thumb-active: var(--icon-subtle);
+
+  // Brick category pictograms whose Figma colours have no design-system token.
+  --brick-sensor: #f6d5dd;
+  --brick-sensor-bg: rgba(246, 213, 221, 0.2);
 }
 
 // Systemino's current value; the vendored snapshot in al-tokens.scss still has #702419.

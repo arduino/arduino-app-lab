@@ -118,6 +118,8 @@ describe('AgentSettings', () => {
       auth: {},
       selectedAgentId: undefined,
       runtimeInstalled: {},
+      runtimeOperations: {},
+      runtimeErrors: {},
       credentialRestart: undefined,
     });
     // Both agents hold a credential; only one is the agent in use.
@@ -604,6 +606,46 @@ describe('AgentSettings', () => {
     // Only Claude Code is connected: there is no other agent to choose as the default.
     expect(action(other, 'Set as default')).toBeNull();
     expect(within(other).queryByText('Account / Key')).not.toBeInTheDocument();
+  });
+
+  // Go keeps installing after Settings unmounts; offering Install again would only get "already in progress".
+  it('shows an install still running when Settings is opened again', async () => {
+    let installed = false;
+    services.status.mockImplementation(async (agentId: string) => ({
+      installed: agentId === 'claude' || installed,
+      version: 'v18.20.4',
+    }));
+    let finish: VoidFunction = () => undefined;
+    services.install.mockImplementation(
+      () =>
+        new Promise<void>((resolve) => {
+          finish = (): void => {
+            installed = true;
+            resolve();
+          };
+        }),
+    );
+    const first = render(<AgentSettings />);
+    const before = await card('OpenCode');
+    await waitFor(() => expect(action(before, 'Install')).toBeInTheDocument());
+    await act(async () => {
+      fireEvent.click(action(before, 'Install') as HTMLButtonElement);
+    });
+    first.unmount();
+
+    render(<AgentSettings />);
+    const after = await card('OpenCode');
+
+    expect(within(after).queryAllByText('Installing…').length).toBeGreaterThan(
+      0,
+    );
+    expect(action(after, 'Install')).toBeNull();
+    await act(async () => finish());
+    await waitFor(() =>
+      expect(within(after).queryAllByText('Installing…')).toHaveLength(0),
+    );
+    expect(action(after, 'Install')).toBeNull();
+    expect(services.install).toHaveBeenCalledTimes(1);
   });
 
   // Agent Mode stays mounted behind Settings and reads the same value, or it offers Connect for a removed runtime.

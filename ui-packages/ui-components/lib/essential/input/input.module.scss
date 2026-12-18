@@ -432,5 +432,33 @@ $app-lab-label-height: 12px;
         letter-spacing: 0.14px;
       }
     }
+
+    // The first line sits where the single-line field puts its text: 7px from the top.
+    &.multiline {
+      height: auto;
+      padding-block: 7px;
+
+      &.has-label {
+        padding-top: 3px;
+      }
+
+      .input-container .text-area {
+        display: block;
+        width: 100%;
+        // The browser stylesheet sets both to `normal` on a textarea.
+        line-height: inherit;
+        letter-spacing: inherit;
+        // A drag can make a textarea smaller than its `rows`. Input.tsx sets --rows from the
+        // `rows` prop. 1.6em is one line.
+        min-height: calc(var(--rows, 4) * 1.6em);
+        max-height: 200px;
+        resize: vertical;
+      }
+
+      &.has-label:not(:focus-within):not(.has-content) .input-label {
+        top: calc(7px + (1.6em - #{$app-lab-label-height}) / 2);
+        transform: none;
+      }
+    }
   }
 }

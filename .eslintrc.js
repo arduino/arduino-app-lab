@@ -49,7 +49,7 @@ const uiComponentsBarrel = [
 // The package keeps its own copy of the leaf UI it renders, so that it can be
 // installed without ui-components. That copy is internal: code outside the
 // package uses ui-components' own leaf UI.
-const workbenchLeafUi = {
+const toolkitLeafUi = {
   group: [
     'essential',
     'typography',
@@ -59,16 +59,37 @@ const workbenchLeafUi = {
     'context-menu',
     'common',
   ].flatMap((dir) => [
-    `@cloud-editor-mono/ide-workbench/lib/${dir}`,
-    `@cloud-editor-mono/ide-workbench/lib/${dir}/**`,
-    `@bcmi-labs/ide-workbench/lib/${dir}`,
-    `@bcmi-labs/ide-workbench/lib/${dir}/**`,
-    // The relative escape ('../../ide-workbench/lib/...') names no package.
-    `**/ide-workbench/lib/${dir}`,
-    `**/ide-workbench/lib/${dir}/**`,
+    `@cloud-editor-mono/ide-toolkit/lib/${dir}`,
+    `@cloud-editor-mono/ide-toolkit/lib/${dir}/**`,
+    `@bcmi-labs/ide-toolkit/lib/${dir}`,
+    `@bcmi-labs/ide-toolkit/lib/${dir}/**`,
+    // The relative escape ('../../ide-toolkit/lib/...') names no package.
+    `**/ide-toolkit/lib/${dir}`,
+    `**/ide-toolkit/lib/${dir}/**`,
   ]),
   message:
-    "This is the ide-workbench package's internal copy of the leaf UI (docs/adr/0002). Import ui-components' own copy instead: a relative path inside ui-components, @cloud-editor-mono/ui-components/lib/<module> elsewhere.",
+    "This is the ide-toolkit package's internal copy of the leaf UI (docs/adr/0002). Import ui-components' own copy instead: a relative path inside ui-components, @cloud-editor-mono/ui-components/lib/<module> elsewhere.",
+};
+
+// The domain layer is below the UI: it hands data to app logic, which adapts it
+// to each component's contract. Both UI packages are listed in every spelling
+// a file could use, the relative escape included.
+const domainUiBoundary = {
+  group: [
+    '@cloud-editor-mono/ide-toolkit',
+    '@cloud-editor-mono/ide-toolkit/**',
+    '@bcmi-labs/ide-toolkit',
+    '@bcmi-labs/ide-toolkit/**',
+    '**/ide-toolkit/**',
+    '@cloud-editor-mono/ui-components/lib/serial-monitor',
+    '@cloud-editor-mono/ui-components/lib/serial-monitor/**',
+    '@bcmi-labs/cloud-editor-ui-components/lib/serial-monitor',
+    '@bcmi-labs/cloud-editor-ui-components/lib/serial-monitor/**',
+    '**/ui-components/lib/serial-monitor',
+    '**/ui-components/lib/serial-monitor/**',
+  ],
+  message:
+    'app/domain must not depend on UI components (docs/adr/0002). Return plain data and let the app logic map it to the component contract, as getSerialMonitor$(shouldOpen) does.',
 };
 
 module.exports = {
@@ -95,13 +116,24 @@ module.exports = {
     'eslint:recommended',
     'plugin:@typescript-eslint/recommended',
     'plugin:react/recommended',
-    'plugin:react-hooks/recommended',
     'plugin:prettier/recommended',
     'plugin:jsx-a11y/recommended',
     'plugin:storybook/recommended',
   ],
-  plugins: ['simple-import-sort', 'prettier', 'jsx-a11y', 'formatjs'],
+  plugins: [
+    'simple-import-sort',
+    'prettier',
+    'jsx-a11y',
+    'formatjs',
+    'react-hooks',
+  ],
   rules: {
+    // These two are eslint-plugin-react-hooks 4's `recommended` preset, written
+    // out. Version 7's preset also turns on 14 React Compiler rules, which the
+    // React 19 upgrade introduces later, staged lint-only first.
+    // Re-adding `plugin:react-hooks/recommended` turns all 14 on at once.
+    'react-hooks/rules-of-hooks': 'error',
+    'react-hooks/exhaustive-deps': 'warn',
     'prettier/prettier': [
       'error',
       {},
@@ -143,7 +175,7 @@ module.exports = {
       },
     },
     {
-      // ADR-0002: the ide-workbench package must stay agnostic in BOTH
+      // ADR-0002: the ide-toolkit package must stay agnostic in BOTH
       // directions — it may depend on workspace leaf packages (images,
       // common, arduino-sass), never on ui-components, which depends back
       // on it. The design-system leaves it renders live inside it since
@@ -151,8 +183,8 @@ module.exports = {
       // The only sanctioned exception is the shared theme-token stylesheet
       // (scss, not linted here).
       files: [
-        'ui-packages/ide-workbench/lib/**/*.ts',
-        'ui-packages/ide-workbench/lib/**/*.tsx',
+        'ui-packages/ide-toolkit/lib/**/*.ts',
+        'ui-packages/ide-toolkit/lib/**/*.tsx',
       ],
       rules: {
         'no-restricted-imports': [
@@ -165,12 +197,12 @@ module.exports = {
               {
                 name: '@cloud-editor-mono/ui-components',
                 message:
-                  'The ide-workbench package must not depend on ui-components (docs/adr/0002, phase 4a): ui-components consumes ide-workbench, not vice versa. Keep it self-contained, or inject through the renderer/logic contracts.',
+                  'The ide-toolkit package must not depend on ui-components (docs/adr/0002, phase 4a): ui-components consumes ide-toolkit, not vice versa. Keep it self-contained, or inject through the renderer/logic contracts.',
               },
               {
                 name: '@bcmi-labs/cloud-editor-ui-components',
                 message:
-                  'The ide-workbench package must not depend on ui-components (docs/adr/0002, phase 4a): ui-components consumes ide-workbench, not vice versa. Keep it self-contained, or inject through the renderer/logic contracts.',
+                  'The ide-toolkit package must not depend on ui-components (docs/adr/0002, phase 4a): ui-components consumes ide-toolkit, not vice versa. Keep it self-contained, or inject through the renderer/logic contracts.',
               },
             ],
             patterns: [
@@ -190,7 +222,7 @@ module.exports = {
                   '**/ui-components/public/**',
                 ],
                 message:
-                  'The ide-workbench package must not depend on ui-components (docs/adr/0002, phase 4a): ui-components consumes ide-workbench, not vice versa. Keep it self-contained, or inject through the renderer/logic contracts.',
+                  'The ide-toolkit package must not depend on ui-components (docs/adr/0002, phase 4a): ui-components consumes ide-toolkit, not vice versa. Keep it self-contained, or inject through the renderer/logic contracts.',
               },
               {
                 // The app layer, in both of its module names — the alias and
@@ -208,7 +240,7 @@ module.exports = {
                   '**/services-by-app/**',
                 ],
                 message:
-                  'The ide-workbench package must not depend on the app layer (docs/adr/0002): its services are app-specific. Take the capability as a parameter on CodeEditorLogic (see EditorClipboard / openExternalLink) and let the host inject it.',
+                  'The ide-toolkit package must not depend on the app layer (docs/adr/0002): its services are app-specific. Take the capability as a parameter on CodeEditorLogic (see EditorClipboard / openExternalLink) and let the host inject it.',
               },
             ],
           },
@@ -217,11 +249,11 @@ module.exports = {
     },
     {
       // Everything outside the package. The overrides below replace this one
-      // for their files, so each of them repeats workbenchLeafUi.
+      // for their files, so each of them repeats toolkitLeafUi.
       files: ['**/*.ts', '**/*.tsx'],
-      excludedFiles: ['ui-packages/ide-workbench/**'],
+      excludedFiles: ['ui-packages/ide-toolkit/**'],
       rules: {
-        'no-restricted-imports': ['error', { patterns: [workbenchLeafUi] }],
+        'no-restricted-imports': ['error', { patterns: [toolkitLeafUi] }],
       },
     },
     {
@@ -244,7 +276,21 @@ module.exports = {
       rules: {
         'no-restricted-imports': [
           'error',
-          { paths: uiComponentsBarrel, patterns: [workbenchLeafUi] },
+          { paths: uiComponentsBarrel, patterns: [toolkitLeafUi] },
+        ],
+      },
+    },
+    {
+      // Replaces the barrel override above for domain files, so it repeats
+      // its restrictions.
+      files: ['app/domain/**/*.{ts,tsx}'],
+      rules: {
+        'no-restricted-imports': [
+          'error',
+          {
+            paths: uiComponentsBarrel,
+            patterns: [toolkitLeafUi, domainUiBoundary],
+          },
         ],
       },
     },
@@ -269,7 +315,7 @@ module.exports = {
           'error',
           {
             paths: uiComponentsBarrel,
-            patterns: [appLabBoundary, workbenchLeafUi],
+            patterns: [appLabBoundary, toolkitLeafUi],
           },
         ],
       },

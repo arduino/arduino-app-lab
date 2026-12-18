@@ -1,5 +1,6 @@
 import type { Node } from '@react-types/shared';
 import clsx from 'clsx';
+import { ReactElement } from 'react';
 import { useMenuSection, useSeparator } from 'react-aria';
 import { MessageDescriptor } from 'react-intl';
 import { TreeState } from 'react-stately';
@@ -20,7 +21,7 @@ interface DropdownMenuSectionProps<T, L extends MessageDescriptor | string> {
 
 function DropdownMenuSection<T, L extends MessageDescriptor | string>(
   props: React.PropsWithChildren<DropdownMenuSectionProps<T, L>>,
-): JSX.Element {
+): ReactElement {
   const { section, state, classes } = props;
   const { groupProps } = useMenuSection({
     heading: section.rendered,

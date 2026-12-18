@@ -123,7 +123,7 @@ func TestACPSmoke(t *testing.T) {
 	}
 }
 
-// TestLoginStdinSmoke proves the CLI still reads a piped stdin and still words a refusal as loginCodeRejected expects; opt-in with LOGIN_SMOKE=1.
+// TestLoginStdinSmoke proves the CLI still reads a piped stdin and still words a refusal as LoginCodeRejected expects; opt-in with LOGIN_SMOKE=1.
 func TestLoginStdinSmoke(t *testing.T) {
 	if os.Getenv("LOGIN_SMOKE") != "1" {
 		t.Skip("set LOGIN_SMOKE=1 to run the live login smoke (needs an installed runtime; opens a browser tab)")
@@ -145,11 +145,11 @@ func TestLoginStdinSmoke(t *testing.T) {
 	var urlOnce, rejectOnce sync.Once
 	sawURL, rejected := make(chan struct{}), make(chan struct{})
 	onLine := func(line string) {
-		if loginURL(line) != "" {
+		if u, _ := agentauth.ParseLoginLine(id, line); u != "" {
 			urlOnce.Do(func() { close(sawURL) })
 			return
 		}
-		if loginCodeRejected(line) {
+		if agentauth.LoginCodeRejected(id, line) {
 			rejectOnce.Do(func() { close(rejected) })
 		}
 	}
@@ -185,7 +185,7 @@ func TestLoginStdinSmoke(t *testing.T) {
 	case err := <-done:
 		t.Fatalf("login CLI exited (%v) instead of answering the code — check whether it still prompts when stdin is a pipe", err)
 	case <-time.After(60 * time.Second):
-		t.Fatal("login CLI never answered the code: it may no longer read a piped stdin, or loginCodeRejected no longer matches its wording")
+		t.Fatal("login CLI never answered the code: it may no longer read a piped stdin, or LoginCodeRejected no longer matches its wording")
 	}
 
 	cancel()

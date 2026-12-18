@@ -5,6 +5,7 @@ import {
   ButtonSize,
   ButtonVariant,
 } from '@cloud-editor-mono/ui-components/lib/components-by-app/app-lab';
+import { ReactElement } from 'react';
 
 import { useI18n, XSmall } from '../../../shared';
 import { networkMessages } from '../messages';
@@ -25,7 +26,7 @@ const NetworksList: React.FC<NetworksListProps> = (
 
   const { formatMessage } = useI18n();
 
-  const renderNoAvailableNetworks = (): JSX.Element => (
+  const renderNoAvailableNetworks = (): ReactElement => (
     <div className={styles['no-networks']}>
       <WifiWarning />
       <XSmall>{formatMessage(networkMessages.noNetworksWarning)}</XSmall>

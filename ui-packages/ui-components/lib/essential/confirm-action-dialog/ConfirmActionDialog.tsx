@@ -1,4 +1,4 @@
-import { useRef } from 'react';
+import { ReactElement, useRef } from 'react';
 
 import { Text } from '../../typography';
 import { Button, ButtonType } from '../button';
@@ -10,10 +10,10 @@ export interface ConfirmActionDialogProps {
   themeClass?: string;
   confirmActionDialogLogic: ConfirmActionDialogLogic;
   headerTitle: string;
-  dialogTitle: string | JSX.Element;
-  dialogMessage: string | JSX.Element;
-  dialogCancelButtonLabel: string | JSX.Element;
-  dialogConfirmButtonLabel: string | JSX.Element;
+  dialogTitle: string | ReactElement;
+  dialogMessage: string | ReactElement;
+  dialogCancelButtonLabel: string | ReactElement;
+  dialogConfirmButtonLabel: string | ReactElement;
   containerClasses?: string;
 }
 

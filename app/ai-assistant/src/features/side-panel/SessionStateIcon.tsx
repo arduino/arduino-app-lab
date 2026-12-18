@@ -1,4 +1,5 @@
 import clsx from 'clsx';
+import { ReactElement } from 'react';
 
 import { SessionDotState } from '../../utils';
 import styles from './session-state-icon.module.scss';
@@ -9,7 +10,7 @@ export interface SessionStateIconProps {
 
 export const SessionStateIcon = ({
   state,
-}: SessionStateIconProps): JSX.Element => (
+}: SessionStateIconProps): ReactElement => (
   <span className={styles['wrapper']}>
     {state === 'typing' ? (
       <span className={styles['typing']}>

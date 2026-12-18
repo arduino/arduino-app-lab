@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { ReactElement } from 'react';
 
 import { XXSmall } from '../../../shared';
 import styles from '../examples-section.module.scss';
@@ -17,7 +17,7 @@ export const Header = ({
   description,
   badge,
   className,
-}: HeaderProps): JSX.Element => {
+}: HeaderProps): ReactElement => {
   return (
     <div className={className}>
       <div className={styles['examples-section-title']}>

@@ -1,6 +1,6 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, renderHook } from '@testing-library/react';
-import { PropsWithChildren } from 'react';
+import { PropsWithChildren, ReactElement } from 'react';
 import { IntlProvider } from 'react-intl';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -32,7 +32,7 @@ vi.mock('../../../../release/releaseDialogs.logic', () => ({
 
 import { useCreateAppTitleLogic } from './appDetailTitle';
 
-const wrapper = ({ children }: PropsWithChildren): JSX.Element => (
+const wrapper = ({ children }: PropsWithChildren): ReactElement => (
   <QueryClientProvider client={new QueryClient()}>
     <IntlProvider locale="en">{children}</IntlProvider>
   </QueryClientProvider>
@@ -87,5 +87,21 @@ describe('useCreateAppTitleLogic - rename', () => {
 
     expect(updateApp).toHaveBeenCalledWith({ name: 'My App' });
     expect(result.current().name).toBe('My App');
+  });
+});
+
+describe('useCreateAppTitleLogic - Create release', () => {
+  it('keeps Create release enabled when no release is being built', () => {
+    const { result } = renderHook(
+      () =>
+        useCreateAppTitleLogic(
+          { id: 'app-1', name: 'My App' } as TitleLogicArgs[0],
+          'stopped' as TitleLogicArgs[1],
+          'my-apps' as TitleLogicArgs[2],
+        ),
+      { wrapper },
+    );
+
+    expect(result.current().createReleaseDisabledReason).toBeUndefined();
   });
 });

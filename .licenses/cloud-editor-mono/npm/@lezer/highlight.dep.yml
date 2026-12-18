@@ -1,6 +1,6 @@
 ---
 name: "@lezer/highlight"
-version: 1.2.3
+version: 1.2.5
 type: npm
 summary: Highlighting system for Lezer parse trees
 homepage:

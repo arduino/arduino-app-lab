@@ -38,8 +38,12 @@ export type InputProps = BasicInputProps & {
   disabled?: boolean;
   sensitive?: boolean;
   multiline?: boolean;
+  rows?: number;
   onClick?: (e: React.MouseEvent<HTMLDivElement>) => void;
   onFocus?: (
+    e: React.FocusEvent<HTMLInputElement | HTMLTextAreaElement>,
+  ) => void;
+  onBlur?: (
     e: React.FocusEvent<HTMLInputElement | HTMLTextAreaElement>,
   ) => void;
   inputStyle?: InputStyle;
@@ -76,6 +80,7 @@ export const Input = forwardRef(
     );
 
     const inputRef = useRef<HTMLInputElement>(null);
+    const textAreaRef = useRef<HTMLTextAreaElement>(null);
 
     const {
       error,
@@ -101,6 +106,7 @@ export const Input = forwardRef(
       autoSelect,
       autoFocus,
       multiline,
+      rows = 4,
       inputStyle = InputStyle.CloudEditor,
       inputSize,
       outlined = false,
@@ -145,16 +151,17 @@ export const Input = forwardRef(
     useEffect(() => resizeInputContent(value), [resizeInputContent, value]);
 
     useEffect(() => {
+      const field = multiline ? textAreaRef.current : inputRef.current;
       if (autoFocus) {
-        inputRef.current?.focus();
+        field?.focus();
       }
       if (autoSelect) {
-        inputRef.current?.select();
+        field?.select();
       }
-    }, [autoFocus, autoSelect]);
+    }, [autoFocus, autoSelect, multiline]);
 
     const onInputFocus = useCallback(
-      (e: React.FocusEvent<HTMLInputElement>) => {
+      (e: React.FocusEvent<HTMLInputElement | HTMLTextAreaElement>) => {
         onFocus(e);
         setFocus(true);
       },
@@ -164,13 +171,13 @@ export const Input = forwardRef(
     const onClick = (e: React.MouseEvent<HTMLDivElement>): void => {
       e.preventDefault();
       e.stopPropagation();
-      inputRef.current?.focus();
+      (multiline ? textAreaRef : inputRef).current?.focus();
       !isAppLab && inputRef.current?.select();
       handleClick(e);
     };
 
     const onInputBlur = useCallback(
-      (e: React.FocusEvent<HTMLInputElement>) => {
+      (e: React.FocusEvent<HTMLInputElement | HTMLTextAreaElement>) => {
         onBlur(e);
         setFocus(false);
       },
@@ -229,6 +236,7 @@ export const Input = forwardRef(
               [styles['has-trailing-icon']]:
                 !!props.sensitive || (isAppLab && !!children),
               [styles['app-lab']]: isAppLab,
+              [styles.multiline]: multiline,
               [styles.outlined]: isAppLab && outlined,
               [styles['on-below-1']]:
                 isAppLab && !outlined && surface === 'below-1',
@@ -266,19 +274,31 @@ export const Input = forwardRef(
             {before && <span className={styles['input-before']}>{before}</span>}
             {multiline ? (
               <textarea
+                ref={textAreaRef}
+                id={other.id}
+                name={other.name}
+                maxLength={other.maxLength}
+                aria-label={other['aria-label']}
+                aria-labelledby={other['aria-labelledby']}
+                aria-describedby={other['aria-describedby']}
+                required={required}
+                rows={rows}
+                style={{ '--rows': rows } as React.CSSProperties}
                 value={value}
                 onChange={(e): void => onInputChange(e.currentTarget.value)}
                 onKeyDown={(e): void => {
-                  if (e.key === 'Enter' && !e.shiftKey) {
+                  if (props.onEnter && e.key === 'Enter' && !e.shiftKey) {
                     e.preventDefault();
-                    props.onEnter?.();
+                    props.onEnter();
                   }
                 }}
-                onFocus={props.onFocus}
+                onFocus={onInputFocus}
+                onBlur={onInputBlur}
                 className={clsx(
-                  classes?.inputTextArea,
                   styles['text-area'],
-                  styles['monospace'],
+                  styles['input-content'],
+                  { [styles.monospace]: monospace },
+                  classes?.inputTextArea,
                 )}
                 disabled={disabled}
                 placeholder={props.placeholder}

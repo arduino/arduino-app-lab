@@ -38,6 +38,11 @@ export const panelStorageKey = (id: string, appId?: string): string =>
 
 export interface WorkspacePanelAPI {
   isCollapsed: boolean;
+  /**
+   * False until `isCollapsed` has been read from the mounted panel. Before
+   * that it is a placeholder `false`.
+   */
+  isCollapsedKnown: boolean;
   toggleCollapsed: () => void;
   setCollapsed: (collapsed: boolean) => void;
   isMaximized: boolean;
@@ -77,6 +82,7 @@ export const useWorkspacePanel: UseWorkspacePanel = ({
   const [isCollapsed, setIsCollapsed] = useState(
     () => panel?.isCollapsed() || false,
   );
+  const [isCollapsedKnown, setIsCollapsedKnown] = useState(false);
 
   // Maximized logic not provided by the library
   const [isMaximized, setIsMaximized] = useState(false);
@@ -101,6 +107,7 @@ export const useWorkspacePanel: UseWorkspacePanel = ({
         }
       }
       setIsCollapsed(collapsed);
+      setIsCollapsedKnown(true);
     },
     [panel],
   );
@@ -137,6 +144,7 @@ export const useWorkspacePanel: UseWorkspacePanel = ({
       return;
     }
     setIsCollapsed(panel.isCollapsed());
+    setIsCollapsedKnown(true);
     setIsMaximized(isPanelMaximized(panel, sibling?.minSizePx));
     if (persist) {
       setStoredSize(panel.getSize().inPixels);
@@ -158,6 +166,7 @@ export const useWorkspacePanel: UseWorkspacePanel = ({
       toggleCollapsed,
       setCollapsed,
       isCollapsed,
+      isCollapsedKnown,
       toggleMaximize,
       isMaximized,
     },

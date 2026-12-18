@@ -1,6 +1,6 @@
 import { getCSSVariable, setCSSVariable } from '@cloud-editor-mono/common';
 import clsx from 'clsx';
-import { useEffect, useMemo, useState } from 'react';
+import { ReactElement, useEffect, useMemo, useState } from 'react';
 import ReactSplit from 'react-split-grid';
 import { useMeasure } from 'react-use';
 
@@ -106,9 +106,9 @@ const Sidenav: React.FC<SidenavProps> = (props: SidenavProps) => {
           getGridProps,
           getGutterProps,
         }: {
-          getGridProps: () => JSX.Element;
-          getGutterProps: (type: string, index: number) => JSX.Element;
-        }): JSX.Element => (
+          getGridProps: () => ReactElement;
+          getGutterProps: (type: string, index: number) => ReactElement;
+        }): ReactElement => (
           <div
             {...getGridProps()}
             ref={ref}

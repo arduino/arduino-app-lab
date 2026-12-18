@@ -1,5 +1,5 @@
-import { UseCodeEditorParams } from '@cloud-editor-mono/ide-workbench/lib/code-mirror/codeMirror.type';
-import { useCodeMirrorInstanceCleanup } from '@cloud-editor-mono/ide-workbench/lib/code-mirror/codeMirrorViewInstances';
+import { UseCodeEditorParams } from '@cloud-editor-mono/ide-toolkit/lib/code-mirror/codeMirror.type';
+import { useCodeMirrorInstanceCleanup } from '@cloud-editor-mono/ide-toolkit/lib/code-mirror/codeMirrorViewInstances';
 import clsx from 'clsx';
 
 import { useConsole } from '../hooks/useConsole';

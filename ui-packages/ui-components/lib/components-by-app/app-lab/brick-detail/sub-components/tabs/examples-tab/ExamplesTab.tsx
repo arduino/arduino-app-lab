@@ -7,13 +7,11 @@ import { BrickExample } from './ExamplesTab.type';
 export interface ExamplesTabProps {
   examples?: BrickExample[] | null;
   onOpenExternalLink?: (url: string) => void;
-  hideHeader?: boolean;
 }
 
 export const ExamplesTab: React.FC<ExamplesTabProps> = ({
   examples,
   onOpenExternalLink,
-  hideHeader = false,
 }: ExamplesTabProps) => {
   const pathname = useLocation({ select: (location) => location.pathname });
 
@@ -27,7 +25,6 @@ export const ExamplesTab: React.FC<ExamplesTabProps> = ({
             exampleId={exampleId}
             content={content}
             onOpenExternalLink={onOpenExternalLink}
-            hideHeader={hideHeader}
             isCurrentExample={pathname === `/examples/${exampleId}`}
           />
         ) : (

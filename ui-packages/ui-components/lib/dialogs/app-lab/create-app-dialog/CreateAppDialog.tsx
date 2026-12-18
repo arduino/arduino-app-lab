@@ -1,6 +1,6 @@
 import {
   APP_NAME_IN_USE_ERROR,
-  APP_NAME_INVALID_CHARACTERS_REGEX,
+  APP_NAME_INVALID_ERROR,
   AppDetailedInfo,
   BOARD_STORAGE_FULL_ERROR,
   CreateAppRequest,
@@ -66,25 +66,11 @@ export const CreateAppDialog: React.FC<CreateAppDialogProps> = ({
     setErrorMessage(undefined);
   };
 
-  const validateAppName = (name: string): boolean => {
-    // Not the file/folder rule: the app directory is slug.Make(name) server
-    // side, so the raw name never becomes a path. Spaces are fine here.
-    if (APP_NAME_INVALID_CHARACTERS_REGEX.test(name)) {
-      setErrorMessage(formatMessage(messages.appNameInvalidChars));
-      return false;
-    }
-    return true;
-  };
-
   const { mutateAsync: createApp, isPending } = useMutation({
     mutationKey: ['crate-app'],
     mutationFn: async () => {
       if (trimmedName.length === 0) {
         setErrorMessage(formatMessage(messages.appNameRequired));
-        return;
-      }
-
-      if (!validateAppName(trimmedName)) {
         return;
       }
 
@@ -106,6 +92,14 @@ export const CreateAppDialog: React.FC<CreateAppDialogProps> = ({
       } catch (error) {
         if (error instanceof Error && error.message === APP_NAME_IN_USE_ERROR) {
           setErrorMessage(formatMessage(messages.appNameInUse));
+          return;
+        }
+
+        if (
+          error instanceof Error &&
+          error.message === APP_NAME_INVALID_ERROR
+        ) {
+          setErrorMessage(formatMessage(messages.appNameInvalid));
           return;
         }
 
@@ -172,11 +166,7 @@ export const CreateAppDialog: React.FC<CreateAppDialogProps> = ({
           <EmojiPicker
             value={icon}
             onChange={setIcon}
-            classes={{
-              emojiPickerButton: styles['emoji-picker-button'],
-              emojiPickerButtonOpen: styles['emoji-picker-button-open'],
-              emojiPickerContainer: styles['emoji-picker'],
-            }}
+            className={styles['emoji-picker-button']}
           />
           <div className={styles['app-name']}>
             <Input

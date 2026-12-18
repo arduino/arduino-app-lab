@@ -1,6 +1,6 @@
 ---
 name: domutils
-version: 3.2.2
+version: 4.0.2
 type: npm
 summary: Utilities for working with htmlparser2's dom
 homepage:

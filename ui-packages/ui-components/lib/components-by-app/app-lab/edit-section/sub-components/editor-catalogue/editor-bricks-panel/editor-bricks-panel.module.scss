@@ -1,0 +1,41 @@
+.brick-list {
+  height: auto;
+  overflow: visible;
+  padding: 0 0 0 8px;
+}
+
+.added-status {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--feedback-success-default);
+
+  svg {
+    width: 12px;
+    height: 12px;
+    path {
+      fill: currentColor;
+    }
+  }
+}
+
+.footer {
+  border-top: 1px solid var(--border-inverted);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex: none;
+  padding: 16px;
+}
+
+.footer-title {
+  flex: 1;
+}
+.footer-icon {
+  width: 16px;
+  height: 16px;
+  padding: 8px;
+  border-radius: 8px;
+  background: var(--component-bg-flexible);
+  flex: none;
+}

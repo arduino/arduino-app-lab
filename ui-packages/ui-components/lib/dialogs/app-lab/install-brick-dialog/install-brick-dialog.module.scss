@@ -1,0 +1,103 @@
+@use "../../../typography/typography.module.scss";
+
+.root {
+  width: 539px;
+  max-width: calc(100vw - 32px);
+
+  .content {
+    min-width: 0;
+    width: 100%;
+    max-width: 100%;
+  }
+}
+
+.header {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+  min-width: 0;
+}
+
+.header-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.title {
+  font-weight: 700;
+  line-height: 1.7;
+  letter-spacing: 1.68px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.byline {
+  font-family: typography.$open-sans-font-family;
+  color: var(--text-subtle);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.badge {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  min-height: 20px;
+  max-height: 20px;
+  padding: 2px 4px;
+  border-radius: 4px;
+  box-sizing: border-box;
+  background: var(--feedback-neutral-subtle);
+  color: var(--text-default);
+  font-family: typography.$open-sans-font-family;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+// The footer adds the 16 px gap and the bottom padding.
+.body {
+  gap: 16px;
+  padding-bottom: 0 !important;
+}
+
+.description {
+  color: var(--text-default);
+}
+
+.notice {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px;
+  border-radius: 8px;
+  background: var(--component-bg-flexible);
+
+  &-icon {
+    flex-shrink: 0;
+    width: 16px;
+    height: 16px;
+    color: var(--text-default);
+  }
+
+  &-text {
+    color: var(--text-default);
+  }
+
+  &-link {
+    padding: 0;
+    border: none;
+    background: none;
+    font: inherit;
+    color: var(--text-link);
+    cursor: pointer;
+
+    &:focus-visible {
+      outline: 2px solid var(--text-link);
+      outline-offset: 2px;
+      border-radius: 2px;
+    }
+  }
+}

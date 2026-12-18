@@ -1,5 +1,6 @@
 import {
   Play,
+  Reload,
   Spinner,
   StatusError,
   StatusSuccess,
@@ -16,8 +17,10 @@ import {
   useTooltip,
 } from '@cloud-editor-mono/ui-components/lib/components-by-app/app-lab';
 import clsx from 'clsx';
-import { useEffect, useRef, useState } from 'react';
+import { ReactElement, useEffect, useRef, useState } from 'react';
 
+import { useI18n } from '../../../i18n/useI18n';
+import { messages } from './messages';
 import styles from './runtime-actions.module.scss';
 
 const RuntimeActions = (props: RuntimeActionsProps): React.ReactElement => {
@@ -33,7 +36,10 @@ const RuntimeActions = (props: RuntimeActionsProps): React.ReactElement => {
     stopApp,
     isBannerEnabled = true,
     showStop = true,
+    reload,
   } = runtimeActionsLogic();
+
+  const { formatMessage } = useI18n();
 
   const { props: tooltipPropsStop, renderTooltip: renderTooltipStop } =
     useTooltip({
@@ -45,34 +51,57 @@ const RuntimeActions = (props: RuntimeActionsProps): React.ReactElement => {
       content: 'Run',
     });
 
+  const {
+    props: tooltipPropsReload,
+    renderTooltip: renderTooltipReload,
+    setShowTooltip: setShowTooltipReload,
+  } = useTooltip({
+    content: formatMessage(messages.reloadTooltip),
+  });
+
+  const isReloadShown = appStatus === 'running' && !!reload;
+  // The button unmounts during a reload without a mouseleave, so the tooltip would
+  // stay open and reappear with the button. The mouseleave handler also clears a show
+  // timer still pending from a hover that ended in a click.
+  const { onMouseLeave: onMouseLeaveReload } = tooltipPropsReload;
+  useEffect(() => {
+    if (isReloadShown) return;
+    onMouseLeaveReload?.();
+    setShowTooltipReload(false);
+  }, [isReloadShown, onMouseLeaveReload, setShowTooltipReload]);
+
   const getStatusBanner = (params: {
     action: Action;
     actionStatus: ActionStatus;
-  }): JSX.Element => {
+  }): ReactElement => {
     const messageDictionary: Record<ActionStatus, Record<Action, string>> = {
       [ActionStatus.Idle]: {
         run: '',
         stop: '',
         logs: '',
+        reload: '',
       },
       [ActionStatus.Pending]: {
         run: 'Running...',
         stop: 'Stopping...',
         logs: '',
+        reload: formatMessage(messages.reloading),
       },
       [ActionStatus.Succeeded]: {
-        run: `Done ${appName}`,
+        run: formatMessage(messages.done),
         stop: `Stopped ${appName}`,
         logs: `Done ${appName}`,
+        reload: formatMessage(messages.done),
       },
       [ActionStatus.Errored]: {
-        run: `Failed ${appName}`,
-        stop: `Failed ${appName}`,
+        run: formatMessage(messages.failed),
+        stop: formatMessage(messages.failed),
         logs: '',
+        reload: formatMessage(messages.failed),
       },
     };
 
-    const iconDictionary: Record<ActionStatus, JSX.Element> = {
+    const iconDictionary: Record<ActionStatus, ReactElement> = {
       [ActionStatus.Idle]: <></>,
       [ActionStatus.Pending]: <Spinner />,
       [ActionStatus.Succeeded]: <StatusSuccess />,
@@ -120,7 +149,15 @@ const RuntimeActions = (props: RuntimeActionsProps): React.ReactElement => {
   useEffect(() => {
     clearTimeout(timeoutRef.current || undefined);
 
-    if (!currentAction || !isBannerEnabled || appStatus === 'stopped')
+    const isRestarting =
+      currentAction === Action.Reload &&
+      currentActionStatus !== ActionStatus.Errored;
+
+    if (
+      !currentAction ||
+      !isBannerEnabled ||
+      (appStatus === 'stopped' && !isRestarting)
+    )
       return setShowStatusBanner(undefined);
 
     setShowStatusBanner({
@@ -141,12 +178,25 @@ const RuntimeActions = (props: RuntimeActionsProps): React.ReactElement => {
   return (
     <div className={styles['actions']}>
       {showStatusBanner && getStatusBanner(showStatusBanner)}
+      {isReloadShown && reload && (
+        <div {...tooltipPropsReload}>
+          <Button
+            onClick={reload.onReload}
+            variant={ButtonVariant.Secondary}
+            appearance={ButtonAppearance.LowContrast}
+            size={ButtonSize.XSmall}
+            disabled={stopDisabled || runtimeDisable}
+            Icon={Reload}
+            iconPosition="left"
+          >
+            {formatMessage(messages.reload)}
+          </Button>
+          {renderTooltipReload()}
+        </div>
+      )}
       {stopShown ? (
         <div {...tooltipPropsStop}>
           <Button
-            classes={{
-              button: clsx(styles['icon-only']),
-            }}
             onClick={(): void => stopApp(appId, appStatus)}
             variant={ButtonVariant.Secondary}
             appearance={ButtonAppearance.Destructive}
@@ -162,9 +212,6 @@ const RuntimeActions = (props: RuntimeActionsProps): React.ReactElement => {
       ) : (
         <div {...tooltipPropsRun}>
           <Button
-            classes={{
-              button: clsx(styles['icon-only']),
-            }}
             onClick={(): void => runApp(appId)}
             variant={ButtonVariant.Primary}
             appearance={ButtonAppearance.Action}

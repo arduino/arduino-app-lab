@@ -1,6 +1,7 @@
 import { GenericError } from '@auth0/auth0-spa-js';
 import { useQuery } from '@tanstack/react-query';
 import {
+  ReactElement,
   useCallback,
   useMemo,
   useRef,
@@ -39,7 +40,7 @@ export async function checkResponse<T = unknown>(res: Response) {
 
 export async function authFetch(
   input: string,
-  authToken: string,
+  authToken: string | undefined,
   options: RequestInit = { headers: {} },
 ) {
   const { headers, ...restOptions } = options;
@@ -84,7 +85,7 @@ export function AuthProvider(props: {
   onAuthenticationError?: (error: Error | GenericError) => void | Promise<void>;
 }):
   | ((error: Error | GenericError) => void | Promise<void>)
-  | JSX.Element
+  | ReactElement
   | undefined {
   const [client] = useState(props.authClient);
   const hasLoggedIn = useRef(false);

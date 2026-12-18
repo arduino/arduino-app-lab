@@ -4,7 +4,7 @@
  * surface for the secrets pseudo-file) through the injection seam.
  */
 
-import { PaneContentContext } from '@cloud-editor-mono/ide-workbench/lib/editor-panel/paneContentRenderer';
+import { PaneContentContext } from '@cloud-editor-mono/ide-toolkit/lib/editor-panel/paneContentRenderer';
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 

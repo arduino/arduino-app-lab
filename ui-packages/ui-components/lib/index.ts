@@ -25,16 +25,16 @@ export {
   UNKNOWN_BOARD_NAME,
 } from './device-association-dialog';
 export * from './dialogs';
-export * from '@cloud-editor-mono/ide-workbench/lib/code-editor/index';
-export * from '@cloud-editor-mono/ide-workbench/lib/code-mirror/index';
-export { EditorControl } from '@cloud-editor-mono/ide-workbench/lib/editor-controls/index';
+export * from '@cloud-editor-mono/ide-toolkit/lib/code-editor/index';
+export * from '@cloud-editor-mono/ide-toolkit/lib/code-mirror/index';
+export { EditorControl } from '@cloud-editor-mono/ide-toolkit/lib/editor-controls/index';
 export {
   type EditorControlsProps,
   type EditorPanelLogic,
   type PaneContentContext,
   type PaneContentRenderer,
   EditorPanel,
-} from '@cloud-editor-mono/ide-workbench/lib/editor-panel/index';
+} from '@cloud-editor-mono/ide-toolkit/lib/editor-panel/index';
 export {
   type AddFileHandler,
   type DeleteFileHandler,
@@ -51,7 +51,7 @@ export {
   NewTabMenuItemIds,
   SUPPORTED_IMAGE_TYPES,
   TabMenuItemIds,
-} from '@cloud-editor-mono/ide-workbench/lib/editor-tabs-bar/index';
+} from '@cloud-editor-mono/ide-toolkit/lib/editor-tabs-bar/index';
 // DeleteFileDialog (+ its Data/Logic types) moved to dialogs/editor and
 // flows through the './dialogs' star export above (ADR-0002 phase 4a-0a:
 // the dialog is rendered by apps, not by the editor cluster).

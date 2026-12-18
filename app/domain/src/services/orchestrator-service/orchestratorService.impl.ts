@@ -138,6 +138,10 @@ export let stopApp: OrchestratorService['stopApp'] = async function () {
   throw new Error('stopApp service not implemented');
 };
 
+export let restartApp: OrchestratorService['restartApp'] = async function () {
+  throw new Error('restartApp service not implemented');
+};
+
 export let getAppPorts: OrchestratorService['getAppPorts'] = async function () {
   throw new Error('getAppPorts service not implemented');
 };
@@ -254,6 +258,39 @@ export let downloadAIModel: OrchestratorService['downloadAIModel'] =
     throw new Error('downloadAIModel service not implemented');
   };
 
+export let isBrickVersionsAvailable: OrchestratorService['isBrickVersionsAvailable'] =
+  () => false;
+
+export let getBrickReleases: OrchestratorService['getBrickReleases'] =
+  async function () {
+    throw new Error('getBrickReleases service not implemented');
+  };
+
+export let installBrickVersion: OrchestratorService['installBrickVersion'] =
+  async function () {
+    throw new Error('installBrickVersion service not implemented');
+  };
+
+export let uninstallBrickVersion: OrchestratorService['uninstallBrickVersion'] =
+  async function () {
+    throw new Error('uninstallBrickVersion service not implemented');
+  };
+
+export let uninstallBrick: OrchestratorService['uninstallBrick'] =
+  async function () {
+    throw new Error('uninstallBrick service not implemented');
+  };
+
+export let getAppBrickVersion: OrchestratorService['getAppBrickVersion'] =
+  async function () {
+    throw new Error('getAppBrickVersion service not implemented');
+  };
+
+export let setAppBrickVersion: OrchestratorService['setAppBrickVersion'] =
+  async function () {
+    throw new Error('setAppBrickVersion service not implemented');
+  };
+
 export const setOrchestratorService = (service: OrchestratorService): void => {
   getApps = service.getApps;
   getAppStatus = service.getAppStatus;
@@ -278,6 +315,7 @@ export const setOrchestratorService = (service: OrchestratorService): void => {
   startApp = service.startApp;
   getAppPorts = service.getAppPorts;
   stopApp = service.stopApp;
+  restartApp = service.restartApp;
   getAppLogs = service.getAppLogs;
   getSerialMonitorLogs = service.getSerialMonitorLogs;
   getSystemResources = service.getSystemResources;
@@ -309,4 +347,11 @@ export const setOrchestratorService = (service: OrchestratorService): void => {
   deleteAIModel = service.deleteAIModel;
   installAIModel = service.installAIModel;
   downloadAIModel = service.downloadAIModel;
+  isBrickVersionsAvailable = service.isBrickVersionsAvailable;
+  getBrickReleases = service.getBrickReleases;
+  installBrickVersion = service.installBrickVersion;
+  uninstallBrickVersion = service.uninstallBrickVersion;
+  uninstallBrick = service.uninstallBrick;
+  getAppBrickVersion = service.getAppBrickVersion;
+  setAppBrickVersion = service.setAppBrickVersion;
 };

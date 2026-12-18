@@ -1,6 +1,6 @@
 import { InfoIconI } from '@cloud-editor-mono/images/assets/icons';
 import clsx from 'clsx';
-import React from 'react';
+import React, { ReactElement } from 'react';
 
 import { useTooltip } from '../../essential/tooltip';
 import styles from '../settings-section.module.scss';
@@ -15,7 +15,7 @@ export const Info = ({
   children,
   className,
   title,
-}: InfoProps): JSX.Element => {
+}: InfoProps): ReactElement => {
   const { props: tooltipProps, renderTooltip } = useTooltip({
     content: children,
     direction: 'up-right',

@@ -23,16 +23,14 @@ download_clangd() {
         fi
 
         if check_version "$folder" "arduino/clangd" "$CLANGD_VERSION"; then
-            warn "clangd ${CLANGD_VERSION} already exists for ${folder}, skipping..."
             return
         fi
 
-        info "Checking clangd ${CLANGD_VERSION} for ${folder}..."
         rm -rf "$clangd_dir"
         mkdir -p "$clangd_dir"
 
         if wget --spider --no-verbose "$url" 2>/dev/null; then
-            info "Downloading clangd ${CLANGD_VERSION} for ${folder}..."
+            mark_work
             local archive_path="${clangd_dir}/${filename}"
             if download_asset "$url" "$clangd_dir" "$filename"; then
                 # Extract the whole archive, not just the executable: from clangd 21
@@ -40,7 +38,6 @@ download_clangd() {
                 # clang-resource/ (it resolves them relative to its own path). All
                 # members live under clang_<os>_<arch>/, so --strip-components=1
                 # lands clangd and clang-resource/ as siblings in $clangd_dir.
-                info "Extracting ${filename}..."
                 if ! tar -xjf "$archive_path" -C "$clangd_dir" --strip-components=1; then
                     error "Failed to extract ${filename}"
                     rm -f "$archive_path"
@@ -49,7 +46,7 @@ download_clangd() {
 
                 rm -f "$archive_path"
 
-                archive_asset "$clangd_dir" "clangd-bundle" "$folder"
+                archive_asset "$clangd_dir" "clangd-bundle" "$folder" || return 1
 
                 cleanup_asset "$clangd_dir" "clangd-bundle" "$folder"
 

@@ -2,8 +2,8 @@
 name: "@formatjs/icu-messageformat-parser"
 version: 2.1.14
 type: npm
-summary: 
-homepage: 
+summary:
+homepage:
 license: mit
 licenses:
 - sources: LICENSE.md

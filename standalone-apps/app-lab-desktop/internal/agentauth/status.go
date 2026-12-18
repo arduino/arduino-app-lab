@@ -4,11 +4,13 @@ package agentauth
 
 import (
 	"context"
+	"encoding/base64"
 	"encoding/json"
 	"fmt"
 	"log/slog"
 	"os"
 	"path/filepath"
+	"strings"
 	"time"
 
 	"app-lab-desktop/internal/airuntime"
@@ -16,6 +18,9 @@ import (
 
 // Where the Claude CLI records the signed-in account inside the isolated config dir.
 const claudeConfigFile = ".claude.json"
+
+// Where the Codex CLI keeps the credential inside the isolated CODEX_HOME.
+const codexAuthFile = "auth.json"
 
 // SubscriptionAccount is the persisted subscription login read from the isolated config.
 type SubscriptionAccount struct {
@@ -65,6 +70,53 @@ func readClaudeAccount(configDir string) (SubscriptionAccount, error) {
 	}, nil
 }
 
+// Only the tokens count as a sign-in: an API key the CLI stored lands in the same file.
+func readCodexAccount(configDir string) (SubscriptionAccount, error) {
+	data, err := os.ReadFile(filepath.Join(configDir, codexAuthFile))
+	if err != nil {
+		if os.IsNotExist(err) {
+			return SubscriptionAccount{}, nil
+		}
+		return SubscriptionAccount{}, err
+	}
+	var rec struct {
+		Tokens struct {
+			IDToken      string `json:"id_token"`
+			RefreshToken string `json:"refresh_token"`
+		} `json:"tokens"`
+		LastRefresh string `json:"last_refresh"`
+	}
+	if err := json.Unmarshal(data, &rec); err != nil {
+		return SubscriptionAccount{}, nil
+	}
+	return SubscriptionAccount{
+		LoggedIn: rec.Tokens.RefreshToken != "" || rec.Tokens.IDToken != "",
+		Email:    emailFromIDToken(rec.Tokens.IDToken),
+		// The only timestamp the file carries; right after a sign-in it is the sign-in.
+		ConnectedAt: rec.LastRefresh,
+	}, nil
+}
+
+// The email is a claim inside the id_token, not a field: read to label the card, so the
+// signature is not checked — an unreadable token just leaves the card without a name.
+func emailFromIDToken(idToken string) string {
+	parts := strings.Split(idToken, ".")
+	if len(parts) != 3 {
+		return ""
+	}
+	payload, err := base64.RawURLEncoding.DecodeString(parts[1])
+	if err != nil {
+		return ""
+	}
+	var claims struct {
+		Email string `json:"email"`
+	}
+	if err := json.Unmarshal(payload, &claims); err != nil {
+		return ""
+	}
+	return claims.Email
+}
+
 // clearClaudeAccount removes the oauthAccount block App Lab reads as "logged in".
 func clearClaudeAccount(configDir string) error {
 	return stripOAuthMarker(filepath.Join(configDir, claudeConfigFile))
@@ -112,7 +164,7 @@ func SignOut(ctx context.Context, agent airuntime.AgentID) error {
 		}
 	}
 
-	if p.subscription != nil {
+	if p.subscription != nil && p.subscription.clear != nil {
 		if err := p.subscription.clear(configDir); err != nil {
 			return err
 		}

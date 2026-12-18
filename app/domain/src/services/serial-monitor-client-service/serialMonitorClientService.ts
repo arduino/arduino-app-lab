@@ -8,7 +8,6 @@ import {
   openAgentSerialMonitor$,
   sendToAgentSerialMonitor,
 } from '@cloud-editor-mono/create-agent-client-ts';
-import { SerialMonitorStatus } from '@cloud-editor-mono/ui-components/lib/serial-monitor/SerialMonitor.type';
 import {
   closeWebSerialMonitor$,
   openWebSerialMonitor$,
@@ -112,19 +111,12 @@ function instantiateSerialMonitor$(
 }
 
 export function getSerialMonitor$(
-  status: SerialMonitorStatus,
+  shouldOpen: boolean,
   portName?: string,
   baudRate?: number,
   onReady = () => {},
 ): typeof serialMonitor$ {
-  if (
-    !portName ||
-    !baudRate ||
-    !(
-      status === SerialMonitorStatus.Starting ||
-      status === SerialMonitorStatus.Active
-    )
-  ) {
+  if (!portName || !baudRate || !shouldOpen) {
     return undefined;
   }
 

@@ -243,14 +243,7 @@ export const useAppListLogic = function (
   );
 
   const handleAppClick = useCallback(
-    (appId: string, e?: React.MouseEvent) => {
-      if (e) {
-        const target = e.target as HTMLElement;
-        const isContextMenu =
-          target.closest('[data-radix-context-menu-content]') !== null;
-        if (isContextMenu) return;
-      }
-
+    (appId: string) => {
       // Inspirations lists example apps and shares the /examples/$appId detail
       // route; carry the origin so the breadcrumb goes back to Inspirations.
       if (breadcrumbId === 'inspirations') {

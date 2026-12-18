@@ -1,0 +1,58 @@
+@use "sass:math";
+@use "../theme/shared.module.scss";
+@use "./code-editor-variables.module.scss";
+@use "../editor-tabs-bar/editor-tabs-bar-variables.module.scss";
+
+.code-editor {
+  position: relative;
+  height: 100%;
+  width: 100%;
+  overflow-x: hidden;
+
+  ::-webkit-scrollbar-corner {
+    background: transparent;
+  }
+}
+
+.code-editor-element {
+  width: 100%;
+  height: 100%;
+
+  & > div {
+    height: 100%;
+    outline: none !important;
+  }
+}
+
+.read-only :global(.cm-cursorLayer) {
+  display: none;
+}
+
+.code-editor-skeleton {
+  display: flex;
+  width: 100%;
+  overflow: hidden;
+  box-sizing: border-box;
+  flex: 1;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: 16px;
+  gap: 20px;
+
+  @for $i from 1 through code-editor-variables.$skeletonChildren {
+    & :nth-child(#{$i}) {
+      opacity: 0.2;
+      flex: none;
+      height: 20px;
+      width: math.percentage(math.div(math.random(40), 100));
+    }
+  }
+}
+
+.code-editor-banner {
+  position: absolute;
+  left: 52px;
+  right: 52px;
+  bottom: 16px;
+  z-index: shared.$zIndex2;
+}

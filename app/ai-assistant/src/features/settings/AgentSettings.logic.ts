@@ -12,6 +12,7 @@ import {
   listAgents,
 } from '../../services';
 import { useAiAssistantStore, useChatStore } from '../../store';
+import { type ToastNotice, type ToastVariant } from '../../ui';
 import { errorText } from '../connect/utils/errorText';
 import { probeAgentAuth } from '../connect/utils/resolveAgentAuth';
 import {
@@ -72,9 +73,9 @@ export interface AgentSettingsLogic {
   activate: (agentId: AgentId, openAfter?: boolean) => void;
   // Restarts the running agent so a provider key added or removed actually reaches it.
   reloadCredentials: (agentId: AgentId) => Promise<void>;
-  // A success line for the toast, and the way to clear it.
-  notice?: string;
-  notify: (message: string, kind: 'error' | 'success') => void;
+  // A success or warning line for the toast, and the way to clear it.
+  notice?: ToastNotice;
+  notify: (message: string, kind: ToastVariant) => void;
   dismissNotice: VoidFunction;
   // That agent's descriptor, when it has a credential: what copy means by "the one in use".
   inUseAgent?: AgentDescriptor;
@@ -133,13 +134,13 @@ export const useAgentSettingsLogic = (
   const [busyId, setBusyId] = useState<AgentId>();
   const [justInstalledId, setJustInstalledIdState] = useState<AgentId>();
   // Read by onAuthenticated, which closes every card and was created before the install ended.
-  const justInstalledRef = useRef<AgentId>();
+  const justInstalledRef = useRef<AgentId | undefined>(undefined);
   const setJustInstalledId = useCallback((agentId?: AgentId): void => {
     justInstalledRef.current = agentId;
     setJustInstalledIdState(agentId);
   }, []);
   const [error, setError] = useState<string>();
-  const [notice, setNotice] = useState<string>();
+  const [notice, setNotice] = useState<ToastNotice>();
   const [connectedAgentId, setConnectedAgentId] = useState<AgentId>();
   const [showConfirm, setShowConfirm] =
     useState<AgentSettingsLogic['showConfirm']>();
@@ -258,8 +259,10 @@ export const useAgentSettingsLogic = (
   const dismissError = useCallback((): void => setError(undefined), []);
   const dismissNotice = useCallback((): void => setNotice(undefined), []);
   const notify = useCallback(
-    (message: string, kind: 'error' | 'success'): void =>
-      kind === 'error' ? setError(message) : setNotice(message),
+    (message: string, kind: ToastVariant): void =>
+      kind === 'error'
+        ? setError(message)
+        : setNotice({ message, variant: kind }),
     [],
   );
 
@@ -441,9 +444,7 @@ export const useAgentSettingsLogic = (
         // A restart for a key change counts too, from the store: it outlives this page.
         busy: busyId === agent.id || restartingId === agent.id,
         runtimeMissing: runtime.statusById[agent.id]?.installed === false,
-        installingRuntime:
-          runtime.operation?.agentId === agent.id &&
-          runtime.operation.kind === 'install',
+        installingRuntime: runtime.operationById[agent.id]?.kind === 'install',
       };
     },
     [auth, authFlowId, expandedId, busyId, restartingId, runtime],

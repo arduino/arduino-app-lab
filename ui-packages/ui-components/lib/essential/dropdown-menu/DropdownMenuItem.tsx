@@ -1,6 +1,6 @@
 import type { Node } from '@react-types/shared';
 import clsx from 'clsx';
-import { useRef } from 'react';
+import { ReactElement, useRef } from 'react';
 import { mergeProps, useFocusRing, useMenuItem } from 'react-aria';
 import { MessageDescriptor } from 'react-intl';
 import { TreeState } from 'react-stately';
@@ -16,7 +16,7 @@ interface DropdownMenuItemProps<T, L extends MessageDescriptor | string> {
 
 function DropdownMenuItem<T, L extends MessageDescriptor | string>(
   props: React.PropsWithChildren<DropdownMenuItemProps<T, L>>,
-): JSX.Element {
+): ReactElement {
   const { item, state, classes } = props;
 
   const ref = useRef<HTMLLIElement>(null);

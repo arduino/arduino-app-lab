@@ -3,36 +3,61 @@ import {
   forwardNonUIPort,
   onAgentStartedApp,
   openUIWhenReady,
+  restartApp,
   startApp,
   stopApp,
 } from '@cloud-editor-mono/domain/src/services/services-by-app/app-lab';
 import {
   AppDetailedInfo,
   ErrorData,
+  isUnsupportedEndpointError,
   MessageData,
 } from '@cloud-editor-mono/infrastructure';
 import {
   Action,
   ActionStatus,
   CONSOLE_SOURCE_KEYS,
+  useI18n,
 } from '@cloud-editor-mono/ui-components/lib/components-by-app/app-lab';
+import { useQueryClient } from '@tanstack/react-query';
+import { useNavigate } from '@tanstack/react-router';
 import { debounce } from 'lodash-es';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
-import { useAppSSE } from '../../features/app/app-detail/hooks/useAppSSE';
+import { BoardScopedQuery } from '../../boardScopedQuery';
+import {
+  AppSSEWithId,
+  useAppSSE,
+} from '../../features/app/app-detail/hooks/useAppSSE';
 import { useConsoleSources } from '../../features/app/app-detail/hooks/useConsoleSources';
 import { useCurrentAction } from '../../features/app/app-detail/hooks/useCurrentAction';
+import { LINE_SEPARATOR } from '../../features/app/app-detail/utils/constants';
 import { sendAppLabNotification } from '../../features/notifications';
 import { NOT_PREPARED_ERROR_CODE } from '../../features/release/releaseApp';
 import { useBoardLifecycleStore } from '../../store/boardLifecycle';
 import { usePreparationDialogStore } from '../../store/preparationDialog';
 import useAppsStatus from './hooks/useAppsStatus';
+import { messages } from './messages';
 import { RuntimeContextValue } from './runtimeContext';
 import { AiModelRequiredDialogState } from './runtimeContextProvider.type';
 import { UseRuntimeLogic } from './runtimeContextProvider.type';
 
+const ANSI_CYAN = '\u001b[36m';
+const ANSI_RESET = '\u001b[0m';
+
+// An older daemon answers 404 or 405 for the restart route, depending on the path.
+const RESTART_MISSING_STATUSES = [404, 405];
+
+// A reload can leave the App running, so no status change shows that its Python code
+// started. The App must stay running this long before the reload counts as done: a
+// startup crash turns the status to failed within it. The length is a judgement.
+const RELOAD_SETTLE_MS = 3000;
+
 export const useRuntimeLogic: UseRuntimeLogic =
   function (): RuntimeContextValue {
+    const { formatMessage } = useI18n();
+    const navigate = useNavigate();
+    const queryClient = useQueryClient();
     const {
       currentAction,
       currentActionStatus,
@@ -42,7 +67,7 @@ export const useRuntimeLogic: UseRuntimeLogic =
     //TODO: See is there is a way to pass it down as a parameter instead of needed it as a ref. We need to evaluate how to have a system that could potentially handle multiple active apps in the future.
     //The ref is needed cause on the if the ActiveApp is not yet set the onMessage callback set it as undefined,
     //and even if the active apps sets later the console remains empty.
-    const activeAppRef = useRef<AppDetailedInfo | undefined>();
+    const activeAppRef = useRef<AppDetailedInfo | undefined>(undefined);
 
     //The activeApp is the app that the user is currently interacting with, not necessarily the one running/default.
     const [activeApp, setActiveApp] = useState<AppDetailedInfo | undefined>();
@@ -54,7 +79,9 @@ export const useRuntimeLogic: UseRuntimeLogic =
     );
     // The start error handler is declared before runAction, and runs it again
     // once a release is prepared.
-    const runActionRef = useRef<(app: AppDetailedInfo) => Promise<void>>();
+    const runActionRef = useRef<
+      ((app: AppDetailedInfo) => Promise<void>) | undefined
+    >(undefined);
     const [isSwapping, setIsSwapping] = useState<boolean>(false);
 
     const [aiModelRequiredDialog, setAiModelRequiredDialog] =
@@ -84,7 +111,8 @@ export const useRuntimeLogic: UseRuntimeLogic =
       reset: resetConsoleSources,
     } = useConsoleSources();
 
-    const { defaultApp, runningApp, failedApp } = useAppsStatus();
+    const { apps, appsUpdatedAt, defaultApp, runningApp, failedApp } =
+      useAppsStatus();
 
     const selectedBoard = useBoardLifecycleStore(
       (state) => state.selectedConnectedBoard,
@@ -142,9 +170,32 @@ export const useRuntimeLogic: UseRuntimeLogic =
       [selectedBoard?.connectionType],
     );
 
+    const reloadStartedAtRef = useRef(0);
+    // Set when the start or restart stream ends. The daemon has finished the action by then,
+    // so an App list fetched later shows where the action left the App.
+    const actionStreamEndedAtRef = useRef<number | undefined>(undefined);
+
+    const writeReloadLine = useCallback(
+      (appId: string, message: string): void =>
+        appendData(
+          appId,
+          CONSOLE_SOURCE_KEYS.STARTUP,
+          {
+            id: CONSOLE_SOURCE_KEYS.STARTUP,
+            message: `${ANSI_CYAN}${message}${ANSI_RESET}${LINE_SEPARATOR}`,
+          },
+          true,
+        ),
+      [appendData],
+    );
+
+    // Run and Reload both end when the App status says running or failed.
+    // The action stream ends normally also when the App crashes right after starting.
     const notifyAppStatusChange = useMemo(
       () =>
         debounce((success: boolean) => {
+          const isReload = currentAction === Action.Reload;
+
           if (activeApp) {
             setStyleToSource(
               activeApp.id,
@@ -153,6 +204,19 @@ export const useRuntimeLogic: UseRuntimeLogic =
             );
 
             if (success) {
+              if (isReload) {
+                // Measured here: the daemon does not report how long the reload took.
+                const seconds =
+                  ((actionStreamEndedAtRef.current ?? Date.now()) -
+                    reloadStartedAtRef.current) /
+                  1000;
+                writeReloadLine(
+                  activeApp.id,
+                  formatMessage(messages.reloadFinished, {
+                    seconds: seconds.toFixed(1),
+                  }),
+                );
+              }
               openUIIfAvailable(activeApp);
             }
           }
@@ -161,25 +225,56 @@ export const useRuntimeLogic: UseRuntimeLogic =
             type: success ? 'ACTION_SUCCEEDED' : 'ACTION_FAILED',
           });
 
+          const appName = activeApp?.name ?? '';
           sendAppLabNotification({
-            message: `${activeApp?.name ?? ''} ${
-              success ? 'is now running' : 'failed to start'
-            }`,
+            message: isReload
+              ? formatMessage(
+                  success ? messages.appReloaded : messages.appReloadFailed,
+                  { appName },
+                )
+              : `${appName} ${success ? 'is now running' : 'failed to start'}`,
             variant: success ? 'success' : 'error',
           });
         }, 500),
-      [activeApp, openUIIfAvailable, sendCurrentAction, setStyleToSource],
+      [
+        activeApp,
+        currentAction,
+        formatMessage,
+        openUIIfAvailable,
+        sendCurrentAction,
+        setStyleToSource,
+        writeReloadLine,
+      ],
     );
 
+    const activeAppStatus = apps?.find((a) => a.id === activeApp?.id)?.status;
+    const streamEndedAt = actionStreamEndedAtRef.current;
+    // An App run or reloaded from `failed` is still `failed` in a list fetched before the
+    // stream ended.
+    const appsFetchedAfterStream =
+      streamEndedAt !== undefined && (appsUpdatedAt ?? 0) > streamEndedAt;
+
+    // Not `failedApp`: it is the first failed App in the list, which can be another App.
     useEffect(() => {
-      if (activeApp && activeApp?.id === failedApp?.id && appStarted) {
+      if (
+        activeApp &&
+        activeAppStatus === 'failed' &&
+        appStarted &&
+        appsFetchedAfterStream
+      ) {
         notifyAppStatusChange(false);
       }
       // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [activeApp, failedApp, appStarted]);
+    }, [activeApp, activeAppStatus, appStarted, appsFetchedAfterStream]);
 
     useEffect(() => {
-      if (activeApp && activeApp?.id === runningApp?.id && appStarted) {
+      // A reload reports success from the timer below.
+      if (
+        activeApp &&
+        activeApp?.id === runningApp?.id &&
+        appStarted &&
+        currentAction !== Action.Reload
+      ) {
         notifyAppStatusChange(true);
       }
       // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -201,6 +296,19 @@ export const useRuntimeLogic: UseRuntimeLogic =
       }
     }, [runningApp, openUIIfAvailable]);
 
+    // Starting or reloading an App installs the Brick versions it uses that are
+    // not on the board, also when it fails afterwards.
+    const refreshBrickInstallStatus = useCallback((): void => {
+      [
+        BoardScopedQuery.BRICK_RELEASES,
+        BoardScopedQuery.GET_BRICK_DETAILS,
+        BoardScopedQuery.LIST_BRICKS,
+        BoardScopedQuery.APP_BRICKS,
+      ].forEach((query) => {
+        void queryClient.invalidateQueries({ queryKey: [query] });
+      });
+    }, [queryClient]);
+
     //On startup success if called after start/stop actions succeeded.
     const onStartupSuccess = useCallback(
       async (param?: { isStopped: boolean }): Promise<void> => {
@@ -220,10 +328,22 @@ export const useRuntimeLogic: UseRuntimeLogic =
             variant: 'success',
           });
         } else {
+          actionStreamEndedAtRef.current = Date.now();
+          void queryClient.invalidateQueries({
+            queryKey: [BoardScopedQuery.LIST_MY_APPS],
+          });
           setAppStarted(true);
+          refreshBrickInstallStatus();
         }
       },
-      [sendCurrentAction, activeApp?.id, activeApp?.name, setStyleToSource],
+      [
+        sendCurrentAction,
+        activeApp?.id,
+        activeApp?.name,
+        setStyleToSource,
+        queryClient,
+        refreshBrickInstallStatus,
+      ],
     );
 
     //On startup success if called after start/stop actions fail.
@@ -284,6 +404,14 @@ export const useRuntimeLogic: UseRuntimeLogic =
       ],
     );
 
+    const onStartAppError = useCallback(
+      (data?: ErrorData): void => {
+        refreshBrickInstallStatus();
+        onStartupError(data);
+      },
+      [onStartupError, refreshBrickInstallStatus],
+    );
+
     const startAppOnMessage = useCallback(
       (message: MessageData): void => {
         if (activeAppRef.current?.id) {
@@ -306,7 +434,7 @@ export const useRuntimeLogic: UseRuntimeLogic =
       appSSE: startApp,
       onMessage: startAppOnMessage,
       onSuccess: onStartupSuccess,
-      onError: onStartupError,
+      onError: onStartAppError,
     });
 
     //On stop app success we need to check if there was another app stopping, if that's the case we swap apps.
@@ -359,10 +487,103 @@ export const useRuntimeLogic: UseRuntimeLogic =
       onError: onStartupError,
     });
 
+    // Set when the daemon has no restart endpoint, which means the board needs an update.
+    const reloadUnsupportedRef = useRef(false);
+    const restartAppSSE: AppSSEWithId = useCallback(
+      (id, handlers, abortController) => {
+        reloadUnsupportedRef.current = false;
+        return restartApp(
+          id,
+          {
+            ...handlers,
+            onerror: (error) => {
+              reloadUnsupportedRef.current = isUnsupportedEndpointError(
+                error,
+                RESTART_MISSING_STATUSES,
+              );
+              return handlers.onerror?.(error);
+            },
+          },
+          abortController,
+        );
+      },
+      [],
+    );
+
+    const onReloadError = useCallback(
+      (data?: ErrorData): void => {
+        if (reloadUnsupportedRef.current) {
+          // The board is not in an error state, so the header shows no "Failed".
+          sendCurrentAction({ type: 'RESET' });
+          sendAppLabNotification({
+            message: formatMessage(messages.reloadNeedsBoardUpdate),
+            variant: 'info',
+            actions: [
+              {
+                text: formatMessage(messages.updateBoard),
+                onClick: () => navigate({ to: '/settings' }),
+              },
+            ],
+          });
+          return;
+        }
+        sendAppLabNotification({
+          message: formatMessage(messages.appReloadFailed, {
+            appName: activeAppRef.current?.name ?? '',
+          }),
+          variant: 'error',
+        });
+        refreshBrickInstallStatus();
+        onStartupError(data);
+      },
+      [
+        formatMessage,
+        navigate,
+        onStartupError,
+        refreshBrickInstallStatus,
+        sendCurrentAction,
+      ],
+    );
+
+    const reloadAwaitsStatus =
+      appStarted &&
+      currentAction === Action.Reload &&
+      currentActionStatus === ActionStatus.Pending &&
+      appsFetchedAfterStream;
+
+    useEffect(() => {
+      if (!reloadAwaitsStatus || activeAppStatus !== 'running') return;
+      const timer = setTimeout(
+        () => notifyAppStatusChange(true),
+        RELOAD_SETTLE_MS,
+      );
+      return () => clearTimeout(timer);
+    }, [activeAppStatus, notifyAppStatusChange, reloadAwaitsStatus]);
+
+    // An App that ends stopped is neither running nor failed, so no other effect ends
+    // its reload.
+    useEffect(() => {
+      if (reloadAwaitsStatus && activeAppStatus === 'stopped') {
+        notifyAppStatusChange(false);
+      }
+    }, [activeAppStatus, notifyAppStatusChange, reloadAwaitsStatus]);
+
+    const {
+      connect: reloadAppStream,
+      abort: reloadAppAbort,
+      progress: reloadAppProgress,
+    } = useAppSSE({
+      appSSE: restartAppSSE,
+      onMessage: startAppOnMessage,
+      onSuccess: onStartupSuccess,
+      onError: onReloadError,
+    });
+
     const resetStreams = useCallback((): void => {
       startAppAbort();
       stopAppAbort();
-    }, [startAppAbort, stopAppAbort]);
+      reloadAppAbort();
+    }, [reloadAppAbort, startAppAbort, stopAppAbort]);
 
     const cleanUp = useCallback((): void => {
       resetStreams();
@@ -379,6 +600,7 @@ export const useRuntimeLogic: UseRuntimeLogic =
         displaySwapDialog?: (e: boolean) => void,
       ): Promise<void> => {
         setAppStarted(false);
+        actionStreamEndedAtRef.current = undefined;
         cleanUp();
 
         if (displaySwapDialog) {
@@ -418,6 +640,7 @@ export const useRuntimeLogic: UseRuntimeLogic =
     const stopAction = useCallback(
       async (app: AppDetailedInfo) => {
         setAppStarted(false);
+        notifyAppStatusChange.cancel();
         addConsoleSource(app.id, CONSOLE_SOURCE_KEYS.STARTUP);
 
         if (!activeApp?.id) {
@@ -425,10 +648,20 @@ export const useRuntimeLogic: UseRuntimeLogic =
           activeAppRef.current = app;
         }
 
-        //Aborting the previous action
+        // Stopping while a reload runs ends the reload.
+        const isReloading =
+          currentAction === Action.Reload &&
+          currentActionStatus === ActionStatus.Pending;
+        if (isReloading) {
+          reloadAppAbort();
+        }
+
+        // Aborting the previous action. Once its stream has ended (`appStarted`), the daemon
+        // has started the App, so only a stop request stops it.
         if (
           currentActionStatus === ActionStatus.Pending &&
-          app.status !== 'running'
+          app.status !== 'running' &&
+          !appStarted
         ) {
           startAppAbort();
           sendCurrentAction({
@@ -452,7 +685,11 @@ export const useRuntimeLogic: UseRuntimeLogic =
       [
         addConsoleSource,
         activeApp?.id,
+        appStarted,
+        currentAction,
         currentActionStatus,
+        notifyAppStatusChange,
+        reloadAppAbort,
         sendCurrentAction,
         stopAppStream,
         startAppAbort,
@@ -492,6 +729,36 @@ export const useRuntimeLogic: UseRuntimeLogic =
       ],
     );
 
+    const reloadAction = useCallback(
+      (app: AppDetailedInfo): void => {
+        setAppStarted(false);
+        actionStreamEndedAtRef.current = undefined;
+        setActiveApp(app);
+        activeAppRef.current = app;
+
+        // The console keeps what it shows: the reload output follows it.
+        addConsoleSource(app.id, CONSOLE_SOURCE_KEYS.STARTUP);
+        reloadStartedAtRef.current = Date.now();
+        writeReloadLine(
+          app.id,
+          formatMessage(messages.reloadStarted, { appName: app.name ?? '' }),
+        );
+
+        sendCurrentAction({
+          type: 'ACTION_REQUESTED',
+          payload: { currentAction: Action.Reload },
+        });
+        reloadAppStream(app.id);
+      },
+      [
+        addConsoleSource,
+        formatMessage,
+        reloadAppStream,
+        sendCurrentAction,
+        writeReloadLine,
+      ],
+    );
+
     const resetCurrentAction = useCallback((): void => {
       sendCurrentAction({ type: 'RESET' });
     }, [sendCurrentAction]);
@@ -511,14 +778,17 @@ export const useRuntimeLogic: UseRuntimeLogic =
         runAction,
         stopAction,
         swapAction,
+        reloadAction,
         resetCurrentAction,
         currentAction,
         currentActionStatus,
-        progress: stopAppProgress || startAppProgress,
+        progress: stopAppProgress || startAppProgress || reloadAppProgress,
       }),
       [
         currentAction,
         currentActionStatus,
+        reloadAction,
+        reloadAppProgress,
         resetCurrentAction,
         runAction,
         startAppProgress,

@@ -204,7 +204,7 @@ func (m *WatchManager) add(t Target, p string, s surface) error {
 	// Decline to watch an app that's too large (local check; the remote backends
 	// enforce the same caps before they establish their watch/session).
 	if t.IsLocal && s == surfaceApp && !treeWithinLimits(localLister, key) {
-		runtime.LogInfof(m.ctx, "[watcher] app %q exceeds watch limits (>%d files or >%d dirs); not watching", key, maxWatchedFiles, maxRecursiveDirs)
+		runtime.LogWarningf(m.ctx, "[watcher] app %q exceeds watch limits (>%d files or >%d dirs); not watching", key, maxWatchedFiles, maxRecursiveDirs)
 		return nil
 	}
 

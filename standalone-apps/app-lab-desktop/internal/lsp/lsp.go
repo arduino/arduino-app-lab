@@ -252,7 +252,7 @@ func (h *LSPHandler) Initialize() {
 			enabled, _ = data[0].(bool)
 		}
 		h.debugLogging.Store(enabled)
-		slog.Info("LSP frontend debug logging toggled", "enabled", enabled)
+		slog.Debug("LSP frontend debug logging toggled", "enabled", enabled)
 	})
 
 	go func() {
@@ -290,7 +290,7 @@ func (h *LSPHandler) Start(lspId LspId, workspaceDir string) (err error) {
 
 // startIfCurrent is Start, refused when StopAll has run since gen was read.
 func (h *LSPHandler) startIfCurrent(lspId LspId, workspaceDir string, gen uint64) (err error) {
-	slog.Info("Start", "lspId", lspId, "workspaceDir", workspaceDir)
+	slog.Debug("Start", "lspId", lspId, "workspaceDir", workspaceDir)
 
 	h.stateMu.Lock()
 	if h.stopGen != gen {
@@ -665,7 +665,9 @@ func (h *LSPHandler) readMessages(proc *lspProcess) {
 	for {
 		contentLength, err := readHeader(reader)
 		if err != nil {
-			if err != io.EOF {
+			// stopLocked kills the process and closes stdout, so a closed pipe is a
+			// normal shutdown.
+			if err != io.EOF && !errors.Is(err, os.ErrClosed) {
 				slog.Error("error reading message header", "lspId", proc.processId, "error", err)
 			}
 			return
@@ -1315,7 +1317,7 @@ func (h *LSPHandler) waitForLSPReady(lspId LspId) (mainProc *lspProcess, formatt
 // stop deliberately stops a single LSP (and its formatter). intentionalExit
 // prevents the crash auto-restart path from firing. Used by restartLSP.
 func (h *LSPHandler) stop(lspId LspId) {
-	slog.Info("Stop", "lspId", lspId)
+	slog.Debug("Stop", "lspId", lspId)
 
 	h.stateMu.Lock()
 	defer h.stateMu.Unlock()
@@ -1353,7 +1355,7 @@ func (h *LSPHandler) deactivateIfDead(lspId LspId, gen uint64) {
 }
 
 func (h *LSPHandler) StopAll() {
-	slog.Info("StopAll")
+	slog.Debug("StopAll")
 
 	h.stateMu.Lock()
 	defer h.stateMu.Unlock()
@@ -1377,7 +1379,7 @@ func (h *LSPHandler) StopAll() {
 }
 
 func (h *LSPHandler) stopLocked(processId ProcessId) {
-	slog.Info("stopLocked", "processId", processId)
+	slog.Debug("stopLocked", "processId", processId)
 	proc, ok := h.processes[processId]
 	if !ok || proc == nil {
 		return
@@ -1403,11 +1405,18 @@ func (h *LSPHandler) stopLocked(processId ProcessId) {
 	// collected, and stopLocked runs under stateMu — waiting inline would stall
 	// every other LSP state access for the kill duration. The process is already
 	// removed from the map, so nothing else touches it.
+	// Read under the lock the caller already holds; the goroutine outlives it.
+	intentional := proc.intentionalExit
 	go func() {
-		if err := proc.process.Wait(); err != nil {
+		err := proc.process.Wait()
+		switch {
+		case err == nil:
+			slog.Debug("LSP process exited cleanly", "processId", processId)
+		case intentional:
+			// "signal: killed" is the Kill above succeeding.
+			slog.Debug("LSP process exited after kill", "processId", processId, "error", err)
+		default:
 			slog.Warn("LSP process exited with error", "processId", processId, "error", err)
-		} else {
-			slog.Info("LSP process exited cleanly", "processId", processId)
 		}
 	}()
 }
@@ -1416,7 +1425,7 @@ func (h *LSPHandler) handleProcessExit(proc *lspProcess) {
 	processId := proc.processId
 	eventLspId := proc.eventLspId
 
-	slog.Warn("readMessages exited", "processId", processId)
+	slog.Debug("readMessages exited", "processId", processId)
 	h.stopIfMatch(proc)
 
 	if isFormatter(processId) {
@@ -1557,9 +1566,14 @@ func (h *LSPHandler) logProcessStderr(processId ProcessId, stderr io.ReadCloser)
 	// session is enough to explain that session's diagnostics.
 	compileDBWarned := false
 	clangStartReported := false
+	// A Go runtime crash trace goes to raw stderr, never to the language server's own log file.
+	crashing := false
 	for {
 		line, err := readStderrLine(reader)
 		if len(line) > 0 {
+			if !crashing && (strings.HasPrefix(line, "panic: ") || strings.HasPrefix(line, "fatal error: ")) {
+				crashing = true
+			}
 			if !compileDBWarned && strings.Contains(line, degradedCompileDBMarker) {
 				compileDBWarned = true
 				h.reportDegradedCompileDB(processId, line)
@@ -1570,10 +1584,10 @@ func (h *LSPHandler) logProcessStderr(processId ProcessId, stderr io.ReadCloser)
 				// here would stop draining stderr (see readStderrLine).
 				go h.reportClangStartFailure(processId, line)
 			}
-			h.logStderrLine(processId, line)
+			h.logStderrLine(processId, line, crashing)
 		}
 		if err != nil {
-			if err != io.EOF {
+			if err != io.EOF && !errors.Is(err, os.ErrClosed) {
 				slog.Error("error reading LSP stderr", "processId", processId, "error", err)
 			}
 			return
@@ -1795,19 +1809,23 @@ func (h *LSPHandler) reportClangStartFailure(processId ProcessId, line string) {
 	h.emitLogToFrontend("error", "compile-probe", processId, string(out))
 }
 
-func (h *LSPHandler) logStderrLine(processId ProcessId, msg string) {
-	var level string
+func (h *LSPHandler) logStderrLine(processId ProcessId, msg string, crashing bool) {
+	var level, color string
+	var logLine func(string, ...any)
 	switch {
 	case strings.Contains(msg, "INFO"):
-		level = "info"
-		slog.Info(colorBlue+"LSP STDERR"+colorReset, "processId", processId, "msg", msg)
+		level, color, logLine = "info", colorBlue, slog.Info
 	case strings.Contains(msg, "WARN"):
-		level = "warn"
-		slog.Warn(colorYellow+"LSP STDERR"+colorReset, "processId", processId, "msg", msg)
+		level, color, logLine = "warn", colorYellow, slog.Warn
 	default:
-		level = "error"
-		slog.Error(colorRed+"LSP STDERR"+colorReset, "processId", processId, "msg", msg)
+		level, color, logLine = "error", colorRed, slog.Error
 	}
+
+	// In dev builds the Arduino LS already writes this stream, untruncated, to inols-err.log (-logpath).
+	if crashing || processId != ProcessId(LSP_Arduino) || !h.isDevBuild() {
+		logLine(color+"LSP STDERR"+colorReset, "processId", processId, "msg", msg)
+	}
+
 	h.emitLogToFrontend(level, "stderr", processId, msg)
 }
 
@@ -1989,7 +2007,7 @@ func sendToProc(proc *lspProcess, message any) error {
 }
 
 func (h *LSPHandler) stopIfMatch(proc *lspProcess) {
-	slog.Info("stopIfMatch", "processId", proc.processId)
+	slog.Debug("stopIfMatch", "processId", proc.processId)
 
 	h.stateMu.Lock()
 	defer h.stateMu.Unlock()

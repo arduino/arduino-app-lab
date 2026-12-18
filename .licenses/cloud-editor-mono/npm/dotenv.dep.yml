@@ -1,6 +1,6 @@
 ---
 name: dotenv
-version: 16.6.1
+version: 18.0.10
 type: npm
 summary: Loads environment variables from .env file
 homepage: https://github.com/motdotla/dotenv#readme

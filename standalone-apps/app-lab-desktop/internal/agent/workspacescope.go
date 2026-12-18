@@ -98,13 +98,16 @@ func targetsAnApp(name string) bool {
 	return false
 }
 
-// isBoardTool reports a call to the board's MCP server, in either engine's spelling.
+// isBoardTool reports a call to the board's MCP server, in any engine's spelling.
 func isBoardTool(title string) bool { return bareToolName(title) != title }
 
-// bareToolName drops the board server's prefix in either engine's spelling, and only that: an edit's title holds a "<board>__<app>" path.
+// bareToolName drops the board server's prefix as each dialect spells it, and only that: an edit's title holds a "<board>__<app>" path.
 func bareToolName(title string) string {
-	for _, prefix := range []string{claudeToolName(boardMCPServerName, ""), openCodeToolName(boardMCPServerName, "")} {
-		if name, ok := strings.CutPrefix(title, prefix); ok && name != "" {
+	for _, d := range dialects {
+		if d.QualifyTool == nil {
+			continue
+		}
+		if name, ok := strings.CutPrefix(title, d.QualifyTool(boardMCPServerName, "")); ok && name != "" {
 			return name
 		}
 	}

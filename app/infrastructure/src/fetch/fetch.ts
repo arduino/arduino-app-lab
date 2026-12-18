@@ -26,7 +26,7 @@ import {
   RawResponse,
 } from './fetch.type';
 
-function defaultHandleError(error: WretchError): void {
+export function defaultHandleError(error: WretchError): void {
   // With errorType 'json', wretch puts the parsed body in `message`, which
   // prints as "[object Object]".
   if (error.status) {

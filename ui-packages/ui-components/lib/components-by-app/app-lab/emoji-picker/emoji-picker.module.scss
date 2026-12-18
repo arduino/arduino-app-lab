@@ -1,27 +1,80 @@
-.emoji-picker-container {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
+:where(.emoji-picker-button) {
+  width: 28px;
+  height: 28px;
+  padding: 4px;
+  font-size: 12px;
+  border: 2px solid transparent;
+  border-radius: 8px;
+  background-color: transparent;
+  cursor: pointer;
 
-  .emoji-picker-button {
-    width: 28px;
-    height: 28px;
-    padding: 4px;
-    font-size: 12px !important;
-    border: 2px solid transparent;
-    background-color: transparent;
-    cursor: pointer;
+  em-emoji > span {
+    display: flex;
+  }
+}
 
-    em-emoji {
-      & > span {
-        display: flex;
+:where(.emoji-picker-button[aria-expanded='true']) {
+  border-color: var(--border-strong);
+}
+
+.popover {
+  padding: 0;
+}
+
+.dialog {
+  outline: none;
+}
+
+.popover .emoji-picker {
+  border: none;
+  flex-direction: column-reverse;
+
+  --epr-bg-color: var(--component-bg-above);
+  --epr-picker-border-radius: 8px;
+  --epr-emoji-size: 20px;
+  --epr-horizontal-padding: 8px;
+  --epr-header-padding: 8px;
+  --epr-category-navigation-button-size: 24px;
+  --epr-category-label-text-color: var(--text-subtle);
+  --epr-category-label-height: 28px;
+  --epr-category-label-bg-color: var(--component-bg-above);
+  --epr-emoji-hover-color: var(--component-bg-flexible);
+  --epr-focus-bg-color: var(--component-bg-flexible);
+  --epr-hover-bg-color: var(--component-bg-flexible);
+  --epr-category-icon-active-color: transparent;
+  --epr-highlight-color: var(--text-default);
+  --epr-dark-category-icon-active-color: var(--text-default);
+
+  & > div {
+    // The categories container
+    &:first-child {
+      border-top: 1px solid var(--border-default);
+
+      button {
+        border-radius: 50%;
+
+        &:focus {
+          border: none;
+        }
+
+        &[aria-selected="true"] {
+          background-color: var(--component-bg-flexible);
+        }
       }
     }
 
-    &.open {
-      border: 2px solid var(--border-strong, #7f8c8d);
-      border-radius: 8px;
+    // The emojis container
+    &:last-child {
+      h2 {
+        font-size: 10px;
+        font-weight: 600;
+        text-transform: uppercase;
+        line-height: 16px;
+      }
+
+      button {
+        border-radius: 50%;
+      }
     }
   }
 }

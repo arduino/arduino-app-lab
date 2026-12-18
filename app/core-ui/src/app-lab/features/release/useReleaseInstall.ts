@@ -21,6 +21,7 @@ type ReleaseStep = Pick<
   ReturnType<ImportResourceLogic>,
   | 'status'
   | 'errorMessage'
+  | 'isRelease'
   | 'pendingRelease'
   | 'enablePreparation'
   | 'setEnablePreparation'
@@ -153,6 +154,7 @@ export const useReleaseInstall = ({
       ? {
           status,
           errorMessage,
+          isRelease: true,
           pendingRelease,
           enablePreparation,
           setEnablePreparation,

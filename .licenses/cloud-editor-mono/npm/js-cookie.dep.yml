@@ -1,9 +1,9 @@
 ---
 name: js-cookie
-version: 2.2.1
+version: 3.0.8
 type: npm
 summary: A simple, lightweight JavaScript API for handling cookies
-homepage: 
+homepage:
 license: mit
 licenses:
 - sources: LICENSE

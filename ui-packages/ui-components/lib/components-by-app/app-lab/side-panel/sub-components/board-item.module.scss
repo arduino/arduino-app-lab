@@ -67,51 +67,8 @@
   color: var(--text-inverted-subtle, #5d6a6b);
 }
 
-.switcher-tooltip-trigger {
-  display: flex;
-  flex-shrink: 0;
-}
-
-.dropdown-menu-button-wrapper {
-  flex-shrink: 0;
-}
-
-// low-contrast tertiary icon button, like the bottom bar buttons
-.dropdown-menu-button {
-  box-sizing: border-box;
-  width: 28px;
-  height: 28px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 0;
-  border: 2px solid transparent;
-  border-radius: 8px;
-  background: transparent;
-  cursor: pointer;
-  color: var(--text-default, #ffffff);
-  transition: all 0.1s;
-
-  svg {
-    width: 16px;
-    height: 16px;
-
-    path {
-      fill: var(--text-default, #ffffff);
-    }
-  }
-
-  &:hover {
-    background-color: var(--component-bg-flexible, rgba(174, 184, 184, 0.15));
-  }
-
-  &:focus {
-    outline: unset;
-  }
-}
-
 // open/selected: the same border ring the bottom bar buttons use when selected
-.dropdown-menu-button-open {
-  border-color: var(--border-strong, #7f8c8d);
-  box-shadow: inset 0 0 0 2px var(--component-bg-baseline, #232b2e);
+.switch-button[aria-expanded='true'] {
+  border-color: var(--border-strong);
+  box-shadow: inset 0 0 0 2px var(--component-bg-baseline);
 }

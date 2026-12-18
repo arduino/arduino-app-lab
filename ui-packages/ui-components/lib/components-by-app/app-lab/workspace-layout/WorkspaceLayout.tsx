@@ -1,4 +1,4 @@
-import { SplitDragProvider } from '@cloud-editor-mono/ide-workbench/lib/editor-panel/SplitDragContext';
+import { SplitDragProvider } from '@cloud-editor-mono/ide-toolkit/lib/editor-panel/SplitDragContext';
 import clsx from 'clsx';
 import React, { useEffect, useMemo, useRef } from 'react';
 import { Group, Panel, Separator } from 'react-resizable-panels';
@@ -142,16 +142,16 @@ export const WorkspaceLayout: React.FC<WorkspaceLayoutProps> = ({
 
   return (
     <SplitDragProvider>
-      <Group
-        className={clsx(styles['group'], styles['group-root'])}
-        orientation="horizontal"
-      >
+      <Group className={styles['group']} orientation="horizontal">
         <Panel
           id={SIDE_PANEL_ID}
           panelRef={sidePanel.setRef}
           className={clsx(styles['panel'], styles['panel-left'])}
           collapsible
-          defaultSize={sidePanel.sizeAtMount ?? SIDE_PANEL_DEFAULT_SIZE_PX}
+          defaultSize={Math.max(
+            sidePanel.sizeAtMount ?? SIDE_PANEL_DEFAULT_SIZE_PX,
+            SIDE_PANEL_COLLAPSED_SIZE_PX,
+          )}
           minSize={SIDE_PANEL_MIN_SIZE_PX}
           maxSize={SIDE_PANEL_MAX_SIZE_PX}
           collapsedSize={SIDE_PANEL_COLLAPSED_SIZE_PX}

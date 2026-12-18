@@ -4,24 +4,43 @@
 	display: flex;
 	align-items: center;
 	justify-content: center;
-	background-color: #37414626;
+	background-color: var(--grayscale-ash-grey-15);
+	color: var(--grayscale-smoke);
 	border-radius: 8px;
 
 	&.audio {
-		background-color: #219c2233;
+		background-color: var(--green-iguana-20);
+		color: var(--green-iguana);
 	}
 	&.storage {
-		background-color: #e6195e33;
+		background-color: var(--red-raspberry-20);
+		color: var(--red-raspberry);
 	}
 	&.text {
-		background-color: #93821033;
+		background-color: var(--yellow-saffron-20);
+		color: var(--yellow-saffron);
 	}
 	&.ui {
-		background-color: #961cc133;
+		background-color: var(--purple-orchid-20);
+		color: var(--purple-orchid);
 	}
 	&.image,
 	&.video {
-		background-color: #118ab233;
+		background-color: var(--blue-cobalt-20);
+		color: var(--blue-cobalt);
+	}
+	&.api,
+	&.location {
+		background-color: var(--cloud-assets-thing-bg);
+		color: var(--orange-clay);
+	}
+	&.sensor {
+		background-color: var(--brick-sensor-bg);
+		color: var(--brick-sensor);
+	}
+	&.cloud {
+		background-color: var(--orange-paprika-20);
+		color: var(--orange-clay);
 	}
 
 	&.small {
@@ -44,6 +63,6 @@
 	&.medium {
 		height: 32px;
 		width: 32px;
-		border-radius: 8px;
+		border-radius: 6px;
 	}
 }

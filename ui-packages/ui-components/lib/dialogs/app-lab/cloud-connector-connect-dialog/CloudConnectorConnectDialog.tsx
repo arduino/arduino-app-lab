@@ -1,16 +1,24 @@
 import {
-  Checkmark,
   ChevronDown,
   CloudConnectorIllustration as CloudConnectorIllustrationIcon,
   TriangleSharp,
 } from '@cloud-editor-mono/images/assets/icons';
 import { appLabCloudConnectorOrganization } from '@cloud-editor-mono/images/assets/images/images-by-app/app-lab';
-import { CloudConnectorOrganization } from '@cloud-editor-mono/infrastructure';
+import {
+  CLOUD_CONNECTOR_PRIVATE_ORGANIZATION_ID,
+  CloudConnectorOrganization,
+} from '@cloud-editor-mono/infrastructure';
 import clsx from 'clsx';
-import { useEffect, useMemo, useState } from 'react';
+import { ReactElement, useEffect, useState } from 'react';
+import { Pressable } from 'react-aria-components';
 
 import { getInitials } from '../../../common/utils';
-import { Button, DropdownMenuButton } from '../../../components-by-app/app-lab';
+import {
+  Button,
+  Menu,
+  MenuItem,
+  MenuTrigger,
+} from '../../../components-by-app/app-lab';
 import { useI18n } from '../../../i18n/useI18n';
 import { Medium, XSmall, XXSmall, XXXSmall } from '../../../typography';
 import { AppLabDialog } from '../app-lab-dialog/AppLabDialog';
@@ -26,20 +34,40 @@ const organizationBackgroundAvatar = (
   };
 };
 
+// The name's first letter, or the email's when there is no name.
+const personalSpaceInitial = (
+  userName?: string,
+  userEmail?: string,
+): string | undefined => {
+  const source = userName?.trim() || userEmail?.trim();
+  return source ? source.charAt(0).toUpperCase() : undefined;
+};
+
 const organizationAvatar = (
   organization: CloudConnectorOrganization,
-): JSX.Element =>
-  organization.logo ? (
-    <img
-      className={clsx(
-        styles['organizations-avatar-fallback'],
-        organizationBackgroundAvatar(organization.space),
-      )}
-      /* background color is useful with images with transparency */
-      src={organization.logo}
-      alt={organization.name}
-    />
-  ) : (
+  userName?: string,
+  userEmail?: string,
+): ReactElement => {
+  if (organization.logo) {
+    return (
+      <img
+        className={clsx(
+          styles['organizations-avatar-fallback'],
+          organizationBackgroundAvatar(organization.space),
+        )}
+        /* background color is useful with images with transparency */
+        src={organization.logo}
+        alt={organization.name}
+      />
+    );
+  }
+
+  const initials =
+    (organization.id === CLOUD_CONNECTOR_PRIVATE_ORGANIZATION_ID &&
+      personalSpaceInitial(userName, userEmail)) ||
+    getInitials(organization.name);
+
+  return (
     <div
       role="img"
       aria-label={organization.name}
@@ -48,14 +76,17 @@ const organizationAvatar = (
         organizationBackgroundAvatar(organization.space),
       )}
     >
-      {getInitials(organization.name)}
+      {initials}
     </div>
   );
+};
 
 export type CloudConnectorConnectDialogLogic = () => {
   open: boolean;
   isConnected: boolean;
   loggedIn: boolean;
+  userName?: string;
+  userEmail?: string;
   organizations: CloudConnectorOrganization[];
   connect: () => void;
   login: () => void;
@@ -75,12 +106,13 @@ export const CloudConnectorConnectDialog: React.FC<
   const [introView, setIntroView] = useState(true);
   const [selectedOrganization, setSelectedOrganization] =
     useState<CloudConnectorOrganization | null>(null);
-  const [dropdownOpen, setDropdownOpen] = useState(false);
 
   const {
     open,
     isConnected,
     loggedIn,
+    userName,
+    userEmail,
     organizations,
     login,
     connect,
@@ -90,45 +122,9 @@ export const CloudConnectorConnectDialog: React.FC<
 
   const { formatMessage } = useI18n();
 
-  const organizationSections = useMemo(
-    () => [
-      {
-        name: 'organizations',
-        items: organizations.map((organization) => ({
-          id: organization.id,
-          label: organization.name,
-          node: (
-            <div className={styles['organizations-select-item']}>
-              <div className={styles['organizations-select-item-icon']}>
-                {organizationAvatar(organization)}
-              </div>
-              <div className={styles['organizations-select-item-info']}>
-                <XXSmall className={styles['organizations-select-item-name']}>
-                  {organization.name}
-                </XXSmall>
-                <XXXSmall
-                  className={styles['organizations-select-item-description']}
-                >
-                  {organization.type}
-                </XXXSmall>
-              </div>
-              {organization.id === selectedOrganization?.id && (
-                <Checkmark
-                  className={styles['organizations-select-item-selected']}
-                />
-              )}
-            </div>
-          ),
-        })),
-      },
-    ],
-    [organizations, selectedOrganization?.id],
-  );
-
   useEffect(() => {
     setIntroView(true);
     setLoginRequested(false);
-    setDropdownOpen(false);
   }, [open]);
 
   useEffect(() => {
@@ -230,50 +226,47 @@ export const CloudConnectorConnectDialog: React.FC<
           <XSmall className={styles['body-description']}>
             {formatMessage(messages.dialogBodyDescription2)}
           </XSmall>
-          <div
-            role="button"
-            tabIndex={0}
-            className={styles['organizations-select']}
-            onClick={(): void => setDropdownOpen((prev) => !prev)}
-            onKeyDown={(e): void => {
-              if (e.key === 'Enter' || e.key === ' ') {
-                setDropdownOpen((prev) => !prev);
-              }
-            }}
+          <MenuTrigger
+            placement="bottom start"
+            maxHeight={200}
+            popoverClassName={styles['organizations-popover']}
           >
-            <div className={styles['organizations-select-icon']}>
-              {selectedOrganization
-                ? organizationAvatar(selectedOrganization)
-                : appLabCloudConnectorOrganization}
-            </div>
-            <div className={styles['organizations-select-info']}>
-              <XSmall className={styles['organizations-select-info-name']}>
-                {selectedOrganization?.name}
-              </XSmall>
-              <XXSmall className={styles['organizations-select-info-type']}>
-                {selectedOrganization?.type}
-              </XXSmall>
-            </div>
-            <DropdownMenuButton
-              isOpen={dropdownOpen}
-              sections={organizationSections}
-              classes={{
-                dropdownMenu: clsx(styles['dropdown-menu']),
-                dropdownMenuItem: clsx(styles['dropdown-menu-item']),
-                dropdownMenuList: clsx(styles['dropdown-menu-list']),
-                dropdownMenuButton: clsx(styles['dropdown-menu-button']),
-                dropdownMenuButtonOpen: clsx(
-                  styles['dropdown-menu-button-open'],
-                ),
-                dropdownMenuButtonWrapper: clsx(
-                  styles['dropdown-menu-button-wrapper'],
-                ),
-                dropdownMenuPopover: styles['dropdown-menu-popover'],
-              }}
-              useStaticPosition={false}
+            <Pressable>
+              <div
+                role="button"
+                tabIndex={0}
+                aria-label={selectedOrganization?.name}
+                className={styles['organizations-select']}
+              >
+                <div className={styles['organizations-select-icon']}>
+                  {selectedOrganization
+                    ? organizationAvatar(
+                        selectedOrganization,
+                        userName,
+                        userEmail,
+                      )
+                    : appLabCloudConnectorOrganization}
+                </div>
+                <div className={styles['organizations-select-info']}>
+                  <XSmall className={styles['organizations-select-info-name']}>
+                    {selectedOrganization?.name}
+                  </XSmall>
+                  <XXSmall className={styles['organizations-select-info-type']}>
+                    {selectedOrganization?.type}
+                  </XXSmall>
+                </div>
+                <ChevronDown
+                  aria-hidden="true"
+                  className={styles['organizations-select-chevron']}
+                />
+              </div>
+            </Pressable>
+            <Menu
+              selectionMode="single"
+              selectedKeys={
+                selectedOrganization ? [selectedOrganization.id] : []
+              }
               onAction={(key): void => {
-                setDropdownOpen(false);
-
                 const organization = organizations.find(
                   (org) => org.id === key,
                 );
@@ -281,16 +274,36 @@ export const CloudConnectorConnectDialog: React.FC<
                   setSelectedOrganization(organization);
                 }
               }}
-              buttonChildren={
-                <ChevronDown
-                  className={clsx(styles['dropdown-menu-button-icon'], {
-                    [styles['dropdown-menu-button-icon--open']]: dropdownOpen,
-                  })}
-                  onClick={(): void => setDropdownOpen((prev) => !prev)}
-                />
-              }
-            />
-          </div>
+            >
+              {organizations.map((organization) => (
+                <MenuItem
+                  key={organization.id}
+                  id={organization.id}
+                  textValue={organization.name}
+                >
+                  <span className={styles['organizations-select-item']}>
+                    <span className={styles['organizations-select-item-icon']}>
+                      {organizationAvatar(organization, userName, userEmail)}
+                    </span>
+                    <span className={styles['organizations-select-item-info']}>
+                      <XXSmall
+                        className={styles['organizations-select-item-name']}
+                      >
+                        {organization.name}
+                      </XXSmall>
+                      <XXXSmall
+                        className={
+                          styles['organizations-select-item-description']
+                        }
+                      >
+                        {organization.type}
+                      </XXXSmall>
+                    </span>
+                  </span>
+                </MenuItem>
+              ))}
+            </Menu>
+          </MenuTrigger>
         </div>
       )}
     </AppLabDialog>

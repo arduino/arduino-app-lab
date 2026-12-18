@@ -2,6 +2,7 @@
 package boardmcp
 
 import (
+	"context"
 	"crypto/rand"
 	"crypto/subtle"
 	"encoding/hex"
@@ -22,8 +23,17 @@ type Server struct {
 	readOnly []string // read-only tool names (auto-approved: no permission prompt)
 }
 
+// Options turns on the tools only some engines need.
+type Options struct {
+	// CheckoutRoot, when set, adds read-only tools over the checkouts under it, for an engine with no file reader of its own.
+	CheckoutRoot string
+	// BaseContext is the parent of every request's context. App Lab passes the Wails context: board code logs with
+	// the Wails runtime, which exits the process when the context it gets carries no Wails logger.
+	BaseContext context.Context
+}
+
 // Start launches the board MCP server on 127.0.0.1:<random> with a per-run bearer token.
-func Start(access BoardAccess, installs *ModelInstaller) (*Server, error) {
+func Start(access BoardAccess, installs *ModelInstaller, opts Options) (*Server, error) {
 	token, err := randomToken()
 	if err != nil {
 		return nil, err
@@ -49,6 +59,13 @@ func Start(access BoardAccess, installs *ModelInstaller) (*Server, error) {
 		registerSystemResources(srv, access),
 		registerSystemName(srv, access),
 		registerCarrierStatus(srv, access),
+	}
+	if opts.CheckoutRoot != "" {
+		readOnly = append(readOnly,
+			registerCheckoutRead(srv, opts.CheckoutRoot),
+			registerCheckoutList(srv, opts.CheckoutRoot),
+			registerCheckoutSearch(srv, opts.CheckoutRoot),
+		)
 	}
 	// Mutating tools: registered but omitted from readOnly, so the agent must get user permission before running them.
 	registerAppsCreate(srv, access)
@@ -82,10 +99,14 @@ func Start(access BoardAccess, installs *ModelInstaller) (*Server, error) {
 	if err != nil {
 		return nil, err
 	}
+	httpSrv := &http.Server{Handler: mux}
+	if opts.BaseContext != nil {
+		httpSrv.BaseContext = func(net.Listener) context.Context { return opts.BaseContext }
+	}
 	s := &Server{
 		url:      fmt.Sprintf("http://%s/mcp", ln.Addr().String()),
 		token:    token,
-		http:     &http.Server{Handler: mux},
+		http:     httpSrv,
 		ln:       ln,
 		readOnly: readOnly,
 	}

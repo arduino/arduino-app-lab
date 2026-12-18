@@ -1,8 +1,9 @@
 # airuntime
 
-Manages the on-demand AI agent runtime — a **pinned Node.js** plus the **pinned
-agent npm packages** (Claude Code + its ACP adapter) — installed into a per-user
-app-data directory. This is the Go backend behind the App Lab AI assistant's
+Manages the on-demand AI agent runtime — a **pinned Node.js** plus each agent's own
+**pinned npm packages** — installed into a per-user app-data directory, one directory
+per agent. The registry in [`agents.go`](agents.go) is the list every per-agent lookup
+is checked against. This is the Go backend behind the App Lab AI assistant's
 `AiRuntimeService`.
 
 ## Layout

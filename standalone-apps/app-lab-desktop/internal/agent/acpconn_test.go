@@ -42,6 +42,38 @@ func TestPerCallOptionsDropsPersistentGrantsForBoardExec(t *testing.T) {
 	}
 }
 
+// The plan approval offers modes as "always" exits: engineAnswer would turn each into Manual, and its grant would approve every later plan unseen.
+func TestPlanApprovalOffersOnlyAOneOffExit(t *testing.T) {
+	title, kind := "Ready to code?", acp.ToolKindSwitchMode
+	exits := map[string][]acp.PermissionOption{
+		"claude-agent-acp 0.70.0": {
+			{OptionId: "bypassPermissions", Kind: acp.PermissionOptionKind("allow_always")},
+			{OptionId: "auto", Kind: acp.PermissionOptionKind("allow_always")},
+			{OptionId: "acceptEdits", Kind: acp.PermissionOptionKind("allow_always")},
+			{OptionId: "default", Kind: acp.PermissionOptionKind("allow_once")},
+			{OptionId: "plan", Kind: acp.PermissionOptionKind("reject_once")},
+		},
+		"claude-agent-acp 0.85.0": {
+			{OptionId: "exit-plan-clear-auto", Kind: acp.PermissionOptionKind("allow_always")},
+			{OptionId: "exit-plan-auto", Kind: acp.PermissionOptionKind("allow_always")},
+			{OptionId: "exit-plan-bypass", Kind: acp.PermissionOptionKind("allow_always")},
+			{OptionId: "exit-plan-default", Kind: acp.PermissionOptionKind("allow_once")},
+			{OptionId: "reject", Kind: acp.PermissionOptionKind("reject_once")},
+		},
+	}
+	for adapter, options := range exits {
+		req := toPermissionRequest(acp.RequestPermissionRequest{
+			SessionId: "s1",
+			ToolCall:  acp.ToolCallUpdate{ToolCallId: "t1", Title: &title, Kind: &kind},
+			Options:   options,
+		})
+		perCallOptions(&req)
+		if len(req.Options) != 2 || req.Options[0].Kind != "allow_once" || req.Options[1].Kind != "reject_once" {
+			t.Errorf("%s: the plan card offers %+v, want its one-off approval and its reject", adapter, req.Options)
+		}
+	}
+}
+
 func TestIsPersistentGrantOption(t *testing.T) {
 	cases := map[string]struct {
 		id, kind string
@@ -84,6 +116,57 @@ func TestModesReadFromTheConfigOptionWhenThereIsNoModeState(t *testing.T) {
 	}
 	if len(res.Modes) != 2 || res.Modes[0].ID != "build" || res.Modes[1].Name != "Plan" {
 		t.Errorf("modes = %+v, want build and Plan", res.Modes)
+	}
+}
+
+// A mode App Lab does not offer must neither show in the picker nor reach the engine through set_mode.
+func TestAModeTheDialectDoesNotOfferIsHiddenAndRefused(t *testing.T) {
+	c := &sdkConn{modelCfg: map[SessionID]acp.SessionConfigId{}, dialect: codexDialect} // no engine: a call that reached it would panic
+	res := c.sessionResult("s1", nil, &acp.SessionModeState{
+		CurrentModeId: "read-only",
+		AvailableModes: []acp.SessionMode{
+			{Id: "read-only", Name: "Ask for approval"}, {Id: "agent", Name: "Approve for me"}, {Id: "agent-full-access", Name: "Full access"},
+		},
+	})
+	if len(res.Modes) != 1 || res.Modes[0].ID != "read-only" {
+		t.Errorf("modes = %+v, want only read-only", res.Modes)
+	}
+	for _, m := range []string{"agent", "agent-full-access"} {
+		if err := c.SetMode(context.Background(), "s1", m); err == nil {
+			t.Errorf("SetMode(%s) was let through", m)
+		}
+	}
+}
+
+// Codex names a chat after its first prompt, which carries App Lab's hidden scope paragraph: the list must show only what the user typed.
+func TestAListedTitleDropsWhatAppLabAddedToThePrompt(t *testing.T) {
+	ws := SessionWorkspace{AppID: "dXNlcjpibGluaw", Name: "Blink"}
+	for raw, want := range map[string]string{
+		"Make the LED blink faster" + workspaceFocus(ws): "Make the LED blink faster",
+		"Fix the sketch":                  "Fix the sketch",
+		"  Two lines\n\nsecond paragraph": "Two lines",
+	} {
+		if got := listedTitle(raw); got != want {
+			t.Errorf("listedTitle(%q) = %q, want %q", raw, got, want)
+		}
+	}
+}
+
+// Codex names an edit's files only in its diffs: without them its row reads "Editing files" and the badge sees no app.
+func TestAnEditNamesTheFilesOfItsDiffs(t *testing.T) {
+	diffs := []acp.ToolCallContent{
+		acp.ToolDiffContent("/mirror/b__app/python/main.py", "x = 1\n"),
+		acp.ToolDiffContent("/mirror/b__other/python/main.py", "y = 2\n"),
+	}
+	tc := toToolCall(&acp.SessionUpdateToolCall{ToolCallId: "e1", Title: "Editing files", Content: diffs})
+	if len(tc.Paths) != 2 || tc.Paths[1] != "/mirror/b__other/python/main.py" {
+		t.Errorf("paths = %v, want the two files of the diffs", tc.Paths)
+	}
+	located := toToolCall(&acp.SessionUpdateToolCall{
+		ToolCallId: "e2", Title: "Edit", Content: diffs, Locations: []acp.ToolCallLocation{{Path: "/mirror/b__app/a.py"}},
+	})
+	if len(located.Paths) != 1 || located.Paths[0] != "/mirror/b__app/a.py" {
+		t.Errorf("paths = %v, want the declared location only", located.Paths)
 	}
 }
 
@@ -191,6 +274,45 @@ func TestAPermissionRequestGetsTheArgumentsItsCallAnnounced(t *testing.T) {
 		_, _ = c.RequestPermission(ctx, bareAsk("call-3", "arduino-board_board_exec"))
 		if in := (<-h.asked).ToolCall.Input; hasArguments(in) {
 			t.Errorf("input = %v, want the request's own empty one", in)
+		}
+	})
+
+	// Codex asks with an empty title and wraps the arguments as {server, tool, arguments}.
+	t.Run("Codex: the title and the unwrapped arguments come from the call", func(t *testing.T) {
+		c, h := newConn(codexDialect)
+		title, status := "mcp.arduino-board.apps_edit", acp.ToolCallStatusInProgress
+		_ = c.SessionUpdate(ctx, acp.SessionNotification{SessionId: "s1", Update: acp.SessionUpdate{ToolCallUpdate: &acp.SessionToolCallUpdate{
+			ToolCallId: "call-5", Title: &title, Status: &status,
+			RawInput: map[string]any{"server": "arduino-board", "tool": "apps_edit", "arguments": map[string]any{"id": "dXNlcjpvdGhlcg", "name": "renamed"}},
+		}}})
+		_, _ = c.RequestPermission(ctx, bareAsk("call-5", ""))
+		tc := (<-h.asked).ToolCall
+		if tc.Title != title || tc.Input.(map[string]any)["id"] != "dXNlcjpvdGhlcg" {
+			t.Errorf("the card asks for %q with %v, want the call's own title and arguments", tc.Title, tc.Input)
+		}
+		if !tc.OutsideWorkspace {
+			t.Error("an edit of another app was asked as if it stayed home")
+		}
+	})
+
+	t.Run("Codex: a call whose arguments never arrive is still asked under its own name", func(t *testing.T) {
+		old := argumentsWait
+		argumentsWait = 20 * time.Millisecond
+		t.Cleanup(func() { argumentsWait = old })
+		c, h := newConn(codexDialect)
+		title, status := "mcp.arduino-board.wifi_disconnect", acp.ToolCallStatusPending
+		_ = c.SessionUpdate(ctx, acp.SessionNotification{SessionId: "s1", Update: acp.SessionUpdate{ToolCallUpdate: &acp.SessionToolCallUpdate{
+			ToolCallId: "call-6", Title: &title, Status: &status,
+		}}})
+		_, _ = c.RequestPermission(ctx, bareAsk("call-6", ""))
+		asked := <-h.asked
+		if asked.ToolCall.Title != title {
+			t.Errorf("the card asks for %q, want the call's own title", asked.ToolCall.Title)
+		}
+		for _, o := range asked.Options {
+			if isPersistentGrantOption(o.ID, o.Kind) {
+				t.Errorf("option %q offered for a call whose arguments are unknown", o.ID)
+			}
 		}
 	})
 
@@ -337,6 +459,187 @@ func TestACallAnnouncedWithoutItsInputOffersNoAlwaysAllow(t *testing.T) {
 	}
 }
 
+// alwaysAnswerer answers every card with "Always allow" and counts the cards.
+type alwaysAnswerer struct {
+	permissionRecorder
+	cards int
+}
+
+func (a *alwaysAnswerer) HandlePermission(context.Context, PermissionRequest) PermissionOutcome {
+	a.cards++
+	return PermissionOutcome{OptionID: "allow_always"}
+}
+
+// A board tool's grant is scoped by its arguments: the call's title alone, without them, must not be answered by it.
+func TestAGrantDoesNotAnswerACallWhoseArgumentsNeverArrived(t *testing.T) {
+	old := argumentsWait
+	argumentsWait = 20 * time.Millisecond
+	t.Cleanup(func() { argumentsWait = old })
+	ctx := context.Background()
+	h := &alwaysAnswerer{}
+	c := &sdkConn{dialect: codexDialect, handler: h}
+	c.rememberSession("s1", "/mirror", SessionWorkspace{AppID: "dXNlcjpob21l"})
+	title := "mcp.arduino-board.wifi_disconnect"
+	announce := func(id string, status acp.ToolCallStatus, raw any) {
+		_ = c.SessionUpdate(ctx, acp.SessionNotification{SessionId: "s1", Update: acp.SessionUpdate{ToolCallUpdate: &acp.SessionToolCallUpdate{
+			ToolCallId: acp.ToolCallId(id), Title: &title, Status: &status, RawInput: raw,
+		}}})
+	}
+	wrapped := map[string]any{"server": "arduino-board", "tool": "wifi_disconnect", "arguments": map[string]any{}}
+
+	announce("granted", acp.ToolCallStatusInProgress, wrapped)
+	_, _ = c.RequestPermission(ctx, bareAsk("granted", "")) // answered "Always allow"
+	announce("unknown", acp.ToolCallStatusPending, nil)
+	_, _ = c.RequestPermission(ctx, bareAsk("unknown", ""))
+	if h.cards != 2 {
+		t.Errorf("cards = %d, want 2: the grant answered a call whose arguments never arrived", h.cards)
+	}
+	announce("same", acp.ToolCallStatusInProgress, wrapped)
+	_, _ = c.RequestPermission(ctx, bareAsk("same", ""))
+	if h.cards != 2 {
+		t.Errorf("cards = %d, want 2: the grant did not answer the same call again", h.cards)
+	}
+}
+
+// modeAgent is an engine that records the modes session/set_mode asks for.
+type modeAgent struct {
+	replayAgent
+	set chan string
+}
+
+func (a *modeAgent) SetSessionMode(_ context.Context, p acp.SetSessionModeRequest) (acp.SetSessionModeResponse, error) {
+	a.set <- string(p.ModeId)
+	return acp.SetSessionModeResponse{}, nil
+}
+
+// modeRecorder notes the modes a connection hands on.
+type modeRecorder struct {
+	permissionRecorder
+	modes chan string
+}
+
+func (r *modeRecorder) HandleUpdate(_ SessionID, u Update) {
+	if u.Type == "mode_change" {
+		r.modes <- u.ModeID
+	}
+}
+
+// A session the engine moved to a mode App Lab does not offer goes back to one it does, and the picker shows that one.
+func TestARestoredModeReachesThePicker(t *testing.T) {
+	a := &modeAgent{set: make(chan string, 1)}
+	h := &modeRecorder{modes: make(chan string, 2)}
+	c := overPipesTo(t, a, &a.replayAgent, h)
+	c.dialect = codexDialect
+	a.send(t, acp.SessionUpdate{CurrentModeUpdate: &acp.SessionCurrentModeUpdate{CurrentModeId: "agent"}})
+	select {
+	case got := <-a.set:
+		if got != codexAskMode {
+			t.Errorf("set_mode asked for %q, want %s", got, codexAskMode)
+		}
+	case <-time.After(2 * time.Second):
+		t.Fatal("the session was not put back in an offered mode")
+	}
+	select {
+	case got := <-h.modes:
+		if got != codexAskMode {
+			t.Errorf("the picker was told %q, want %s", got, codexAskMode)
+		}
+	case <-time.After(2 * time.Second):
+		t.Fatal("the picker was not told the mode the session went back to")
+	}
+}
+
+// startAgent opens and loads every session in "default" with the given modes, and notes the modes set_mode asks for.
+type startAgent struct {
+	replayAgent
+	modes  []acp.SessionMode
+	runsAs map[string]string // a mode set_mode runs as another, reported before the reply
+	mu     sync.Mutex
+	set    []string
+}
+
+func (a *startAgent) modeState() *acp.SessionModeState {
+	return &acp.SessionModeState{CurrentModeId: "default", AvailableModes: a.modes}
+}
+
+func (a *startAgent) NewSession(context.Context, acp.NewSessionRequest) (acp.NewSessionResponse, error) {
+	return acp.NewSessionResponse{SessionId: "s1", Modes: a.modeState()}, nil
+}
+
+func (a *startAgent) LoadSession(context.Context, acp.LoadSessionRequest) (acp.LoadSessionResponse, error) {
+	return acp.LoadSessionResponse{Modes: a.modeState()}, nil
+}
+
+func (a *startAgent) SetSessionMode(_ context.Context, p acp.SetSessionModeRequest) (acp.SetSessionModeResponse, error) {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	a.set = append(a.set, string(p.ModeId))
+	if mode, ok := a.runsAs[string(p.ModeId)]; ok {
+		u := acp.SessionUpdate{CurrentModeUpdate: &acp.SessionCurrentModeUpdate{CurrentModeId: acp.SessionModeId(mode), SessionUpdate: "current_mode_update"}}
+		if err := a.side.SessionUpdate(context.Background(), acp.SessionNotification{SessionId: p.SessionId, Update: u}); err != nil {
+			return acp.SetSessionModeResponse{}, err
+		}
+	}
+	return acp.SetSessionModeResponse{}, nil
+}
+
+func (a *startAgent) asked() string {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	return strings.Join(a.set, ",")
+}
+
+// The connection opens and loads a chat in the engine's mode: a new chat's start mode is the manager's, and a load keeps the chat's own pick.
+func TestAConnectionKeepsTheEnginesModeOnANewOrLoadedChat(t *testing.T) {
+	modes := []acp.SessionMode{{Id: "auto", Name: "Auto"}, {Id: "default", Name: "Manual"}, {Id: "plan", Name: "Plan Mode"}}
+	for _, load := range []bool{false, true} {
+		a := &startAgent{modes: modes}
+		c := overPipesTo(t, a, &a.replayAgent, &updateCollector{})
+		c.dialect = claudeDialect
+		var res NewSessionResult
+		var err error
+		if load {
+			res, err = c.LoadSession(context.Background(), "s1", "/mirror", SessionWorkspace{})
+		} else {
+			res, err = c.NewSession(context.Background(), "/mirror", SessionWorkspace{})
+		}
+		if err != nil {
+			t.Fatalf("load=%v: %v", load, err)
+		}
+		if res.CurrentModeID != "default" || a.asked() != "" {
+			t.Errorf("load=%v: mode %q after set_mode %q, want the engine's default and no set_mode", load, res.CurrentModeID, a.asked())
+		}
+	}
+}
+
+// modeCollector notes each mode change as "mode_change:<mode>".
+type modeCollector struct{ updateCollector }
+
+func (m *modeCollector) HandleUpdate(sid SessionID, up Update) {
+	m.updateCollector.HandleUpdate(sid, Update{Type: up.Type, Delta: up.ModeID})
+}
+
+// claude-agent-acp 0.85.0 runs "auto" as "acceptEdits" on a model without Auto and reports it before it answers: the manager reads the report once set_mode returns.
+func TestAModeTheEngineReportsBeforeItAnswersReachesTheHandlerFirst(t *testing.T) {
+	a := &startAgent{modes: []acp.SessionMode{{Id: "default"}, {Id: "acceptEdits"}, {Id: "auto"}}, runsAs: map[string]string{"auto": "acceptEdits"}}
+	h := &modeCollector{}
+	c := overPipesTo(t, a, &a.replayAgent, h)
+	c.dialect = claudeDialect
+	ctx := context.Background()
+	if _, err := c.NewSession(ctx, "/mirror", SessionWorkspace{}); err != nil {
+		t.Fatal(err)
+	}
+	if err := c.SetMode(ctx, "s1", "auto"); err != nil {
+		t.Fatal(err)
+	}
+	h.mu.Lock()
+	got := strings.Join(h.got, " | ")
+	h.mu.Unlock()
+	if got != "mode_change:acceptEdits" {
+		t.Errorf("handled before set_mode returned: %q, want the engine's report", got)
+	}
+}
+
 // updateCollector notes each update a connection hands on, as "type:delta".
 type updateCollector struct {
 	permissionRecorder
@@ -389,13 +692,19 @@ func (a *replayAgent) send(t *testing.T, u acp.SessionUpdate) {
 // overPipes connects a real sdkConn to a.
 func overPipes(t *testing.T, a *replayAgent, h ClientHandler) *sdkConn {
 	t.Helper()
+	return overPipesTo(t, a, a, h)
+}
+
+// overPipesTo connects a real sdkConn to engine, which sends its updates through a.
+func overPipesTo(t *testing.T, engine acp.Agent, a *replayAgent, h ClientHandler) *sdkConn {
+	t.Helper()
 	clientIn, agentOut := io.Pipe()
 	agentIn, clientOut := io.Pipe()
 	conn, err := NewSDKConn(clientOut, clientIn, h)
 	if err != nil {
 		t.Fatal(err)
 	}
-	a.side = acp.NewAgentSideConnection(a, agentOut, agentIn)
+	a.side = acp.NewAgentSideConnection(engine, agentOut, agentIn)
 	t.Cleanup(func() {
 		_ = agentOut.Close()
 		_ = clientOut.Close()
@@ -448,6 +757,34 @@ func TestALiveReplyIsNeverTakenForTheCLIsReplyToAStop(t *testing.T) {
 			}
 			a.send(t, replyChunk("No response requested."))
 			if got, want := h.joined(2), "turn_stopped | message_chunk:No response requested."; got != want {
+				t.Errorf("updates = %q, want %q", got, want)
+			}
+		})
+	}
+}
+
+// Codex's fallback to HTTPS is announced with the error the turn then reports again, so only that report reaches the chat.
+func TestAFailedCodexTurnShowsItsErrorOnce(t *testing.T) {
+	const failure = "stream disconnected before completion: You have no credits remaining.\n\n"
+	const notice = "Warning: Falling back from WebSockets to HTTPS transport. " + failure
+	const quoted = "Codex printed: Warning: Falling back from WebSockets to HTTPS transport."
+	for name, tc := range map[string]struct {
+		dialect Dialect
+		want    []string
+	}{
+		"codex":          {codexDialect, []string{failure, quoted}},
+		"another engine": {claudeDialect, []string{notice, failure, quoted}},
+	} {
+		t.Run(name, func(t *testing.T) {
+			h := &updateCollector{}
+			a := &replayAgent{}
+			c := overPipes(t, a, h)
+			c.dialect = tc.dialect
+			for _, text := range []string{notice, failure, quoted} {
+				a.send(t, replyChunk(text))
+			}
+			want := "message_chunk:" + strings.Join(tc.want, " | message_chunk:")
+			if got := h.joined(len(tc.want)); got != want {
 				t.Errorf("updates = %q, want %q", got, want)
 			}
 		})

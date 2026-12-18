@@ -53,4 +53,20 @@ export const messages = defineMessages({
     defaultMessage: 'Model card',
     description: 'Label for the model card',
   },
+  aiModelMenuLabel: {
+    id: 'app-lab.aiModelMenuLabel',
+    defaultMessage: 'Model options',
+    description: 'Label of the button that opens the menu of an AI model',
+  },
+  aiModelUninstall: {
+    id: 'app-lab.aiModelUninstall',
+    defaultMessage: 'Uninstall',
+    description: 'Menu item that uninstalls an AI model',
+  },
+  aiModelImpulseLabel: {
+    id: 'app-lab.aiModelImpulseLabel',
+    defaultMessage: 'Impulse',
+    description:
+      'Label of the field that picks the impulse of an Edge Impulse model',
+  },
 });

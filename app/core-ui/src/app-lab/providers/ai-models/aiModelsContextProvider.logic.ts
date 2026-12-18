@@ -53,7 +53,10 @@ import {
 } from './aiModelsContext';
 import { aiModelsMessages as messages } from './messages';
 import { parseSseEvent } from './parse-sse-event/parseSseEvent';
-import { isCompatibleEICategory } from './utils';
+import {
+  getEIModelInstallErrorDescriptor,
+  isCompatibleEICategory,
+} from './utils';
 
 export type UseEdgeImpulseParams = {
   enabled?: boolean;
@@ -254,23 +257,48 @@ export function useAiModelsLogic(
     [formatMessage, navigate, queryClient, setNotification],
   );
 
+  // Share controllers so Stop reaches both linked Edge Impulse and SSE downloads.
+  const activeDownloadsRef = useRef<
+    Map<string, { abortController: AbortController; progressId: string }>
+  >(new Map());
+
   const downloadImpulse = useCallback(
-    async (projectId: string, impulseId: string): Promise<AIModelItem> => {
-      if (currentDownloads?.[projectId]?.isDownloading) {
+    async (
+      projectId: string,
+      impulseId: string,
+    ): Promise<AIModelItem | undefined> => {
+      const downloadKey = `ei-project-${projectId}`;
+      const currentRequest = activeDownloadsRef.current.get(downloadKey);
+      const isRequestActive = Boolean(
+        currentRequest && !currentRequest.abortController.signal.aborted,
+      );
+      if (currentDownloads?.[projectId]?.isDownloading || isRequestActive) {
         throw Error('Already downloading a model from this project');
       }
 
-      let item: AIModelItem;
+      const abortController = new AbortController();
+      activeDownloadsRef.current.set(downloadKey, {
+        abortController,
+        progressId: projectId,
+      });
       try {
         updateDownload(
           {
             error: false,
             success: false,
             isDownloading: true,
+            percentage: undefined,
           },
           projectId,
         );
-        item = await installEIModel(projectId, impulseId);
+        const item = await installEIModel(
+          projectId,
+          impulseId,
+          abortController,
+        );
+        if (abortController.signal.aborted) {
+          return undefined;
+        }
         const itemId = item.id || `ei-model-${projectId}-${impulseId}`;
         // The outdated-deployment lookup is keyed by the plain id, the form the
         // impulse rows carry.
@@ -300,24 +328,31 @@ export function useAiModelsLogic(
             [plainId]: false,
           }),
         );
+        return item;
       } catch (error: unknown) {
-        if (error instanceof Error) {
-          sendAppLabNotification({
-            message: error.message,
-            variant: 'error',
-          });
-        } else {
-          console.error(error);
+        if (abortController.signal.aborted) {
+          return undefined;
         }
+        // Log the raw orchestrator error for debugging, but show the user a
+        // concise, actionable message instead of the low-level technical string.
+        console.error(error);
+        sendAppLabNotification({
+          message: formatMessage(getEIModelInstallErrorDescriptor(error)),
+          variant: 'error',
+        });
         updateDownload({ isDownloading: false, error: true }, projectId);
 
-        return Promise.reject(error);
+        throw error;
+      } finally {
+        const currentRequest = activeDownloadsRef.current.get(downloadKey);
+        if (currentRequest?.abortController === abortController) {
+          activeDownloadsRef.current.delete(downloadKey);
+        }
       }
-
-      return item;
     },
     [
       currentDownloads,
+      formatMessage,
       outdatedModelsQueryKey,
       queryClient,
       setDownloadNotification,
@@ -369,11 +404,36 @@ export function useAiModelsLogic(
     },
   });
 
-  // Keyed by the `modelId` passed to `runModelStream`, so concurrent downloads
-  // each match their own SSE events.
-  const downloadStreamsRef = useRef<
-    Map<string, { abortController: AbortController }>
-  >(new Map());
+  const cancelModelDownload = useCallback(
+    (progressId: string): void => {
+      const stream = [...activeDownloadsRef.current.values()].find(
+        (download) => {
+          const canCancel =
+            download.progressId === progressId &&
+            !download.abortController.signal.aborted;
+          return canCancel;
+        },
+      );
+      if (!stream) {
+        return;
+      }
+
+      stream.abortController.abort();
+      updateDownload(
+        {
+          isDownloading: false,
+          error: false,
+          success: false,
+          percentage: 0,
+        },
+        progressId,
+      );
+      queryClient.invalidateQueries({
+        queryKey: [BoardScopedQuery.GET_INSTALLED_MODELS],
+      });
+    },
+    [queryClient],
+  );
 
   const runModelStream = useCallback(
     async (
@@ -394,10 +454,10 @@ export function useAiModelsLogic(
 
       const progressId = progressKey ?? source;
 
-      downloadStreamsRef.current.get(source)?.abortController.abort();
+      activeDownloadsRef.current.get(source)?.abortController.abort();
 
       const abortController = new AbortController();
-      downloadStreamsRef.current.set(source, { abortController });
+      activeDownloadsRef.current.set(source, { abortController, progressId });
 
       let installedModel: AIModelItem | undefined;
       let downloadSucceeded = false;
@@ -406,13 +466,13 @@ export function useAiModelsLogic(
       let fileName: string | undefined;
 
       const hasNewerStream = (): boolean => {
-        const current = downloadStreamsRef.current.get(source);
+        const current = activeDownloadsRef.current.get(source);
         return !!current && current.abortController !== abortController;
       };
 
       const cleanup = (): void => {
         if (!hasNewerStream()) {
-          downloadStreamsRef.current.delete(source);
+          activeDownloadsRef.current.delete(source);
         }
       };
 
@@ -534,6 +594,9 @@ export function useAiModelsLogic(
         onclose: cleanup,
         onerror: undefined,
         onmessage: (event: EventSourceMessage) => {
+          if (abortController.signal.aborted || hasNewerStream()) {
+            return;
+          }
           const streamEvent = parseSseEvent(event);
           if (!streamEvent) {
             return;
@@ -590,18 +653,28 @@ export function useAiModelsLogic(
 
       try {
         await startStream(handlers, abortController);
+        if (abortController.signal.aborted) {
+          return undefined;
+        }
         if (!downloadSucceeded && !failure && !hasNewerStream()) {
           if (!completeDownload()) {
             failure = new Error(
               formatMessage(messages.downloadEndedUnexpectedly),
             );
             updateDownload(
-              { isDownloading: false, success: false, percentage: 0 },
+              {
+                isDownloading: false,
+                success: false,
+                percentage: 0,
+              },
               progressId,
             );
           }
         }
       } catch (error: unknown) {
+        if (abortController.signal.aborted) {
+          return undefined;
+        }
         if (!hasNewerStream()) {
           failure = isUnsupportedEndpointError(error)
             ? error
@@ -691,6 +764,7 @@ export function useAiModelsLogic(
     () => ({
       currentDownloads,
       clearDownload,
+      cancelModelDownload,
       installedModels: installedModels || [],
       isModelOutdated,
       getInstalledModel,
@@ -704,6 +778,7 @@ export function useAiModelsLogic(
     [
       currentDownloads,
       clearDownload,
+      cancelModelDownload,
       installedModels,
       isModelOutdated,
       getInstalledModel,

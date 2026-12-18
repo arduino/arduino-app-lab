@@ -127,7 +127,7 @@ export const useGenAIChat: UseGenAIChat = function (
 
   const queryClient = useQueryClient();
 
-  const abortController = useRef<AbortController>();
+  const abortController = useRef<AbortController | undefined>(undefined);
   const [conversation, setConversation] = useState<GenAIConversation>([]);
   const [isSketchPlan, setIsSketchPlan] = useState(false);
   const [isStreamSending, setIsStreamSending] = useState(false);
@@ -326,6 +326,7 @@ export const useGenAIChat: UseGenAIChat = function (
                 metadata: {
                   custom: { ...message },
                   steps: [],
+                  unstable_state: null,
                   unstable_annotations: [],
                   unstable_data: [],
                 },

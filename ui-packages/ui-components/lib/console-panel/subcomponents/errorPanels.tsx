@@ -2,10 +2,11 @@ import {
   ManagedOtaErrors,
   OtaV1_Errors,
 } from '@cloud-editor-mono/infrastructure';
+import { ReactElement } from 'react';
 const base =
   'https://support.arduino.cc/hc/en-us/articles/15122161765916-If-you-see-an-error-when-performing-an-Over-the-Air-OTA-upload';
 
-const getErrorLink = (anchor: string): JSX.Element => {
+const getErrorLink = (anchor: string): ReactElement => {
   return (
     <a target="_blank" rel="noreferrer" href={`${base}#${anchor}`}>
       Error during upload: {anchor}
@@ -182,6 +183,6 @@ const errorPanels = {
   ),
 };
 
-export const getErrorPanel = (key: ManagedOtaErrors): JSX.Element => {
+export const getErrorPanel = (key: ManagedOtaErrors): ReactElement => {
   return errorPanels[key];
 };

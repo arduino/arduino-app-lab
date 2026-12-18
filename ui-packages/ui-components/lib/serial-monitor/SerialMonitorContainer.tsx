@@ -1,18 +1,32 @@
+import {
+  Console,
+  useConsoleView,
+} from '@cloud-editor-mono/ide-toolkit/lib/console';
 import clsx from 'clsx';
+import { useCallback, useRef } from 'react';
 
-import { useMonitorCodeMirror } from './hooks/useMonitorCodeMirror';
-import { DEFAULT_SERIAL_MONITOR_CODE_MIRROR_PARAMS } from './hooks/useMonitorCodeMirror/constants';
 import styles from './serial-monitor.module.scss';
-import { SerialMonitorProps } from './SerialMonitor.type';
+import {
+  SerialMonitorProps,
+  SerialMonitorStatus,
+  ShowTooltipHandle,
+} from './SerialMonitor.type';
 import SerialMonitorActions from './sub-components/SerialMonitorActions';
-import SerialMonitorContents from './sub-components/SerialMonitorContents';
+import SerialMonitorStatusOverlay from './sub-components/SerialMonitorStatusOverlay';
 import SerialMonitorToolbar from './sub-components/SerialMonitorToolbar';
+
+const DEFAULT_SERIAL_MONITOR_CODE_MIRROR_PARAMS = {
+  lineSeparator: '\n',
+  wrapLines: false,
+};
 
 const SerialMonitor = <T = unknown,>(
   props: SerialMonitorProps<T>,
 ): React.ReactElement => {
   const {
     serialMonitorLogic,
+    clipboard,
+    useWebWorker,
     resetSource,
     logSource,
     classes,
@@ -41,28 +55,27 @@ const SerialMonitor = <T = unknown,>(
     disabled,
   } = serialMonitorLogic(logSource);
 
-  const {
-    rootRef: codeMirrorRef,
-    searchBtnRef,
-    lastLineIsVisible,
-    timestampsActive,
-    appendContent,
-    resetContent,
-    scrollToBottom,
-    toggleTimestamps,
-    exportFile,
-    toggleSearchPanel,
-    viewInstance,
-  } = useMonitorCodeMirror(
-    status,
+  const searchBtnRef = useRef<ShowTooltipHandle>(null);
+  const showSearchDisabledTooltip = useCallback(() => {
+    searchBtnRef.current?.showTooltip(true);
+    setTimeout(() => {
+      searchBtnRef.current?.showTooltip(false);
+    }, 3000);
+  }, []);
+
+  const view = useConsoleView({
     codeMirrorParams,
+    searchEnabled: status !== SerialMonitorStatus.Active,
+    onSearchBlocked: showSearchDisabledTooltip,
+    useWebWorker,
+    exportFileName: 'serial_monitor_export.csv',
     autoScrollEnabled,
     onAutoScrollChanged,
-    controlledTimestampsActive,
+    timestampsActive: controlledTimestampsActive,
     onTimestampsChanged,
-  );
+  });
 
-  contentUpdateLogic(appendContent, resetContent, resetSource);
+  contentUpdateLogic(view.appendContent, view.resetContent, resetSource);
 
   return (
     <div className={clsx(styles['serial-monitor-wrapper'], classes?.wrapper)}>
@@ -73,21 +86,19 @@ const SerialMonitor = <T = unknown,>(
           portName={portName}
           onPlayPause={onPlayPause}
           clearLog={clearMessages}
-          onToggleTimestamps={toggleTimestamps}
-          onToggleSearchPanel={toggleSearchPanel}
-          timestampsActive={timestampsActive}
-          onFileExport={exportFile}
+          onToggleTimestamps={view.toggleTimestamps}
+          onToggleSearchPanel={view.toggleSearchPanel}
+          timestampsActive={view.timestampsActive}
+          onFileExport={view.exportFile}
           status={status}
           disabled={disabled}
         />
       )}
-      <SerialMonitorContents
+      <Console
+        view={view}
         classes={classes?.contents}
-        status={status}
-        codeMirrorRef={codeMirrorRef}
-        lastLineIsVisible={lastLineIsVisible}
-        scrollToBottom={scrollToBottom}
-        viewInstance={viewInstance}
+        overlay={<SerialMonitorStatusOverlay status={status} />}
+        clipboard={clipboard}
       />
       {hasActions && (
         <SerialMonitorActions
@@ -99,7 +110,7 @@ const SerialMonitor = <T = unknown,>(
           onMessageSend={onMessageSend}
           status={status}
           disabled={disabled}
-          scrollToBottom={scrollToBottom}
+          scrollToBottom={view.scrollToBottom}
         />
       )}
     </div>

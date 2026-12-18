@@ -56,6 +56,8 @@ export type ImportResourceLogic = () => {
   onOpenChange: (open: boolean) => void;
   startImport: (remoteDir?: string) => void;
   type: ResourceType;
+  // Set when the status comes from a release install, not a file import.
+  isRelease?: boolean;
   // Only set while a release archive is waiting to be confirmed.
   pendingRelease?: ReleaseDetails;
   enablePreparation?: boolean;

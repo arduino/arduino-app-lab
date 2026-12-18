@@ -5,9 +5,8 @@ import { forwardRef, useImperativeHandle } from 'react';
 import { IconButton } from '../../essential/icon-button';
 import { useI18n } from '../../i18n/useI18n';
 import { useTooltip } from '../../tooltip';
-import { type ShowTooltipHandle } from '../hooks/useMonitorCodeMirror';
 import { messages } from '../messages';
-import { SerialMonitorStatus } from '../SerialMonitor.type';
+import { SerialMonitorStatus, ShowTooltipHandle } from '../SerialMonitor.type';
 import styles from './serial-monitor-toolbar.module.scss';
 
 interface SearchButtonProps {

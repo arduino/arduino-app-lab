@@ -26,6 +26,7 @@ export { List } from './List/List';
 export {
   type PickerOptionContent,
   type PickerProps,
+  type PickerSearch,
   type PickerSubmenuAnchor,
   Picker,
   pickerStyles,
@@ -47,7 +48,7 @@ export {
   type TimelineItemType,
   Timeline,
 } from './Timeline/Timeline';
-export { Toast } from './Toast/Toast';
+export { type ToastNotice, type ToastVariant, Toast } from './Toast/Toast';
 export {
   fileNameFromPath,
   formatToolTitle,

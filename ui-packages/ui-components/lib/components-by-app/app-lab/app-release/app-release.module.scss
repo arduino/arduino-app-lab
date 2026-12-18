@@ -112,24 +112,7 @@
 
 // The tooltip trigger fills the row, so hovering anywhere on it shows the reason.
 .disabled-item {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  width: 100%;
-  min-width: 200px;
-}
-
-.disabled-item-icon {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  width: 16px;
-
-  svg {
-    width: 16px;
-    height: 16px;
-  }
+  display: block;
 }
 
 .disabled-item-tooltip {

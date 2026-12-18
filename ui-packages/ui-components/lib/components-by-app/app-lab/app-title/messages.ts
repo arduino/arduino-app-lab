@@ -37,10 +37,12 @@ export const appTitleMessages = defineMessages({
     description:
       'Error message when trying to set an app name that is already used',
   },
-  runAtStartup: {
-    id: 'appTitle.runAtStartup',
-    defaultMessage: 'Run at startup',
-    description: 'Label for the run at startup action',
+  appNameInvalid: {
+    id: 'appTitle.appNameInvalid',
+    defaultMessage:
+      'Invalid app name. It must contain at least one letter or number.',
+    description:
+      'Error message when the board rejects an app name, for example one made only of symbols',
   },
   setAsDefault: {
     id: 'appTitle.setAsDefault',

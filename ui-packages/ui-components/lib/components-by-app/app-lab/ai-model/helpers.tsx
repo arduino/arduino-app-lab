@@ -264,6 +264,35 @@ export const getModelPageUrl = (source: string): string => {
     : getModelKeyPageUrl(source);
 };
 
+export const getAiModelPageUrl = (
+  model: BrickDetailModel,
+  impulseId?: string,
+): string | undefined => {
+  if (isEdgeImpulseModel(model)) {
+    const projectId = model.edgeImpulseProps.projectId.trim();
+    if (!projectId) return undefined;
+
+    const projectUrl = `https://studio.edgeimpulse.com/studio/${encodeURIComponent(
+      projectId,
+    )}`;
+    if (!impulseId) return projectUrl;
+
+    return `${projectUrl}/impulse/${encodeURIComponent(
+      impulseId,
+    )}/create-impulse`;
+  }
+
+  const source =
+    model.url?.trim() || model.metadata['source-model-url']?.trim();
+  if (!source) return undefined;
+
+  const pageUrl = getModelPageUrl(source);
+  const parsed = parseUrl(pageUrl);
+  const isWebUrl =
+    parsed?.protocol === 'https:' || parsed?.protocol === 'http:';
+  return isWebUrl ? pageUrl : undefined;
+};
+
 /**
  * Returns the downloadable source URL the board's list declares for the model,
  * or `undefined` when it declares none.
@@ -310,6 +339,11 @@ interface AiModelCardStateParams {
    * be changed.
    */
   isReadOnlyApp?: boolean;
+  /**
+   * An Inspirations app or an installed release: on top of `isReadOnlyApp`,
+   * every model is disabled and none can be installed or uninstalled.
+   */
+  isLockedApp?: boolean;
   /** Brick list view: no app context, selection is hidden. */
   readOnly?: boolean;
   impulses: AiModelImpulse[];
@@ -328,6 +362,11 @@ interface AiModelCardState {
   isModelInstalled: boolean;
   /** The model (or one of its impulses) is the brick instance one. */
   isModelInUse: boolean;
+  /**
+   * The brick instance model is this one and is not installed. For an Edge
+   * Impulse model this ignores the selected impulse.
+   */
+  isInUseModelMissing: boolean;
   isModelSelected: boolean;
   /** The card can be clicked to select the model. */
   isSelectable: boolean;
@@ -349,11 +388,18 @@ interface AiModelCardState {
  * disabled. In regular apps and in the brick list, built-in models cannot be
  * uninstalled while all other models can be installed/uninstalled freely.
  */
+export const isImpulseOfModelId = (
+  impulse: AiModelImpulse,
+  modelId: string,
+): boolean =>
+  impulse.downloadModelId === modelId || impulse.modelId === modelId;
+
 export const getAiModelCardState = ({
   model,
   inUseModelId,
   selectedModelId,
   isReadOnlyApp,
+  isLockedApp = false,
   readOnly,
   impulses,
   selectedImpulse,
@@ -365,28 +411,19 @@ export const getAiModelCardState = ({
     model.isBuiltIn ||
     (isEdgeImpulse ? !!selectedImpulse?.isInstalled : model.isInstalled);
 
-  // A generic model counts as "in use" only while it is still installed:
-  // uninstalling it must clear the selection. The brick keeps its `model`
-  // reference server-side (the API has no way to clear it), so this is derived
-  // from install state rather than the reference, and it survives reload.
-  // Edge Impulse models get this for free because `impulseInUse` is keyed on
-  // the impulse's `installedModelId`, which is unset once uninstalled.
-  // Read-only apps are exempt: their fixed model is shown selected so it can
-  // be downloaded.
+  // The brick's configured model stays "in use" when it is not installed: it
+  // is the user's last choice, so the design keeps it selected and warns that
+  // it must be downloaded again.
   const isModelInUse =
     !!inUseModelId &&
-    ((!isEdgeImpulse &&
-      model.id === inUseModelId &&
-      (isReadOnlyApp || model.isInstalled)) ||
+    ((!isEdgeImpulse && model.id === inUseModelId) ||
       !!impulseInUse ||
-      // In a read-only app the fixed model may be an unlinked Edge Impulse
-      // model the board can download but that isn't installed yet — so it has
-      // no `installedModelId`, hence no `impulseInUse`. Match it by its
-      // downloadable board model id so the card auto-selects and shows its
-      // download CTA (the brick instance's `model` is the app default).
-      (!!isReadOnlyApp &&
-        isEdgeImpulse &&
-        impulses.some((i) => i.downloadModelId === inUseModelId)));
+      // An Edge Impulse model that is not installed has no `installedModelId`,
+      // hence no `impulseInUse`. Match it by the model id it installs as.
+      (isEdgeImpulse &&
+        impulses.some((i) => isImpulseOfModelId(i, inUseModelId))));
+  const isInUseModelMissing =
+    isModelInUse && (isEdgeImpulse ? !impulseInUse : !isModelInstalled);
 
   // In read-only apps the selected model is always the brick instance one;
   // elsewhere it follows the model id (pre)selected by the user.
@@ -403,17 +440,24 @@ export const getAiModelCardState = ({
     !isModelSelected &&
     isModelInstalled;
 
+  // A locked app keeps its missing in-use model usable, so the user can
+  // download it again and run the app.
+  const isLockedRow = isLockedApp && !isInUseModelMissing;
+
   // Read-only apps disable every model but the in-use one; elsewhere a model
-  // is disabled until installed.
-  const isDisabled = isReadOnlyApp ? !isModelInUse : !isModelInstalled;
+  // is disabled until installed, except the in-use one.
+  const isDisabled =
+    isLockedRow ||
+    (isReadOnlyApp ? !isModelInUse : !isModelInstalled && !isInUseModelMissing);
 
   const allowsInstallActions =
-    !model.isBuiltIn && (!isReadOnlyApp || isModelInUse);
+    !model.isBuiltIn && !isLockedRow && (!isReadOnlyApp || isModelInUse);
 
   return {
     isEdgeImpulse,
     isModelInstalled,
     isModelInUse,
+    isInUseModelMissing,
     isModelSelected,
     isSelectable,
     isDisabled,

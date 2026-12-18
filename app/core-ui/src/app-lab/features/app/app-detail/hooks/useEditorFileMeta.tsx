@@ -1,11 +1,16 @@
 import { FileIcon } from '@cloud-editor-mono/images/assets/file-icons';
-import { AppBrickListItem } from '@cloud-editor-mono/infrastructure';
+import {
+  AppBrickListItem,
+  BrickListItem,
+} from '@cloud-editor-mono/infrastructure';
 import {
   BRICK_FILE_EXTENSION,
   BrickIcon,
   SelectableFileData,
 } from '@cloud-editor-mono/ui-components/lib/components-by-app/app-lab';
 import { useMemo, useRef } from 'react';
+
+import { mergeAppBricks } from '../../../../utils/bricks';
 
 type MetaCacheEntry = { key: string; meta: SelectableFileData };
 
@@ -47,6 +52,7 @@ export function useEditorFileMeta(
   filePaths: string[] | undefined,
   appBricks: AppBrickListItem[] | undefined,
   externalPaths: string[] | undefined,
+  bricks?: BrickListItem[],
 ): Map<string, SelectableFileData> {
   const cacheRef = useRef<Map<string, MetaCacheEntry>>(new Map());
 
@@ -65,9 +71,15 @@ export function useEditorFileMeta(
       cacheRef.current.set(path, { key, meta });
     };
 
-    for (const path of filePaths ?? []) addPath(path, false);
+    const knownBricks = mergeAppBricks(appBricks, bricks);
+    const brickIds = new Set(knownBricks.map((brick) => brick.id));
+    for (const path of filePaths ?? []) {
+      if (!brickIds.has(path)) {
+        addPath(path, false);
+      }
+    }
 
-    for (const brick of appBricks ?? []) {
+    for (const brick of knownBricks) {
       const id = brick.id ?? '';
       const name = brick.name ?? '';
       const category = brick.category ?? '';
@@ -99,5 +111,5 @@ export function useEditorFileMeta(
     }
 
     return next;
-  }, [filePaths, appBricks, externalPaths]);
+  }, [filePaths, appBricks, externalPaths, bricks]);
 }

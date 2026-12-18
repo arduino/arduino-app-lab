@@ -1,0 +1,44 @@
+// Ends where the header content ends: the header has a 16px right padding.
+.banner {
+  align-self: stretch;
+  margin-right: 16px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 16px;
+  border-radius: 8px;
+  background-color: var(--component-bg-flexible);
+}
+
+.text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  color: var(--text-default);
+}
+
+.title {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--feedback-warning-default);
+
+  // tools.svg carries its own fill on the path.
+  svg {
+    flex-shrink: 0;
+    width: 16px;
+    height: 16px;
+
+    path {
+      fill: var(--feedback-warning-default);
+    }
+  }
+}
+
+.actions {
+  display: flex;
+  flex-shrink: 0;
+  gap: 8px;
+}

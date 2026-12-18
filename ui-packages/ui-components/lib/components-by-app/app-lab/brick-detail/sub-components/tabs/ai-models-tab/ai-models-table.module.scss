@@ -1,0 +1,244 @@
+.container {
+  // Block layout lets WebKit include the horizontal scrollbar in the table height.
+  display: block;
+  min-width: 0;
+  width: 100%;
+}
+
+.header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 16px;
+  color: var(--text-default);
+}
+
+.model-cell {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.model-name-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+
+  > :last-child {
+    flex-shrink: 0;
+  }
+}
+
+.model-name-container {
+  min-width: 0;
+}
+
+.model-name {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 600;
+
+  &[data-in-use] {
+    color: var(--text-default);
+  }
+
+  &[data-not-installed] {
+    color: var(--text-subtle);
+  }
+}
+
+.metadata {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.selection {
+  display: flex;
+  flex-shrink: 0;
+
+  input {
+    appearance: none;
+    width: 18px;
+    height: 18px;
+    margin: 0;
+    border: 1px solid var(--border-strong);
+    border-radius: 50%;
+    background-color: var(--surface-bg-below-1);
+    cursor: pointer;
+
+    &:checked {
+      background: radial-gradient(
+        var(--text-accent) 0 5px,
+        var(--surface-bg-below-1) 6px
+      );
+    }
+    &:disabled {
+      cursor: default;
+    }
+    &:focus-visible {
+      outline: 2px solid var(--border-accent);
+      outline-offset: 2px;
+    }
+  }
+}
+
+.actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 8px;
+
+  button svg {
+    width: 16px;
+    height: 16px;
+    flex-shrink: 0;
+  }
+}
+
+.impulse-select {
+  width: 136px;
+  min-width: 0;
+}
+
+.download-needed {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: 8px;
+  color: var(--feedback-warning-default);
+  font-weight: 400;
+
+  &::before {
+    content: '';
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background-color: currentColor;
+  }
+}
+
+.progress {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--text-subtle);
+  font-size: 12px;
+  white-space: nowrap;
+  svg {
+    width: 16px;
+    height: 16px;
+  }
+}
+
+.progress-spinner {
+  display: flex;
+  color: var(--text-accent);
+}
+
+.model-alert {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  color: var(--feedback-warning-default);
+  cursor: help;
+
+  &[data-severity='error'] {
+    color: var(--feedback-error-default);
+  }
+
+  > button {
+    display: flex;
+    border: 0;
+    padding: 4px;
+    background: transparent;
+    color: inherit;
+    cursor: inherit;
+  }
+
+  svg {
+    width: 16px;
+    height: 16px;
+  }
+
+  > button:focus-visible {
+    outline: 2px solid var(--border-accent);
+    outline-offset: 2px;
+    border-radius: 2px;
+  }
+}
+
+.information-trigger[aria-expanded='true'] {
+  --text-accent: var(--icon-default);
+  --text-accent-strong: var(--icon-default);
+  border: 2px solid var(--border-accent-strong);
+  box-shadow: inset 0 0 0 2px var(--component-bg-baseline);
+}
+
+.information-content {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.information-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 4px 12px;
+}
+
+.information-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--text-accent);
+  font-size: 14px;
+  line-height: 22px;
+
+  &:hover {
+    text-decoration: underline;
+  }
+
+  svg {
+    flex-shrink: 0;
+    width: 16px;
+    height: 16px;
+  }
+}
+
+.information {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 100%;
+  font-size: 12px;
+
+  dl {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+    margin: 0;
+    padding: 4px 12px;
+  }
+  dt {
+    color: var(--text-subtle);
+    font-size: 12px;
+    line-height: 22px;
+    text-transform: uppercase;
+  }
+  dd {
+    margin: 0;
+    overflow-wrap: anywhere;
+    font-size: 14px;
+    line-height: 22px;
+  }
+}

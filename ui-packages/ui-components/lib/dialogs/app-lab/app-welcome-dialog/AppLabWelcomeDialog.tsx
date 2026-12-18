@@ -4,6 +4,7 @@ import {
   Bricks,
   MyApps,
 } from '@cloud-editor-mono/images/assets/icons';
+import { ReactElement } from 'react';
 
 import {
   Button,
@@ -23,7 +24,7 @@ type AppLabWelcomeDialogProps = {
 
 export const AppLabWelcomeDialog = ({
   logic,
-}: AppLabWelcomeDialogProps): JSX.Element => {
+}: AppLabWelcomeDialogProps): ReactElement => {
   const { formatMessage } = useI18n();
   const { open, onOpenChange, onConfirm } = logic();
 

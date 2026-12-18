@@ -1,6 +1,6 @@
 ---
 name: "@codemirror/lang-html"
-version: 6.4.11
+version: 6.4.12
 type: npm
 summary: HTML language support for the CodeMirror code editor
 homepage:

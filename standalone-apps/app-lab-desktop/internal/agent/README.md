@@ -9,10 +9,10 @@ layer binds to the webview.
 It lives in Go because the webview can't spawn subprocesses or speak stdio.
 
 **Agent-agnostic by design.** ACP is vendor-neutral, so the core
-(`Agent` → `Manager` → `AgentConn`) works for any ACP agent. Claude is the first
-(via its adapter); others (e.g. Gemini, which speaks ACP natively) plug in by
-supplying their launch command, disallowed-tools list, and config-dir env — the only
-agent-specific knobs. A pluggable registry + a second agent come later (Phase 5).
+(`Agent` → `Manager` → `AgentConn`) works for any ACP agent. Claude, OpenCode and Codex
+are registered in [`../airuntime/agents.go`](../airuntime/agents.go); what differs
+between engines once ACP is subtracted lives in [`dialect.go`](dialect.go), and how each
+one authenticates in [`../agentauth/profile.go`](../agentauth/profile.go).
 
 ## How to read this package
 
@@ -165,7 +165,13 @@ mgr.Stop()                        // closes the connection and tears down the tr
   adapter ignores the `--disallowedTools` CLI flag, so the list must travel in-band;
   the tool names are engine-specific. OpenCode ignores `_meta`: its launch config
   (`openCodeLaunchConfig`) denies `bash`, `task`, `webfetch` and `websearch` with a
-  bare `deny`, which removes the tool. Host backstop: client-side filesystem and
+  bare `deny`, which removes the tool. Codex's launch config (`codexLaunchConfig`)
+  turns off by name the features that reach the host (`shell_tool`, `unified_exec`,
+  `view_image`, computer and browser use, plugins, hooks, apps), so it reads files
+  through the board server's `checkout_*` tools (`Dialect.NoFileReader`). Its adapter
+  sends the session mode's approval policy with every turn, so App Lab starts it in
+  `read-only` (`INITIAL_AGENT_MODE`) and offers no other mode (`Dialect.Modes`): the
+  others approve on the user's behalf. Host backstop: client-side filesystem and
   terminal calls return "not implemented". Anything else surfaces as an ACP
   permission request the host gates.
 - **No ambient env leak.** The adapter is spawned with a controlled allow-list
@@ -208,14 +214,16 @@ mgr.Stop()                        // closes the connection and tears down the tr
   unsent. The load runs to its end: the engine would go on replaying into a chat no longer muted.
   `DeleteSession` and `CloseSession` wait for it before the engine deletes or closes the chat;
   `DeleteSession` waits even before it refuses an engine without `session/delete`, whose chat the
-  host then deletes through its CLI. A failed load returns a JSON-RPC error the UI reads, with
+  host then deletes through its CLI. An engine whose `session/delete` only archives
+  (`Dialect.ArchivesOnDelete`, Codex) has the archive deleted through its CLI afterwards. A failed
+  load returns a JSON-RPC error the UI reads, with
   `errorKind` `session_gone` (start a new chat) when the engine has no such chat and
   `session_load_failed` (try again) otherwise; an auth refusal comes as the engine sent it.
   OpenCode answers a chat its store lost with the error it gives any failure of that store
   (`-32603 "OpenCode service failure"`, `service: "session"`), so that answer is `session_gone`
   only when the engine's own list no longer holds the chat. A Stop while that list is read ends
   the prompt as stopped, at once.
-- **Stop on OpenCode:** its cancel stops only a run already started (`Dialect.DropsEarlyCancel`).
+- **Stop on OpenCode and Codex:** their cancel stops only a run already started (`Dialect.DropsEarlyCancel`).
   A Stop that came before the turn sent any content is sent again at the turn's first content
   update: a message, thinking, tool call, tool call update or checklist (`runUpdates`); a `usage`,
   `model_change` or `mode_change` update does not count. Each re-send writes one line to the dev log.
@@ -233,9 +241,10 @@ mgr.Stop()                        // closes the connection and tears down the tr
   shows that history; only model and mode changes are. `OnRestart` with `Resumed`
   then tells the UI the reload is done.
 - **MCP servers:** Claude gets the board server in every `session/new` and
-  `session/load`; OpenCode only in its launch config (`Dialect.MCPInLaunchConfig`), with
-  `MCPServer.CallTimeout` as its per-call limit, because a server sent again in a session
-  request rebuilds the MCP client every OpenCode session shares.
+  `session/load`; OpenCode and Codex only in their launch config (`Dialect.MCPInLaunchConfig`),
+  with `MCPServer.CallTimeout` as their per-call limit, because a server sent again in a session
+  request rebuilds the MCP client every OpenCode session shares. Codex reads the bearer from a
+  variable its config names (`LaunchEnv`): it refuses one written into the config.
 
 ## Building & testing
 

@@ -2,6 +2,7 @@ import {
   GoogleClassroom,
   OpenInNewTab,
 } from '@cloud-editor-mono/images/assets/icons';
+import { ReactElement } from 'react';
 
 import { CopyToClipboard } from '../../../essential/copy-to-clipboard';
 import { Input } from '../../../essential/input';
@@ -18,7 +19,7 @@ interface ShareSketchProps {
   shareToClassroomLogic: ShareToClassroomLogic;
 }
 
-export function ShareSketch(props: ShareSketchProps): JSX.Element {
+export function ShareSketch(props: ShareSketchProps): ReactElement {
   const { shareSketchLogic, shareToClassroomLogic } = props;
 
   const { onToggleVisibility, targetUrl, embedMarkup, ...rest } =

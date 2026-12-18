@@ -2,7 +2,6 @@ import { BOARD_FQBN, Config } from '@cloud-editor-mono/common';
 import {
   AccountArduinoCloud,
   Board2,
-  ChevronDown,
   Download,
   Hardware,
   NavigationGroupOutline,
@@ -27,13 +26,13 @@ import {
   ChangePasswordDialog,
   CloudConnectorConnectDialog,
   CloudConnectorDisconnectDialog,
-  DropdownMenuButton,
   PasswordDialog,
+  Select,
   useTooltip,
   XSmall,
   XXSmall,
 } from '@cloud-editor-mono/ui-components/lib/components-by-app/app-lab';
-import { Fragment, useMemo } from 'react';
+import { Fragment } from 'react';
 
 import { useI18n } from '../../../i18n/useI18n';
 import { Toggle } from '../essential/toggle';
@@ -207,40 +206,6 @@ export const Settings: React.FC<SettingsProps> = ({
     disconnectDialogLogic: cloudConnectorDisconnectDialogLogic,
   } = cloudConnectorSettingsLogic();
 
-  const keyboardLayoutItems = useMemo(
-    () => [
-      {
-        name: 'Actions',
-        items: keyboardLayouts.map((layout) => ({
-          id: layout.id,
-          label: layout.label,
-        })),
-      },
-    ],
-    [keyboardLayouts],
-  );
-
-  const dropdownClasses = useMemo(
-    () => ({
-      dropdownMenu: styles['dropdown-menu'],
-      dropdownMenuButton: styles['dropdown-menu-button'],
-      dropdownMenuButtonOpen: styles['dropdown-menu-button-open'],
-      dropdownMenuButtonWrapper: styles['dropdown-menu-button-wrapper'],
-      dropdownMenuPopover: styles['dropdown-menu-popover'],
-    }),
-    [],
-  );
-
-  const buttonChildren = useMemo(
-    () => (
-      <>
-        {keyboardLayout?.label}
-        <ChevronDown />
-      </>
-    ),
-    [keyboardLayout?.label],
-  );
-
   return (
     <>
       <section>
@@ -304,6 +269,7 @@ export const Settings: React.FC<SettingsProps> = ({
         />
         <SettingsSection.Card>
           <DeviceHeader
+            key={board?.id}
             board={board}
             boardName={boardName}
             onChange={setBoardName}
@@ -594,48 +560,31 @@ export const Settings: React.FC<SettingsProps> = ({
                           value: styles['hat-type'],
                         }}
                       >
-                        <DropdownMenuButton
-                          sections={[
+                        <Select
+                          aria-label={formatMessage(
+                            boardExtensionsMessages.hatType,
+                          )}
+                          size="small"
+                          className={styles['select']}
+                          items={[
                             {
-                              name: 'Actions',
-                              items: [
-                                {
-                                  id: 'none',
-                                  label: formatMessage(
-                                    boardExtensionsMessages.hatTypePlaceholder,
-                                  ),
-                                },
-                                ...hats.map((option) => ({
-                                  id: option.name,
-                                  label: option.name,
-                                })),
-                              ],
+                              id: 'none',
+                              label: formatMessage(
+                                boardExtensionsMessages.hatTypePlaceholder,
+                              ),
                             },
+                            ...hats.map((option) => ({
+                              id: option.name,
+                              label: option.name,
+                            })),
                           ]}
-                          buttonChildren={
-                            <>
-                              {boardExtensionsStatus.mounts.find(
-                                (mount) =>
-                                  mount.kind === 'hat' && mount.nextEnabled,
-                              )?.name ||
-                                formatMessage(
-                                  boardExtensionsMessages.hatTypePlaceholder,
-                                )}
-                              <ChevronDown />
-                            </>
+                          value={
+                            boardExtensionsStatus.mounts.find(
+                              (mount) =>
+                                mount.kind === 'hat' && mount.nextEnabled,
+                            )?.name ?? 'none'
                           }
-                          useStaticPosition={false}
-                          onAction={(key): void => setHatStatus(key as string)}
-                          classes={{
-                            dropdownMenu: styles['dropdown-menu'],
-                            dropdownMenuButton: styles['dropdown-menu-button'],
-                            dropdownMenuButtonOpen:
-                              styles['dropdown-menu-button-open'],
-                            dropdownMenuButtonWrapper:
-                              styles['dropdown-menu-button-wrapper'],
-                            dropdownMenuPopover:
-                              styles['dropdown-menu-popover'],
-                          }}
+                          onChange={(key): void => setHatStatus(key as string)}
                         />
                         <SettingsSection.Info>
                           {formatMessage(boardExtensionsMessages.hatTooltip)}
@@ -720,15 +669,13 @@ export const Settings: React.FC<SettingsProps> = ({
           <SettingsSection.Row
             label={formatMessage(systemMessages.keyboardLanguage)}
           >
-            <DropdownMenuButton
-              sections={keyboardLayoutItems}
-              buttonChildren={buttonChildren}
-              // react-aria computes the position against the viewport, which
-              // only matches where the popover is placed when it is portaled.
-              useStaticPosition={false}
-              usePortal
-              onAction={(key): void => setKeyboardLayout(key as string)}
-              classes={dropdownClasses}
+            <Select
+              aria-label={formatMessage(systemMessages.keyboardLanguage)}
+              size="small"
+              className={styles['select']}
+              items={keyboardLayouts}
+              value={keyboardLayout?.id ?? null}
+              onChange={(key): void => setKeyboardLayout(key as string)}
             />
           </SettingsSection.Row>
           <SettingsSection.Row label={formatMessage(systemMessages.osPassword)}>
@@ -813,7 +760,11 @@ export const Settings: React.FC<SettingsProps> = ({
               <SettingsSection.Divider />
               <SettingsSection.Row
                 label={formatMessage(osMessages.installOsImage)}
-                info={formatMessage(osMessages.installOsImageInfo)}
+                info={formatMessage(
+                  isVentunoQ
+                    ? osMessages.installOsImageInfoVentunoQ
+                    : osMessages.installOsImageInfo,
+                )}
               >
                 <div
                   {...tooltipPropsFlash}

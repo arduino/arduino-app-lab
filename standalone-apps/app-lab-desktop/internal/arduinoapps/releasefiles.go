@@ -21,6 +21,7 @@ const releaseArchiveExt = ".ard"
 // names the frontend reads.
 type ReleaseManifest struct {
 	Name         string `json:"name"`
+	Icon         string `json:"icon,omitempty"`
 	ReleaseLabel string `json:"release_label,omitempty"`
 	CreatedAt    string `json:"created_at"`
 	Notes        string `json:"notes,omitempty"`
@@ -29,6 +30,7 @@ type ReleaseManifest struct {
 func toManifest(m release.ReleaseManifest) ReleaseManifest {
 	return ReleaseManifest{
 		Name:         m.Name,
+		Icon:         m.Icon,
 		ReleaseLabel: m.ReleaseLabel,
 		CreatedAt:    m.CreatedAt.Format(time.RFC3339),
 		Notes:        m.Notes,

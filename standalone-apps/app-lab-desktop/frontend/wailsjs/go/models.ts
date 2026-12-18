@@ -442,6 +442,7 @@ export namespace arduinoapps {
 	
 	export class ReleaseManifest {
 	    name: string;
+	    icon?: string;
 	    release_label?: string;
 	    created_at: string;
 	    notes?: string;
@@ -453,6 +454,7 @@ export namespace arduinoapps {
 	    constructor(source: any = {}) {
 	        if ('string' === typeof source) source = JSON.parse(source);
 	        this.name = source["name"];
+	        this.icon = source["icon"];
 	        this.release_label = source["release_label"];
 	        this.created_at = source["created_at"];
 	        this.notes = source["notes"];
@@ -790,6 +792,194 @@ export namespace fs {
 		    return a;
 		}
 	}
+	export class Replacement {
+	    line: number;
+	    start: number;
+	    end: number;
+	    expected: string;
+	    text: string;
+	
+	    static createFrom(source: any = {}) {
+	        return new Replacement(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.line = source["line"];
+	        this.start = source["start"];
+	        this.end = source["end"];
+	        this.expected = source["expected"];
+	        this.text = source["text"];
+	    }
+	}
+	export class FileReplace {
+	    path: string;
+	    replacements: Replacement[];
+	    content?: string;
+	
+	    static createFrom(source: any = {}) {
+	        return new FileReplace(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.path = source["path"];
+	        this.replacements = this.convertValues(source["replacements"], Replacement);
+	        this.content = source["content"];
+	    }
+	
+		convertValues(a: any, classs: any, asMap: boolean = false): any {
+		    if (!a) {
+		        return a;
+		    }
+		    if (a.slice && a.map) {
+		        return (a as any[]).map(elem => this.convertValues(elem, classs));
+		    } else if ("object" === typeof a) {
+		        if (asMap) {
+		            for (const key of Object.keys(a)) {
+		                a[key] = new classs(a[key]);
+		            }
+		            return a;
+		        }
+		        return new classs(a);
+		    }
+		    return a;
+		}
+	}
+	export class FileReplaceResult {
+	    path: string;
+	    previous: string;
+	    replaced: number;
+	    content: string;
+	    error?: string;
+	
+	    static createFrom(source: any = {}) {
+	        return new FileReplaceResult(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.path = source["path"];
+	        this.previous = source["previous"];
+	        this.replaced = source["replaced"];
+	        this.content = source["content"];
+	        this.error = source["error"];
+	    }
+	}
+	
+	export class SearchMatch {
+	    line: number;
+	    start: number;
+	    end: number;
+	    preview: string;
+	    previewStart: number;
+	    groups?: string[];
+	
+	    static createFrom(source: any = {}) {
+	        return new SearchMatch(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.line = source["line"];
+	        this.start = source["start"];
+	        this.end = source["end"];
+	        this.preview = source["preview"];
+	        this.previewStart = source["previewStart"];
+	        this.groups = source["groups"];
+	    }
+	}
+	export class SearchFile {
+	    path: string;
+	    matches: SearchMatch[];
+	
+	    static createFrom(source: any = {}) {
+	        return new SearchFile(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.path = source["path"];
+	        this.matches = this.convertValues(source["matches"], SearchMatch);
+	    }
+	
+		convertValues(a: any, classs: any, asMap: boolean = false): any {
+		    if (!a) {
+		        return a;
+		    }
+		    if (a.slice && a.map) {
+		        return (a as any[]).map(elem => this.convertValues(elem, classs));
+		    } else if ("object" === typeof a) {
+		        if (asMap) {
+		            for (const key of Object.keys(a)) {
+		                a[key] = new classs(a[key]);
+		            }
+		            return a;
+		        }
+		        return new classs(a);
+		    }
+		    return a;
+		}
+	}
+	
+	export class SearchOptions {
+	    matchCase: boolean;
+	    wholeWord: boolean;
+	    regex: boolean;
+	    include: string[];
+	    exclude: string[];
+	    buffers?: Record<string, string>;
+	
+	    static createFrom(source: any = {}) {
+	        return new SearchOptions(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.matchCase = source["matchCase"];
+	        this.wholeWord = source["wholeWord"];
+	        this.regex = source["regex"];
+	        this.include = source["include"];
+	        this.exclude = source["exclude"];
+	        this.buffers = source["buffers"];
+	    }
+	}
+	export class SearchResult {
+	    files: SearchFile[];
+	    total: number;
+	    truncated: boolean;
+	    groupNames?: string[];
+	
+	    static createFrom(source: any = {}) {
+	        return new SearchResult(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.files = this.convertValues(source["files"], SearchFile);
+	        this.total = source["total"];
+	        this.truncated = source["truncated"];
+	        this.groupNames = source["groupNames"];
+	    }
+	
+		convertValues(a: any, classs: any, asMap: boolean = false): any {
+		    if (!a) {
+		        return a;
+		    }
+		    if (a.slice && a.map) {
+		        return (a as any[]).map(elem => this.convertValues(elem, classs));
+		    } else if ("object" === typeof a) {
+		        if (asMap) {
+		            for (const key of Object.keys(a)) {
+		                a[key] = new classs(a[key]);
+		            }
+		            return a;
+		        }
+		        return new classs(a);
+		    }
+		    return a;
+		}
+	}
 
 }
 
@@ -1026,8 +1216,7 @@ export namespace learn {
 	    tags: Tag[];
 	    icon: string;
 	    category: string;
-	    // Go type: time
-	    lastRevision?: any;
+	    lastRevision?: string;
 	    content: string;
 	
 	    static createFrom(source: any = {}) {
@@ -1042,7 +1231,7 @@ export namespace learn {
 	        this.tags = this.convertValues(source["tags"], Tag);
 	        this.icon = source["icon"];
 	        this.category = source["category"];
-	        this.lastRevision = this.convertValues(source["lastRevision"], null);
+	        this.lastRevision = source["lastRevision"];
 	        this.content = source["content"];
 	    }
 	
@@ -1071,8 +1260,7 @@ export namespace learn {
 	    tags: Tag[];
 	    icon: string;
 	    category: string;
-	    // Go type: time
-	    lastRevision?: any;
+	    lastRevision?: string;
 	
 	    static createFrom(source: any = {}) {
 	        return new LearnResourceEntry(source);
@@ -1086,7 +1274,7 @@ export namespace learn {
 	        this.tags = this.convertValues(source["tags"], Tag);
 	        this.icon = source["icon"];
 	        this.category = source["category"];
-	        this.lastRevision = this.convertValues(source["lastRevision"], null);
+	        this.lastRevision = source["lastRevision"];
 	    }
 	
 		convertValues(a: any, classs: any, asMap: boolean = false): any {

@@ -9,7 +9,7 @@
   height: 28px;
   align-items: center;
 
-  &:hover:not(.active):not(.example) {
+  &:hover:not(.active):not(.example):not(:has([aria-expanded='true'])) {
     .app-name,
     .app-icon,
     .app-release,
@@ -76,15 +76,6 @@
     }
   }
 
-  .app-default {
-    background-color: var(--feedback-neutral-subtle, #aeb8b826);
-    color: var(--text-default, #fff);
-    border-radius: 4px;
-    padding: 4px 10px 2px;
-    height: 24px;
-    text-transform: uppercase;
-  }
-
   .app-actions {
     display: flex;
     justify-content: center;
@@ -92,19 +83,9 @@
     height: 100%;
     border-radius: 8px;
 
-    .dropdown-menu-button {
-      background-color: transparent;
-      color: white !important;
-      width: 28px;
-      svg {
-        width: 16px;
-        height: 16px;
-      }
-
-      &-open {
-        width: 100%;
-        height: 100%;
-        border: 2px solid var(--border-strong, #7f8c8d);
+    .app-actions-button {
+      &[aria-expanded='true'] {
+        border: 2px solid var(--border-strong);
         border-radius: 8px;
 
         svg {
@@ -113,101 +94,23 @@
       }
     }
   }
+}
 
-  .dropdown-menu {
-    background: none !important;
-    margin-top: 4px;
-    left: -14px;
+.default-app-hint {
+  display: block;
+  box-sizing: border-box;
+  width: 0;
+  min-width: 100%;
+  padding: 4px 12px;
+  color: var(--text-subtle);
 
-    .dropdown-menu-list ul:first-child {
-      background: var(--component-bg-above, #374146);
-      border-radius: 8px;
-      padding: 4px;
+  .default-app-name {
+    color: var(--text-accent);
+    cursor: pointer;
+    outline: none;
 
-      li:last-child {
-        border-top: 1px solid var(--grayscale-dust, #434f54);
-      }
-      .dropdown-menu-item {
-        color: white;
-        height: 28px;
-        padding: 4px 8px;
-        border-radius: 4px;
-        &:hover {
-          background-color: #aeb8b826;
-        }
-
-        span {
-          display: flex;
-          gap: 10px;
-          align-items: center;
-
-          svg {
-            width: 16px;
-            height: 16px;
-            path {
-              fill: white;
-            }
-          }
-        }
-
-        &.danger {
-          $color: var(--feedback-error-default, #ff8878);
-          color: $color;
-          svg {
-            path {
-              fill: $color;
-            }
-          }
-        }
-      }
-    }
-
-    .dropdown-menu-list ul:last-child {
-      margin-top: 4px;
-      background: var(--component-bg-above, #374146);
-      border-radius: 8px;
-      padding: 4px;
-
-      li:first-child {
-        display: none;
-      }
-
-      .dropdown-menu-item {
-        height: auto;
-        background: none !important;
-        padding: 4px 8px;
-        border-radius: 4px;
-
-        .default-app-menu-item {
-          display: flex;
-          gap: 8px;
-          flex-direction: column;
-          cursor: default;
-
-          &-title {
-            display: flex;
-            align-items: center;
-            gap: 8px;
-            width: 100%;
-          }
-
-          &-toggle {
-            margin-left: auto;
-          }
-
-          &-content {
-            color: var(--text-subtle, #c9d2d2);
-            text-align: left;
-
-            .default-app-name {
-              background-color: transparent;
-              border: none;
-              color: var(--text-accent, #25c2c7);
-              cursor: pointer;
-            }
-          }
-        }
-      }
+    &[data-focus-visible] {
+      text-decoration: underline;
     }
   }
 }

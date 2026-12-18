@@ -1,5 +1,11 @@
 import clsx from 'clsx';
-import { useCallback, useContext, useRef } from 'react';
+import {
+  ReactElement,
+  RefObject,
+  useCallback,
+  useContext,
+  useRef,
+} from 'react';
 import { useIntersection } from 'react-use';
 
 import { useI18n } from '../../../../i18n/useI18n';
@@ -24,7 +30,7 @@ export type DevicesMoreThanOneBaseProps = {
   [K in keyof DevicesListBaseProps]: {
     deviceListModality: K;
     searchable?: boolean;
-    promptElement?: JSX.Element | null;
+    promptElement?: ReactElement | null;
     title?: string;
     listHelper?: string;
     markAssociated?: boolean;
@@ -64,15 +70,22 @@ const DevicesMoreThanOne: React.FC<DevicesMoreThanOneProps> = (
   const searchRef = useRef<HTMLDivElement>(null);
   const footerRef = useRef<HTMLDivElement>(null);
 
-  const searchBarIntersection = useIntersection(searchRef, {
-    root: scrollRef.current,
-    threshold: 1,
-  });
+  // react-use types this ref as non-null; useIntersection checks ref.current itself.
+  const searchBarIntersection = useIntersection(
+    searchRef as RefObject<HTMLElement>,
+    {
+      root: scrollRef.current,
+      threshold: 1,
+    },
+  );
 
-  const footerIntersection = useIntersection(footerRef, {
-    root: scrollRef.current,
-    threshold: 1,
-  });
+  const footerIntersection = useIntersection(
+    footerRef as RefObject<HTMLElement>,
+    {
+      root: scrollRef.current,
+      threshold: 1,
+    },
+  );
 
   const searchBarIsPinned =
     searchBarIntersection && searchBarIntersection.intersectionRatio < 1;

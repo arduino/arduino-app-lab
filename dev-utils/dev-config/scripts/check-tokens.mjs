@@ -26,7 +26,6 @@ const PUBLIC = 'ui-packages/ui-components/public';
 const AL_DIRS = [
   'ui-packages/ui-components/lib/components-by-app/app-lab',
   'ui-packages/ui-components/lib/dialogs/app-lab',
-  'ui-packages/ui-components/lib/file-tree',
   'app/core-ui/src/app-lab',
   'standalone-apps/app-lab-desktop',
 ];
@@ -92,7 +91,14 @@ for (const file of scssFiles) {
   for (const token of definitionsIn(read(file))) local.add(token);
 }
 
-const base = new Set([...designSystem, ...cloudEditorOwned, ...local]);
+const reactAriaRuntime = ['--trigger-width', '--trigger-anchor-point'];
+
+const base = new Set([
+  ...designSystem,
+  ...cloudEditorOwned,
+  ...local,
+  ...reactAriaRuntime,
+]);
 const profiles = {
   'cloud-editor': base,
   'app-lab': new Set([...base, ...appLabOwned]),
