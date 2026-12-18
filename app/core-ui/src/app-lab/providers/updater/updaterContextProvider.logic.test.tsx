@@ -2,7 +2,7 @@ import { EventSourceHandlers } from '@cloud-editor-mono/infrastructure';
 import { UpdaterStatus } from '@cloud-editor-mono/ui-components/lib/components-by-app/app-lab';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, renderHook, waitFor } from '@testing-library/react';
-import { PropsWithChildren } from 'react';
+import { PropsWithChildren, ReactElement } from 'react';
 import { IntlProvider } from 'react-intl';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -56,7 +56,7 @@ const domainServices = vi.mocked(
 );
 
 const createWrapper = (messages?: Record<string, string>) =>
-  function UpdaterTestWrapper({ children }: PropsWithChildren): JSX.Element {
+  function UpdaterTestWrapper({ children }: PropsWithChildren): ReactElement {
     const client = new QueryClient({
       defaultOptions: { queries: { retry: false } },
     });

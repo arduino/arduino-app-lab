@@ -78,5 +78,3 @@ if [ ${#problems[@]} -ne 0 ]; then
     error "See standalone-apps/app-lab-desktop/THIRD-PARTY-NOTICES.md for what this guards."
     exit 1
 fi
-
-info "Bundled-binary licences are present and match versions.json"

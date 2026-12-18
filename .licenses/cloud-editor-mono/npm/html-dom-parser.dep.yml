@@ -1,9 +1,9 @@
 ---
 name: html-dom-parser
-version: 4.0.0
+version: 8.0.2
 type: npm
 summary: HTML to DOM parser.
-homepage: 
+homepage:
 license: mit
 licenses:
 - sources: LICENSE

@@ -3,6 +3,7 @@ package agentauth
 import (
 	"bufio"
 	"context"
+	"slices"
 	"strings"
 	"testing"
 
@@ -14,6 +15,17 @@ func TestDeleteSessionCLIRefusesAnAgentWithoutTheCommand(t *testing.T) {
 	err := DeleteSessionCLI(context.Background(), airuntime.AgentClaude, "s1")
 	if err == nil || !strings.Contains(err.Error(), "no CLI command") {
 		t.Errorf("DeleteSessionCLI(claude) = %v, want a refusal naming the missing command", err)
+	}
+}
+
+// With no terminal attached, `codex delete` refuses to delete without --force.
+func TestCodexDeletesASessionThroughItsCLIWithoutAPrompt(t *testing.T) {
+	p, err := profileFor(airuntime.AgentCodex)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want := []string{"delete", "--force"}; !slices.Equal(p.sessionDeleteArgs, want) {
+		t.Errorf("Codex's delete command = %v, want %v", p.sessionDeleteArgs, want)
 	}
 }
 

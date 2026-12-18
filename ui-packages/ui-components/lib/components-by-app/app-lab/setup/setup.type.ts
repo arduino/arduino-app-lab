@@ -1,3 +1,4 @@
+import type { NullableRef } from '../../../common/react';
 import { UseArduinoAccountLogic } from '../account';
 import { BoardItem } from '../board-section';
 import { UseNetworkLogic } from '../network';
@@ -46,7 +47,7 @@ export type UseBoardConfigurationLogic = () => {
 };
 
 export type UseLinuxCredentialsLogic = () => {
-  isVentunoQ: boolean;
+  isUbuntu: boolean;
   userPasswordChecked: boolean;
   userPasswordIsSet: boolean;
   setUserPassword: (
@@ -131,7 +132,7 @@ export type SetupItem = {
 export type SetupSections = {
   [Property in SetupItemId]: (
     logic: SetupContentLogicMap[Property],
-    ref: React.RefObject<{
+    ref: NullableRef<{
       confirm: () => void;
       skip?: () => void;
     }>,

@@ -1,7 +1,7 @@
-import { SelectableFileData } from '@cloud-editor-mono/ide-workbench/lib/editor-tabs-bar/index';
+import { SelectableFileData } from '@cloud-editor-mono/ide-toolkit/lib/editor-tabs-bar/index';
 import { ChevronDown } from '@cloud-editor-mono/images/assets/icons';
 import clsx from 'clsx';
-import { useCallback, useContext } from 'react';
+import { ReactElement, useCallback, useContext } from 'react';
 import { useFilter } from 'react-aria';
 
 import DropdownMenuButton from '../../../essential/dropdown-menu/DropdownMenuButton';
@@ -16,7 +16,7 @@ import FilesList from './FilesList';
 import { newFileMenuSections } from './filesSpec';
 import { filesMessages } from './messages';
 
-export function Files(): JSX.Element {
+export function Files(): ReactElement {
   const {
     files,
     isLoading,

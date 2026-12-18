@@ -75,8 +75,13 @@ import { useOfflineWarningDialogLogic } from './offlineWarningDialog';
 
 const FLASHER_TOOL_URL = 'https://www.arduino.cc/en/software/#flasher-tool';
 const ARDUINO_SUPPORT_URL = 'https://www.arduino.cc/en/contact-us/';
+
 const FLASHER_TUTORIAL_URL =
   'https://docs.arduino.cc/tutorials/BOARD_TYPE/update-image/';
+const TUTORIAL_BOARD_TYPES: Record<string, string> = {
+  'arduino-uno-q': 'uno-q',
+  'arduino-ventuno-q': 'ventuno-q',
+};
 
 const isAgentModePath = (pathname: string): boolean =>
   pathname.startsWith('/ai-assistant');
@@ -304,6 +309,7 @@ export const useMainLogic: UseMainLogic =
 
     const useFlashBoardDialogLogic = (): ReturnType<FlashBoardDialogLogic> => {
       const [open, setOpen] = useState(false);
+      const [isR0Build, setIsR0Build] = useState(false);
 
       const { data: isBoard } = useIsBoard();
 
@@ -325,8 +331,10 @@ export const useMainLogic: UseMainLogic =
         let cancelled = false;
 
         const setNeedsOSUpdateAsync = async (): Promise<void> => {
-          const isR0Build = await boardNeedsImageUpdate();
-          if (cancelled || !isR0Build) return;
+          const isR0 = await boardNeedsImageUpdate();
+          if (cancelled) return;
+          setIsR0Build(isR0);
+          if (!isR0) return;
 
           const needsUpdate = await boardNeedsOSUpdate();
           if (cancelled) return;
@@ -342,6 +350,7 @@ export const useMainLogic: UseMainLogic =
           // Clear any dialog left open for the previously selected board before
           // re-evaluating for the new one.
           setOpen(false);
+          setIsR0Build(false);
           setNeedsOSUpdateAsync();
         }
 
@@ -352,17 +361,21 @@ export const useMainLogic: UseMainLogic =
 
       return {
         open,
+        // An R0 image must be updated: the config flow cannot complete without it.
+        canSkip: !isR0Build,
         onOpenChange: setOpen,
         confirmAction: (): void => {
           setBoardIsFlashing(true);
         },
         openFlasherTutorial: (): void => {
+          const boardType =
+            selectedConnectedBoard?.type.toLowerCase().replaceAll(' ', '-') ||
+            '';
+          const tutorialBoardType =
+            TUTORIAL_BOARD_TYPES[boardType] ?? boardType;
+
           openLinkExternal(
-            FLASHER_TUTORIAL_URL.replace(
-              'BOARD_TYPE',
-              selectedConnectedBoard?.type.toLowerCase().replaceAll(' ', '-') ||
-                '',
-            ),
+            FLASHER_TUTORIAL_URL.replace('BOARD_TYPE', tutorialBoardType),
           );
         },
       };

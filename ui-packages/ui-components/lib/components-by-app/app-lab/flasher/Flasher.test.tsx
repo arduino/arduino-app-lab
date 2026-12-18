@@ -38,7 +38,9 @@ interface FlashControl {
   reject: (reason: unknown) => void;
 }
 
-const renderFlasher = (): {
+const renderFlasher = (
+  canExit = true,
+): {
   close: ReturnType<typeof vi.fn>;
   flash: () => FlashControl;
 } => {
@@ -60,6 +62,7 @@ const renderFlasher = (): {
     loading: false,
     setFlashing: vi.fn(),
     close,
+    canExit,
     getCurrentImage: vi.fn().mockResolvedValue(latest),
     listAvailableImages: vi.fn().mockResolvedValue([latest]),
     getAvailableFreeSpace: vi.fn().mockResolvedValue(ENOUGH_SPACE),
@@ -126,6 +129,16 @@ const flashingProgress: FlashEvent = {
 };
 
 describe('Flasher', () => {
+  it('hides Exit when the board must be updated', () => {
+    renderFlasher(false);
+
+    expect(
+      [...document.querySelectorAll('button')].some((candidate) =>
+        candidate.textContent?.trim().startsWith('Exit'),
+      ),
+    ).toBe(false);
+  });
+
   it('disables Exit while the board is flashing', async () => {
     const { flash } = renderFlasher();
     await startFlashing();

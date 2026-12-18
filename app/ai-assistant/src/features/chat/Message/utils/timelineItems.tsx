@@ -138,7 +138,10 @@ const readFiles = (tool: ToolCallData): string[] => {
   }
   if (tool.kind !== 'read') {
     const file = singleTargetFile(tool.input);
-    return file ? [file] : [];
+    if (file) {
+      return [file];
+    }
+    return (tool.paths ?? []).flatMap((path) => normalizeReadFile(path) ?? []);
   }
 
   const fromInput = collectReadFilesFromInput(tool.input);

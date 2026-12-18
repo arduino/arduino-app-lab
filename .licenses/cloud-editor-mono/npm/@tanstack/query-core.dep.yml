@@ -1,6 +1,6 @@
 ---
 name: "@tanstack/query-core"
-version: 5.101.4
+version: 5.108.3
 type: npm
 summary: The framework agnostic core that powers TanStack Query
 homepage: https://tanstack.com/query

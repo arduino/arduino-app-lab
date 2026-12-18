@@ -44,6 +44,7 @@ export const WhatsNewAdHoc: React.FC<WhatsNewAdHocProps> = ({
     <AppLabDialog
       open={open}
       closeable={false}
+      aria-label={formatMessage(messages.title)}
       classes={{
         body: clsx(styles['dialog-body']),
       }}

@@ -1,4 +1,4 @@
-import { EditorPanelLogic } from '@cloud-editor-mono/ide-workbench/lib/editor-panel/index';
+import { EditorPanelLogic } from '@cloud-editor-mono/ide-toolkit/lib/editor-panel/index';
 
 import { KeywordMap, LspState, SelectableFileData } from '../../shared';
 

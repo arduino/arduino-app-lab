@@ -1,6 +1,6 @@
 ---
 name: "@tanstack/router-core"
-version: 1.115.3
+version: 1.171.39
 type: npm
 summary: Modern and scalable routing for React applications
 homepage: https://tanstack.com/router

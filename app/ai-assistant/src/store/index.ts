@@ -1,6 +1,9 @@
 export type {
   AgentDown,
   AgentDownReason,
+  RuntimeOperation,
+  RuntimeOperationKind,
+  RuntimeOperationState,
   SessionActionError,
 } from './aiAssistantStore';
 export {
@@ -27,3 +30,9 @@ export {
   subscribeWorkspaceAppRenamed,
   useChatStore,
 } from './chatStore';
+export {
+  cancelRuntimeOperation,
+  runRuntimeOperation,
+  takeRuntimeError,
+  takeRuntimeErrors,
+} from './runtimeOperation';

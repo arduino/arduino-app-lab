@@ -8,254 +8,135 @@
 // You should NOT make any changes in this file as it will be overwritten.
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
-// Import Routes
+import { Route as rootRouteImport } from './routes/__root'
+import { Route as IndexRouteImport } from './routes/index'
+import { Route as AccountRouteImport } from './routes/account'
+import { Route as AiAssistantRouteImport } from './routes/ai-assistant'
+import { Route as BricksRouteImport } from './routes/bricks'
+import { Route as ModelsRouteImport } from './routes/models'
+import { Route as SettingsRouteImport } from './routes/settings'
+import { Route as ExamplesIndexRouteImport } from './routes/examples/index'
+import { Route as ExamplesAppIdRouteImport } from './routes/examples/$appId'
+import { Route as InspirationsIndexRouteImport } from './routes/inspirations/index'
+import { Route as LearnIndexRouteImport } from './routes/learn/index'
+import { Route as LearnResourceIdRouteImport } from './routes/learn/$resourceId'
+import { Route as MyAppsIndexRouteImport } from './routes/my-apps/index'
+import { Route as MyAppsAppIdRouteImport } from './routes/my-apps/$appId'
 
-import { Route as rootRoute } from './routes/__root';
-import { Route as SettingsImport } from './routes/settings';
-import { Route as ModelsImport } from './routes/models';
-import { Route as BricksImport } from './routes/bricks';
-import { Route as AiAssistantImport } from './routes/ai-assistant'
-import { Route as AccountImport } from './routes/account';
-import { Route as IndexImport } from './routes/index';
-import { Route as MyAppsIndexImport } from './routes/my-apps/index';
-import { Route as LearnIndexImport } from './routes/learn/index';
-import { Route as InspirationsIndexImport } from './routes/inspirations/index';
-import { Route as ExamplesIndexImport } from './routes/examples/index';
-import { Route as MyAppsAppIdImport } from './routes/my-apps/$appId';
-import { Route as LearnResourceIdImport } from './routes/learn/$resourceId';
-import { Route as ExamplesAppIdImport } from './routes/examples/$appId';
-
-// Create/Update Routes
-
-const SettingsRoute = SettingsImport.update({
-  id: '/settings',
-  path: '/settings',
-  getParentRoute: () => rootRoute,
-} as any);
-
-const ModelsRoute = ModelsImport.update({
-  id: '/models',
-  path: '/models',
-  getParentRoute: () => rootRoute,
-} as any);
-
-const BricksRoute = BricksImport.update({
-  id: '/bricks',
-  path: '/bricks',
-  getParentRoute: () => rootRoute,
-} as any);
-
-const AiAssistantRoute = AiAssistantImport.update({
-  id: '/ai-assistant',
-  path: '/ai-assistant',
-  getParentRoute: () => rootRoute,
-} as any);
-
-const AccountRoute = AccountImport.update({
-  id: '/account',
-  path: '/account',
-  getParentRoute: () => rootRoute,
-} as any);
-
-const IndexRoute = IndexImport.update({
+const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
-  getParentRoute: () => rootRoute,
-} as any);
-
-const MyAppsIndexRoute = MyAppsIndexImport.update({
-  id: '/my-apps/',
-  path: '/my-apps/',
-  getParentRoute: () => rootRoute,
-} as any);
-
-const LearnIndexRoute = LearnIndexImport.update({
-  id: '/learn/',
-  path: '/learn/',
-  getParentRoute: () => rootRoute,
-} as any);
-
-const InspirationsIndexRoute = InspirationsIndexImport.update({
-  id: '/inspirations/',
-  path: '/inspirations/',
-  getParentRoute: () => rootRoute,
-} as any);
-
-const ExamplesIndexRoute = ExamplesIndexImport.update({
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AccountRoute = AccountRouteImport.update({
+  id: '/account',
+  path: '/account',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AiAssistantRoute = AiAssistantRouteImport.update({
+  id: '/ai-assistant',
+  path: '/ai-assistant',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const BricksRoute = BricksRouteImport.update({
+  id: '/bricks',
+  path: '/bricks',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ModelsRoute = ModelsRouteImport.update({
+  id: '/models',
+  path: '/models',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SettingsRoute = SettingsRouteImport.update({
+  id: '/settings',
+  path: '/settings',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ExamplesIndexRoute = ExamplesIndexRouteImport.update({
   id: '/examples/',
   path: '/examples/',
-  getParentRoute: () => rootRoute,
-} as any);
-
-const MyAppsAppIdRoute = MyAppsAppIdImport.update({
-  id: '/my-apps/$appId',
-  path: '/my-apps/$appId',
-  getParentRoute: () => rootRoute,
-} as any);
-
-const LearnResourceIdRoute = LearnResourceIdImport.update({
-  id: '/learn/$resourceId',
-  path: '/learn/$resourceId',
-  getParentRoute: () => rootRoute,
-} as any);
-
-const ExamplesAppIdRoute = ExamplesAppIdImport.update({
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ExamplesAppIdRoute = ExamplesAppIdRouteImport.update({
   id: '/examples/$appId',
   path: '/examples/$appId',
-  getParentRoute: () => rootRoute,
-} as any);
-
-// Populate the FileRoutesByPath interface
-
-declare module '@tanstack/react-router' {
-  interface FileRoutesByPath {
-    '/': {
-      id: '/';
-      path: '/';
-      fullPath: '/';
-      preLoaderRoute: typeof IndexImport;
-      parentRoute: typeof rootRoute;
-    };
-    '/account': {
-      id: '/account';
-      path: '/account';
-      fullPath: '/account';
-      preLoaderRoute: typeof AccountImport;
-      parentRoute: typeof rootRoute;
-    };
-    '/ai-assistant': {
-      id: '/ai-assistant';
-      path: '/ai-assistant';
-      fullPath: '/ai-assistant';
-      preLoaderRoute: typeof AiAssistantImport;
-      parentRoute: typeof rootRoute;
-    };
-    '/bricks': {
-      id: '/bricks';
-      path: '/bricks';
-      fullPath: '/bricks';
-      preLoaderRoute: typeof BricksImport;
-      parentRoute: typeof rootRoute;
-    };
-    '/models': {
-      id: '/models';
-      path: '/models';
-      fullPath: '/models';
-      preLoaderRoute: typeof ModelsImport;
-      parentRoute: typeof rootRoute;
-    };
-    '/settings': {
-      id: '/settings';
-      path: '/settings';
-      fullPath: '/settings';
-      preLoaderRoute: typeof SettingsImport;
-      parentRoute: typeof rootRoute;
-    };
-    '/examples/$appId': {
-      id: '/examples/$appId';
-      path: '/examples/$appId';
-      fullPath: '/examples/$appId';
-      preLoaderRoute: typeof ExamplesAppIdImport;
-      parentRoute: typeof rootRoute;
-    };
-    '/learn/$resourceId': {
-      id: '/learn/$resourceId';
-      path: '/learn/$resourceId';
-      fullPath: '/learn/$resourceId';
-      preLoaderRoute: typeof LearnResourceIdImport;
-      parentRoute: typeof rootRoute;
-    };
-    '/my-apps/$appId': {
-      id: '/my-apps/$appId';
-      path: '/my-apps/$appId';
-      fullPath: '/my-apps/$appId';
-      preLoaderRoute: typeof MyAppsAppIdImport;
-      parentRoute: typeof rootRoute;
-    };
-    '/examples/': {
-      id: '/examples/';
-      path: '/examples';
-      fullPath: '/examples';
-      preLoaderRoute: typeof ExamplesIndexImport;
-      parentRoute: typeof rootRoute;
-    };
-    '/inspirations/': {
-      id: '/inspirations/';
-      path: '/inspirations';
-      fullPath: '/inspirations';
-      preLoaderRoute: typeof InspirationsIndexImport;
-      parentRoute: typeof rootRoute;
-    };
-    '/learn/': {
-      id: '/learn/';
-      path: '/learn';
-      fullPath: '/learn';
-      preLoaderRoute: typeof LearnIndexImport;
-      parentRoute: typeof rootRoute;
-    };
-    '/my-apps/': {
-      id: '/my-apps/';
-      path: '/my-apps';
-      fullPath: '/my-apps';
-      preLoaderRoute: typeof MyAppsIndexImport;
-      parentRoute: typeof rootRoute;
-    };
-  }
-}
-
-// Create and export the route tree
+  getParentRoute: () => rootRouteImport,
+} as any)
+const InspirationsIndexRoute = InspirationsIndexRouteImport.update({
+  id: '/inspirations/',
+  path: '/inspirations/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LearnIndexRoute = LearnIndexRouteImport.update({
+  id: '/learn/',
+  path: '/learn/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LearnResourceIdRoute = LearnResourceIdRouteImport.update({
+  id: '/learn/$resourceId',
+  path: '/learn/$resourceId',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const MyAppsIndexRoute = MyAppsIndexRouteImport.update({
+  id: '/my-apps/',
+  path: '/my-apps/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const MyAppsAppIdRoute = MyAppsAppIdRouteImport.update({
+  id: '/my-apps/$appId',
+  path: '/my-apps/$appId',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
-  '/': typeof IndexRoute;
-  '/account': typeof AccountRoute;
-  '/ai-assistant': typeof AiAssistantRoute;
-  '/bricks': typeof BricksRoute;
-  '/models': typeof ModelsRoute;
-  '/settings': typeof SettingsRoute;
-  '/examples/$appId': typeof ExamplesAppIdRoute;
-  '/learn/$resourceId': typeof LearnResourceIdRoute;
-  '/my-apps/$appId': typeof MyAppsAppIdRoute;
-  '/examples': typeof ExamplesIndexRoute;
-  '/inspirations': typeof InspirationsIndexRoute;
-  '/learn': typeof LearnIndexRoute;
-  '/my-apps': typeof MyAppsIndexRoute;
+  '/': typeof IndexRoute
+  '/account': typeof AccountRoute
+  '/ai-assistant': typeof AiAssistantRoute
+  '/bricks': typeof BricksRoute
+  '/models': typeof ModelsRoute
+  '/settings': typeof SettingsRoute
+  '/examples/$appId': typeof ExamplesAppIdRoute
+  '/learn/$resourceId': typeof LearnResourceIdRoute
+  '/my-apps/$appId': typeof MyAppsAppIdRoute
+  '/examples/': typeof ExamplesIndexRoute
+  '/inspirations/': typeof InspirationsIndexRoute
+  '/learn/': typeof LearnIndexRoute
+  '/my-apps/': typeof MyAppsIndexRoute
 }
-
 export interface FileRoutesByTo {
-  '/': typeof IndexRoute;
-  '/account': typeof AccountRoute;
-  '/ai-assistant': typeof AiAssistantRoute;
-  '/bricks': typeof BricksRoute;
-  '/models': typeof ModelsRoute;
-  '/settings': typeof SettingsRoute;
-  '/examples/$appId': typeof ExamplesAppIdRoute;
-  '/learn/$resourceId': typeof LearnResourceIdRoute;
-  '/my-apps/$appId': typeof MyAppsAppIdRoute;
-  '/examples': typeof ExamplesIndexRoute;
-  '/inspirations': typeof InspirationsIndexRoute;
-  '/learn': typeof LearnIndexRoute;
-  '/my-apps': typeof MyAppsIndexRoute;
+  '/': typeof IndexRoute
+  '/account': typeof AccountRoute
+  '/ai-assistant': typeof AiAssistantRoute
+  '/bricks': typeof BricksRoute
+  '/models': typeof ModelsRoute
+  '/settings': typeof SettingsRoute
+  '/examples/$appId': typeof ExamplesAppIdRoute
+  '/learn/$resourceId': typeof LearnResourceIdRoute
+  '/my-apps/$appId': typeof MyAppsAppIdRoute
+  '/examples': typeof ExamplesIndexRoute
+  '/inspirations': typeof InspirationsIndexRoute
+  '/learn': typeof LearnIndexRoute
+  '/my-apps': typeof MyAppsIndexRoute
 }
-
 export interface FileRoutesById {
-  __root__: typeof rootRoute;
-  '/': typeof IndexRoute;
-  '/account': typeof AccountRoute;
-  '/ai-assistant': typeof AiAssistantRoute;
-  '/bricks': typeof BricksRoute;
-  '/models': typeof ModelsRoute;
-  '/settings': typeof SettingsRoute;
-  '/examples/$appId': typeof ExamplesAppIdRoute;
-  '/learn/$resourceId': typeof LearnResourceIdRoute;
-  '/my-apps/$appId': typeof MyAppsAppIdRoute;
-  '/examples/': typeof ExamplesIndexRoute;
-  '/inspirations/': typeof InspirationsIndexRoute;
-  '/learn/': typeof LearnIndexRoute;
-  '/my-apps/': typeof MyAppsIndexRoute;
+  __root__: typeof rootRouteImport
+  '/': typeof IndexRoute
+  '/account': typeof AccountRoute
+  '/ai-assistant': typeof AiAssistantRoute
+  '/bricks': typeof BricksRoute
+  '/models': typeof ModelsRoute
+  '/settings': typeof SettingsRoute
+  '/examples/$appId': typeof ExamplesAppIdRoute
+  '/learn/$resourceId': typeof LearnResourceIdRoute
+  '/my-apps/$appId': typeof MyAppsAppIdRoute
+  '/examples/': typeof ExamplesIndexRoute
+  '/inspirations/': typeof InspirationsIndexRoute
+  '/learn/': typeof LearnIndexRoute
+  '/my-apps/': typeof MyAppsIndexRoute
 }
-
 export interface FileRouteTypes {
-  fileRoutesByFullPath: FileRoutesByFullPath;
+  fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
     | '/account'
@@ -266,11 +147,11 @@ export interface FileRouteTypes {
     | '/examples/$appId'
     | '/learn/$resourceId'
     | '/my-apps/$appId'
-    | '/examples'
-    | '/inspirations'
-    | '/learn'
-    | '/my-apps';
-  fileRoutesByTo: FileRoutesByTo;
+    | '/examples/'
+    | '/inspirations/'
+    | '/learn/'
+    | '/my-apps/'
+  fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
     | '/account'
@@ -284,7 +165,7 @@ export interface FileRouteTypes {
     | '/examples'
     | '/inspirations'
     | '/learn'
-    | '/my-apps';
+    | '/my-apps'
   id:
     | '__root__'
     | '/'
@@ -299,24 +180,119 @@ export interface FileRouteTypes {
     | '/examples/'
     | '/inspirations/'
     | '/learn/'
-    | '/my-apps/';
-  fileRoutesById: FileRoutesById;
+    | '/my-apps/'
+  fileRoutesById: FileRoutesById
+}
+export interface RootRouteChildren {
+  IndexRoute: typeof IndexRoute
+  AccountRoute: typeof AccountRoute
+  AiAssistantRoute: typeof AiAssistantRoute
+  BricksRoute: typeof BricksRoute
+  ModelsRoute: typeof ModelsRoute
+  SettingsRoute: typeof SettingsRoute
+  ExamplesAppIdRoute: typeof ExamplesAppIdRoute
+  LearnResourceIdRoute: typeof LearnResourceIdRoute
+  MyAppsAppIdRoute: typeof MyAppsAppIdRoute
+  ExamplesIndexRoute: typeof ExamplesIndexRoute
+  InspirationsIndexRoute: typeof InspirationsIndexRoute
+  LearnIndexRoute: typeof LearnIndexRoute
+  MyAppsIndexRoute: typeof MyAppsIndexRoute
 }
 
-export interface RootRouteChildren {
-  IndexRoute: typeof IndexRoute;
-  AccountRoute: typeof AccountRoute;
-  AiAssistantRoute: typeof AiAssistantRoute;
-  BricksRoute: typeof BricksRoute;
-  ModelsRoute: typeof ModelsRoute;
-  SettingsRoute: typeof SettingsRoute;
-  ExamplesAppIdRoute: typeof ExamplesAppIdRoute;
-  LearnResourceIdRoute: typeof LearnResourceIdRoute;
-  MyAppsAppIdRoute: typeof MyAppsAppIdRoute;
-  ExamplesIndexRoute: typeof ExamplesIndexRoute;
-  InspirationsIndexRoute: typeof InspirationsIndexRoute;
-  LearnIndexRoute: typeof LearnIndexRoute;
-  MyAppsIndexRoute: typeof MyAppsIndexRoute;
+declare module '@tanstack/react-router' {
+  interface FileRoutesByPath {
+    '/': {
+      id: '/'
+      path: '/'
+      fullPath: '/'
+      preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/account': {
+      id: '/account'
+      path: '/account'
+      fullPath: '/account'
+      preLoaderRoute: typeof AccountRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/ai-assistant': {
+      id: '/ai-assistant'
+      path: '/ai-assistant'
+      fullPath: '/ai-assistant'
+      preLoaderRoute: typeof AiAssistantRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/bricks': {
+      id: '/bricks'
+      path: '/bricks'
+      fullPath: '/bricks'
+      preLoaderRoute: typeof BricksRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/models': {
+      id: '/models'
+      path: '/models'
+      fullPath: '/models'
+      preLoaderRoute: typeof ModelsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/settings': {
+      id: '/settings'
+      path: '/settings'
+      fullPath: '/settings'
+      preLoaderRoute: typeof SettingsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/examples/': {
+      id: '/examples/'
+      path: '/examples'
+      fullPath: '/examples/'
+      preLoaderRoute: typeof ExamplesIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/examples/$appId': {
+      id: '/examples/$appId'
+      path: '/examples/$appId'
+      fullPath: '/examples/$appId'
+      preLoaderRoute: typeof ExamplesAppIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/inspirations/': {
+      id: '/inspirations/'
+      path: '/inspirations'
+      fullPath: '/inspirations/'
+      preLoaderRoute: typeof InspirationsIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/learn/': {
+      id: '/learn/'
+      path: '/learn'
+      fullPath: '/learn/'
+      preLoaderRoute: typeof LearnIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/learn/$resourceId': {
+      id: '/learn/$resourceId'
+      path: '/learn/$resourceId'
+      fullPath: '/learn/$resourceId'
+      preLoaderRoute: typeof LearnResourceIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/my-apps/': {
+      id: '/my-apps/'
+      path: '/my-apps'
+      fullPath: '/my-apps/'
+      preLoaderRoute: typeof MyAppsIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/my-apps/$appId': {
+      id: '/my-apps/$appId'
+      path: '/my-apps/$appId'
+      fullPath: '/my-apps/$appId'
+      preLoaderRoute: typeof MyAppsAppIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+  }
 }
 
 const rootRouteChildren: RootRouteChildren = {
@@ -333,72 +309,7 @@ const rootRouteChildren: RootRouteChildren = {
   InspirationsIndexRoute: InspirationsIndexRoute,
   LearnIndexRoute: LearnIndexRoute,
   MyAppsIndexRoute: MyAppsIndexRoute,
-};
-
-export const routeTree = rootRoute
-  ._addFileChildren(rootRouteChildren)
-  ._addFileTypes<FileRouteTypes>();
-
-/* ROUTE_MANIFEST_START
-{
-  "routes": {
-    "__root__": {
-      "filePath": "__root.tsx",
-      "children": [
-        "/",
-        "/account",
-        "/ai-assistant",
-        "/bricks",
-        "/models",
-        "/settings",
-        "/examples/$appId",
-        "/learn/$resourceId",
-        "/my-apps/$appId",
-        "/examples/",
-        "/inspirations/",
-        "/learn/",
-        "/my-apps/"
-      ]
-    },
-    "/": {
-      "filePath": "index.tsx"
-    },
-    "/account": {
-      "filePath": "account.tsx"
-    },
-    "/ai-assistant": {
-      "filePath": "ai-assistant.tsx"
-    },
-    "/bricks": {
-      "filePath": "bricks.tsx"
-    },
-    "/models": {
-      "filePath": "models.tsx"
-    },
-    "/settings": {
-      "filePath": "settings.tsx"
-    },
-    "/examples/$appId": {
-      "filePath": "examples/$appId.tsx"
-    },
-    "/learn/$resourceId": {
-      "filePath": "learn/$resourceId.tsx"
-    },
-    "/my-apps/$appId": {
-      "filePath": "my-apps/$appId.tsx"
-    },
-    "/examples/": {
-      "filePath": "examples/index.tsx"
-    },
-    "/inspirations/": {
-      "filePath": "inspirations/index.tsx"
-    },
-    "/learn/": {
-      "filePath": "learn/index.tsx"
-    },
-    "/my-apps/": {
-      "filePath": "my-apps/index.tsx"
-    }
-  }
 }
-ROUTE_MANIFEST_END */
+export const routeTree = rootRouteImport
+  ._addFileChildren(rootRouteChildren)
+  ._addFileTypes<FileRouteTypes>()

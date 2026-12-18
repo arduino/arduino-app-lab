@@ -1,4 +1,3 @@
-/.yarn/releases/** binary
 /.yarn/plugins/** binary
 
 # Checksum-gated vendored bundle: core.autocrlf would rewrite it on checkout and

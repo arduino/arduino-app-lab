@@ -112,60 +112,8 @@
   color: var(--text-default, #fff);
 }
 
-.operation-actions-button {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 0;
-  border: none;
-  border-radius: 4px;
-  background: transparent;
-  color: var(--text-subtle, #c9d2d2);
-  cursor: pointer;
-
-  svg {
-    width: 20px;
-    height: 20px;
-  }
-
-  &:hover {
-    color: var(--text-default, #fff);
-    background-color: var(--component-bg-flexible, rgba(174, 184, 184, 0.15));
-  }
-}
-
-.operation-actions-item {
-  > span {
-    display: flex;
-    width: 100%;
-    min-width: 0;
-    padding: 7px 0;
-    align-items: center;
-    gap: 8px;
-
-    > .operation-action-label {
-      flex: 1;
-      min-width: 0;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-    }
-
-    > svg {
-      flex: 0 0 auto;
-    }
-  }
-
-  &.danger {
-    $color: var(--feedback-error-default, #ff8878);
-    color: $color;
-
-    svg {
-      path {
-        fill: $color;
-      }
-    }
-  }
+.operation-actions-popover {
+  max-width: 228px;
 }
 
 .progress-bar {

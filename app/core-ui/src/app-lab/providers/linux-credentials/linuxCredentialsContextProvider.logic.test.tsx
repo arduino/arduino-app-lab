@@ -1,15 +1,21 @@
 import { BOARD_FQBN } from '@cloud-editor-mono/common';
-import { setUserPassword as apiSetUserPassword } from '@cloud-editor-mono/domain/src/services/services-by-app/app-lab';
+import {
+  getLinuxDistribution,
+  setUserPassword as apiSetUserPassword,
+} from '@cloud-editor-mono/domain/src/services/services-by-app/app-lab';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, renderHook, waitFor } from '@testing-library/react';
 import React, { ReactNode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import TestProviderWrapper from '../../../../tests-setup';
+import { BoardScopedQuery } from '../../boardScopedQuery';
 import { useLinuxCredentials } from './linuxCredentialsContextProvider.logic';
 
 vi.mock(
   '@cloud-editor-mono/domain/src/services/services-by-app/app-lab',
   () => ({
+    getLinuxDistribution: vi.fn().mockResolvedValue(''),
     isUserPasswordSet: vi.fn().mockResolvedValue(false),
     setUserPassword: vi.fn().mockResolvedValue(undefined),
   }),
@@ -140,5 +146,45 @@ describe('useLinuxCredentials - password validation', () => {
       expect(result.current.userPasswordErrorMsg).toBe('Invalid credentials');
     });
     expect(apiSetUserPassword).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('useLinuxCredentials - isUbuntu', () => {
+  const renderWithFreshCache = (): ReturnType<
+    typeof renderHook<ReturnType<typeof useLinuxCredentials>, unknown>
+  > & { queryClient: QueryClient } => {
+    const queryClient = new QueryClient();
+    const rendered = renderHook(() => useLinuxCredentials(), {
+      wrapper: ({ children }) => (
+        <TestProviderWrapper>
+          <QueryClientProvider client={queryClient}>
+            {children}
+          </QueryClientProvider>
+        </TestProviderWrapper>
+      ),
+    });
+    return { ...rendered, queryClient };
+  };
+
+  it('is true when the board reports an Ubuntu distribution', async () => {
+    vi.mocked(getLinuxDistribution).mockResolvedValueOnce('Ubuntu 24.04.1 LTS');
+    const { result } = renderWithFreshCache();
+
+    await waitFor(() => expect(result.current.isUbuntu).toBe(true));
+  });
+
+  it('is false for any other distribution', async () => {
+    vi.mocked(getLinuxDistribution).mockResolvedValueOnce(
+      'Debian GNU/Linux 13 (trixie)',
+    );
+    const { result, queryClient } = renderWithFreshCache();
+
+    await waitFor(() =>
+      expect(
+        queryClient.getQueryState([BoardScopedQuery.LINUX_DISTRIBUTION])
+          ?.status,
+      ).toBe('success'),
+    );
+    expect(result.current.isUbuntu).toBe(false);
   });
 });

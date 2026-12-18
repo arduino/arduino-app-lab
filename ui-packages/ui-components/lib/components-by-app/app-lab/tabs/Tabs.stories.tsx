@@ -4,7 +4,7 @@ import React from 'react';
 import { Tabs } from './';
 
 export default {
-  title: 'App Lab/Tabs',
+  title: 'App Lab Essential/Tabs',
   component: Tabs,
 } as Meta<typeof Tabs>;
 

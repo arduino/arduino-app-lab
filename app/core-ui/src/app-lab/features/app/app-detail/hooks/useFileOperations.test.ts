@@ -48,7 +48,12 @@ vi.mock(
 const renameDir = vi.fn();
 const invalidateDirs = vi.fn();
 
-const renderOps = (): UseFileOperationsReturn => {
+const fetchFile = vi.fn((_path: string) => Promise.resolve());
+const selectFile = vi.fn();
+
+const renderOps = (
+  canReadFile?: (path: string) => boolean,
+): UseFileOperationsReturn => {
   const client = new QueryClient();
   const { result } = renderHook(
     () =>
@@ -58,8 +63,9 @@ const renderOps = (): UseFileOperationsReturn => {
         invalidateDirs,
         unlistDir: vi.fn(),
         renameDir,
-        fetchFile: vi.fn(() => Promise.resolve()),
-        selectFile: vi.fn(),
+        fetchFile,
+        canReadFile,
+        selectFile,
         closeFile: vi.fn(),
       }),
     {
@@ -75,6 +81,28 @@ beforeEach(() => {
   h.subjects.clear();
   h.unsaved.clear();
   h.renameAppFile.mockResolvedValue(undefined);
+});
+
+describe('useFileOperations.openFile', () => {
+  it('reads the file and selects its tab', async () => {
+    await renderOps().openFile('sketch/sketch.ino');
+
+    expect(fetchFile).toHaveBeenCalledWith('sketch/sketch.ino');
+    expect(selectFile).toHaveBeenCalledWith(
+      expect.objectContaining({ fileId: 'sketch/sketch.ino' }),
+    );
+  });
+
+  it('selects a Brick tab without reading a file', async () => {
+    const canReadFile = (path: string): boolean => path !== 'arduino:camera';
+
+    await renderOps(canReadFile).openFile('arduino:camera');
+
+    expect(fetchFile).not.toHaveBeenCalled();
+    expect(selectFile).toHaveBeenCalledWith(
+      expect.objectContaining({ fileId: 'arduino:camera' }),
+    );
+  });
 });
 
 describe('useFileOperations.renameFile', () => {

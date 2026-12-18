@@ -4,7 +4,7 @@ import {
   useExternalStoreRuntime,
 } from '@assistant-ui/react';
 import { Config, setCSSVariable } from '@cloud-editor-mono/common';
-import { codeBlockTags } from '@cloud-editor-mono/ide-workbench/lib/code-mirror/extensions/language/codeBlockHighLightStyle';
+import { codeBlockTags } from '@cloud-editor-mono/ide-toolkit/lib/code-mirror/extensions/language/codeBlockHighLightStyle';
 import {
   Apply,
   ApplyFix,
@@ -22,6 +22,7 @@ import {
   RetrievedDocument,
 } from '@cloud-editor-mono/infrastructure';
 import {
+  ReactElement,
   useCallback,
   useContext,
   useLayoutEffect,
@@ -67,7 +68,7 @@ import {
 const CHAT_PANEL_THREE_HINTS_WIDTH = 386;
 const BUTTON_SCROLL_THRESHOLD = 200;
 
-export function Chat(): JSX.Element {
+export function Chat(): ReactElement {
   const { formatMessage } = useI18n();
   const {
     handleGenAiApplyCode,
@@ -160,7 +161,7 @@ export function Chat(): JSX.Element {
 
   const renderGeneratedSketch = (
     message: GeneratedSketch_GenAiApi,
-  ): JSX.Element => {
+  ): ReactElement => {
     const summaryNode = (
       <div className={styles['summary-node']}>
         <XXSmall title={message.name} bold>
@@ -206,7 +207,7 @@ export function Chat(): JSX.Element {
     );
   };
 
-  const renderCodeBlock = (code: string): JSX.Element => {
+  const renderCodeBlock = (code: string): ReactElement => {
     const summaryNode = (
       <div className={styles['summary-node']}>
         {code ? (
@@ -246,7 +247,7 @@ export function Chat(): JSX.Element {
     );
   };
 
-  const renderDiffBlock = (diff: string): JSX.Element => {
+  const renderDiffBlock = (diff: string): ReactElement => {
     const { blocks } = splitDiff(diff);
 
     return (
@@ -292,7 +293,7 @@ export function Chat(): JSX.Element {
     );
   };
 
-  const renderSurvey = (): JSX.Element => (
+  const renderSurvey = (): ReactElement => (
     <div className={styles['survey-trigger']}>
       <XXSmall>{formatMessage(messages.surveyLabel)} </XXSmall>
       <div className={styles['thumbs-container']}>
@@ -322,7 +323,7 @@ export function Chat(): JSX.Element {
     </div>
   );
 
-  const renderHints = (): JSX.Element => (
+  const renderHints = (): ReactElement => (
     <div className={styles['hints-section']}>
       <XXSmall>{formatMessage(messages.tryHintsMessage)}</XXSmall>
       <div className={styles['hints-container']}>
@@ -353,7 +354,7 @@ export function Chat(): JSX.Element {
     </div>
   );
 
-  const renderSketchPlan = (message: GenAIChatMessage): JSX.Element => {
+  const renderSketchPlan = (message: GenAIChatMessage): ReactElement => {
     const content = !isHumanContent(message.data) ? message.data : [];
     const lastContent = content[content.length - 1].data;
     return isSketchPlanContent(lastContent) ? (
@@ -394,7 +395,7 @@ export function Chat(): JSX.Element {
     );
   };
 
-  const renderScrollButton = (): JSX.Element => (
+  const renderScrollButton = (): ReactElement => (
     <div className={styles['scroll-to-bottom-container']}>
       <IconButton
         Icon={ArrowDown}
@@ -411,7 +412,7 @@ export function Chat(): JSX.Element {
     </div>
   );
 
-  const upgradePlanBanner = (): JSX.Element => {
+  const upgradePlanBanner = (): ReactElement => {
     return (
       <div className={styles['upgrade-plan-banner']}>
         <div className={styles['upgrade-plan-banner-label']}>
@@ -448,7 +449,7 @@ export function Chat(): JSX.Element {
 
   const renderSources = (
     retrievedDocuments: RetrievedDocument[],
-  ): JSX.Element => {
+  ): ReactElement => {
     return (
       <div className={styles['retrieved-documents']}>
         <XXSmall>{formatMessage(messages.references)}</XXSmall>
@@ -477,7 +478,7 @@ export function Chat(): JSX.Element {
   const renderAssistantMessages = (
     message: GenAIChatMessage,
     key: number,
-  ): JSX.Element => {
+  ): ReactElement => {
     if (isHumanContent(message.data)) {
       return (
         <div key={key} className={styles['user-message-container']}>

@@ -44,7 +44,8 @@ export function useSerialMonitorLogic(): ReturnType<SerialMonitorLogic> {
     };
 
     const serialMonitor$ = getSerialMonitor$(
-      status,
+      status === SerialMonitorStatus.Starting ||
+        status === SerialMonitorStatus.Active,
       portName,
       baudRate,
       onReady,

@@ -1,4 +1,4 @@
-import io from 'socket.io-client';
+import io, { Socket } from 'socket.io-client';
 
 import { daemonState, setAgentDaemonState } from '../daemon/state';
 import { AgentDaemonStateKeys } from '../daemon/state.type';
@@ -8,11 +8,11 @@ export function resetSocketHandlers(): void {
   const { socket } = daemonState;
   if (socket) {
     socket.removeAllListeners();
-    (socket as SocketIOClient.Socket & { destroy?: () => void }).destroy?.();
+    (socket as unknown as { destroy?: () => void }).destroy?.();
   }
 }
 
-function setupSocketEvents(socket: SocketIOClient.Socket): void {
+function setupSocketEvents(socket: Socket): void {
   const { socketEventsAreSet } = daemonState;
   if (socketEventsAreSet) return;
 
@@ -28,12 +28,12 @@ function setupSocketEvents(socket: SocketIOClient.Socket): void {
   setAgentDaemonState({ socketEventsAreSet: true });
 }
 
-function instantiateWebSocket(address: string): SocketIOClient.Socket {
+function instantiateWebSocket(address: string): Socket {
   const clientSocket = io(address, { transports: ['websocket'] });
   return clientSocket;
 }
 
-function getWebSocket(wsAddress: string): SocketIOClient.Socket {
+function getWebSocket(wsAddress: string): Socket {
   let { socket } = daemonState;
   if (socket) return socket;
 

@@ -1,0 +1,38 @@
+.trigger {
+  display: flex;
+  flex-shrink: 0;
+}
+
+.button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: var(--component-bg-flexible);
+  color: var(--text-default);
+  cursor: default;
+
+  &:focus-visible {
+    outline: 2px solid var(--border-strong);
+    outline-offset: 1px;
+  }
+
+  svg path {
+    fill: currentColor;
+  }
+}
+
+// The role selector outranks the tooltip's own card padding and radius,
+// which come from stylesheets whose load order is not fixed.
+.popover[role='tooltip'] {
+  width: 288px;
+  max-width: none;
+  padding: 16px 24px;
+  border-radius: 3px;
+  background-color: var(--surface-bg-above);
+  box-shadow: 0 4px 20px var(--shadow-overlay);
+}

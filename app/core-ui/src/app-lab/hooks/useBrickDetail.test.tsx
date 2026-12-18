@@ -1,17 +1,26 @@
-import { AIModelItem, BrickDetails } from '@cloud-editor-mono/infrastructure';
+import {
+  AIModelItem,
+  BrickDetails,
+  EIProject,
+} from '@cloud-editor-mono/infrastructure';
 import { BrickDetailModel } from '@cloud-editor-mono/ui-components/lib/components-by-app/app-lab';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { renderHook, waitFor } from '@testing-library/react';
-import { ReactNode } from 'react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { act, renderHook, waitFor } from '@testing-library/react';
+import { ReactElement, ReactNode } from 'react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { BoardScopedQuery } from '../boardScopedQuery';
 import {
   AiModelsContext,
   AiModelsContextValue,
 } from '../providers/ai-models/aiModelsContext';
+import { useBoardResourcesStore } from '../store/boardResources';
 import { plainModelId } from '../utils/modelId';
-import { useBrickDetailLogic } from './useBrickDetail';
+import { toRawReadmeUrl, useBrickDetailLogic } from './useBrickDetail';
+
+vi.mock('@tanstack/react-router', () => ({
+  useNavigate: (): (() => void) => vi.fn(),
+}));
 
 vi.mock(
   '@cloud-editor-mono/domain/src/services/services-by-app/app-lab',
@@ -26,11 +35,18 @@ vi.mock(
       getAppDetail: vi.fn(),
       getAppBrickInstance: vi.fn(),
       getAppBricks: vi.fn(),
+      getFileContent: vi.fn(),
       updateAppBrick: vi.fn(),
       deleteAIModel: vi.fn(),
     };
   },
 );
+
+vi.mock('./useCurrentSection', () => ({
+  useCurrentBreadcrumbId: vi.fn(() => undefined),
+}));
+
+const { useCurrentBreadcrumbId } = await import('./useCurrentSection');
 
 const domainServices = vi.mocked(
   await import(
@@ -109,6 +125,7 @@ const brick = (models: AIModelItem[]): BrickDetails => ({
 
 let queryClient: QueryClient;
 let installedModels: AIModelItem[];
+let eiProjects: EIProject[] = [];
 
 const aiModelsValue = (): AiModelsContextValue =>
   ({
@@ -120,7 +137,7 @@ const aiModelsValue = (): AiModelsContextValue =>
       installedModels.find(
         (m) => m.id === modelId || plainModelId(m) === modelId,
       ),
-    getEIProjectsByBrickType: () => [],
+    getEIProjectsByBrickType: () => eiProjects,
     downloadImpulse: vi.fn(),
     enabledEIAutoRefresh: vi.fn(),
     openAndAssociateToDevice: vi.fn(),
@@ -129,7 +146,7 @@ const aiModelsValue = (): AiModelsContextValue =>
     downloadAIModelSSE: vi.fn(),
   } as unknown as AiModelsContextValue);
 
-const wrapper = ({ children }: { children: ReactNode }): JSX.Element => (
+const wrapper = ({ children }: { children: ReactNode }): ReactElement => (
   <QueryClientProvider client={queryClient}>
     <AiModelsContext.Provider value={aiModelsValue()}>
       {children}
@@ -148,6 +165,181 @@ const renderModels = async (): Promise<BrickDetailModel[]> => {
   await waitFor(() => expect(result.current.models?.length).toBeGreaterThan(0));
   return result.current.models ?? [];
 };
+
+describe('useBrickDetailLogic model storage', () => {
+  const GiB = 1024 ** 3;
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    queryClient = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+    installedModels = [];
+    useBoardResourcesStore.getState().reset();
+  });
+
+  afterEach(() => {
+    act(() => useBoardResourcesStore.getState().reset());
+  });
+
+  it.each([
+    {
+      label: 'less than 1 GB remains',
+      used: 6.1 * GiB,
+      size: 3 * GiB,
+      expected: { severity: 'warning', available: '0.90' },
+    },
+    {
+      label: 'exactly 1 GB remains',
+      used: 6 * GiB,
+      size: 3 * GiB,
+      expected: undefined,
+    },
+    {
+      label: 'more than 1 GB remains',
+      used: 5 * GiB,
+      size: 3 * GiB,
+      expected: undefined,
+    },
+    {
+      label: 'the model does not fit',
+      used: 8 * GiB,
+      size: 3 * GiB,
+      expected: { severity: 'error', available: '2.00' },
+    },
+    {
+      label: 'the model exactly fits',
+      used: 7 * GiB,
+      size: 3 * GiB,
+      expected: { severity: 'warning', available: '0.00' },
+    },
+    {
+      label: 'rounded values hide insufficient space',
+      used: 7 * GiB + 1,
+      size: 3 * GiB,
+      expected: { severity: 'error', available: '3.00' },
+    },
+    {
+      label: 'the model size is unknown on a full disk',
+      used: 10 * GiB,
+      size: undefined,
+      expected: { severity: 'warning', available: '0.00' },
+    },
+    {
+      label: 'the model size is unknown with 200 MB free',
+      used: 10 * GiB - 200 * 1024 ** 2,
+      size: undefined,
+      expected: { severity: 'warning', available: '0.20' },
+    },
+    {
+      label: 'the model size is unknown with one byte below 0.5 GB free',
+      used: 9.5 * GiB + 1,
+      size: undefined,
+      expected: { severity: 'warning', available: '0.50' },
+    },
+    {
+      label: 'the model size is unknown with exactly 0.5 GB free',
+      used: 9.5 * GiB,
+      size: undefined,
+      expected: undefined,
+    },
+    {
+      label: 'the model size is unknown with 0.75 GB free',
+      used: 9.25 * GiB,
+      size: undefined,
+      expected: undefined,
+    },
+    {
+      label: 'the model size is zero',
+      used: 10 * GiB,
+      size: 0,
+      expected: undefined,
+    },
+  ])('reports storage when $label', async ({ used, size, expected }) => {
+    const item = makeModel({ ...CURATED_MODEL, size });
+    installedModels = [item];
+    domainServices.getBrickDetails.mockResolvedValue(brick([item]));
+    useBoardResourcesStore.setState({
+      resources: { homeDisk: { used, total: 10 * GiB } },
+    });
+    const { result } = renderLogic();
+    await waitFor(() => expect(result.current.models).toHaveLength(1));
+
+    const warning = result.current.diskUsageWarning(item.id);
+    if (!expected) {
+      expect(warning).toBeUndefined();
+      return;
+    }
+    expect(warning).toMatchObject({ ...expected, total: '10.00' });
+  });
+
+  it('omits storage information until board capacity is known', async () => {
+    const item = makeModel({ ...CURATED_MODEL, size: 3 * GiB });
+    installedModels = [item];
+    domainServices.getBrickDetails.mockResolvedValue(brick([item]));
+    const { result } = renderLogic();
+    await waitFor(() => expect(result.current.models).toHaveLength(1));
+    expect(result.current.diskUsageWarning(item.id)).toBeUndefined();
+  });
+
+  it('warns for an Edge Impulse project row without a size when space is low', async () => {
+    installedModels = [USER_EI_MODEL];
+    domainServices.getBrickDetails.mockResolvedValue(brick([]));
+    useBoardResourcesStore.setState({
+      resources: {
+        homeDisk: { used: 10 * GiB - 200 * 1024 ** 2, total: 10 * GiB },
+      },
+    });
+    const { result } = renderLogic();
+    await waitFor(() => expect(result.current.models).toHaveLength(1));
+
+    expect(result.current.diskUsageWarning('717280')).toMatchObject({
+      severity: 'warning',
+      available: '0.20',
+      total: '10.00',
+    });
+    expect(result.current.diskUsageWarning('unknown')).toBeUndefined();
+  });
+
+  it('keeps the model action callbacks and warnings stable across a render', async () => {
+    const item = makeModel({ ...CURATED_MODEL, size: 3 * GiB });
+    installedModels = [item];
+    domainServices.getBrickDetails.mockResolvedValue(brick([item]));
+    useBoardResourcesStore.setState({
+      resources: { homeDisk: { used: 9 * GiB, total: 10 * GiB } },
+    });
+    // One context value for every render, as the memoised provider gives.
+    const value = aiModelsValue();
+    const stableWrapper = ({
+      children,
+    }: {
+      children: ReactNode;
+    }): ReactElement => (
+      <QueryClientProvider client={queryClient}>
+        <AiModelsContext.Provider value={value}>
+          {children}
+        </AiModelsContext.Provider>
+      </QueryClientProvider>
+    );
+    const { result, rerender } = renderHook(
+      () => useBrickDetailLogic(BRICK_ID),
+      { wrapper: stableWrapper },
+    );
+    await waitFor(() => expect(result.current.models).toHaveLength(1));
+    const before = result.current;
+    const warning = before.diskUsageWarning(item.id);
+    expect(warning).toBeDefined();
+
+    rerender();
+
+    expect(result.current.removeModel).toBe(before.removeModel);
+    expect(result.current.isModelInstalledInApp).toBe(
+      before.isModelInstalledInApp,
+    );
+    expect(result.current.diskUsageWarning).toBe(before.diskUsageWarning);
+    expect(result.current.diskUsageWarning(item.id)).toBe(warning);
+  });
+});
 
 describe('useBrickDetailLogic models', () => {
   beforeEach(() => {
@@ -170,6 +362,82 @@ describe('useBrickDetailLogic models', () => {
     expect(listed[0].origin).toBe('curated');
     // Never regrouped under the project its metadata names.
     expect(models.some((m) => m.id === '948887')).toBe(false);
+  });
+
+  it('gives each impulse of a linked project the model id it installs as', async () => {
+    eiProjects = [
+      {
+        id: 1034232,
+        name: 'Hey Arduino',
+        description: '',
+        impulses: [{ id: 1, name: 'Impulse 1' }],
+      } as unknown as EIProject,
+    ];
+    try {
+      domainServices.getBrickDetails.mockResolvedValue(brick([]));
+
+      const models = await renderModels();
+
+      expect(models[0].edgeImpulseProps?.impulses).toEqual([
+        expect.objectContaining({
+          id: '1',
+          isInstalled: false,
+          // base64url of `ei-model-1034232-1`, as a current daemon sends it
+          modelId: 'ZWktbW9kZWwtMTAzNDIzMi0x',
+        }),
+      ]);
+    } finally {
+      eiProjects = [];
+    }
+  });
+
+  it.each([
+    {
+      daemon: 'a current daemon',
+      instanceModel: 'ZWktbW9kZWwtMTAzNDIzMi0x',
+    },
+    { daemon: 'an older daemon', instanceModel: 'ei-model-1034232-1' },
+  ])(
+    'spells an impulse model id as $daemon spells the brick model',
+    async ({ instanceModel }) => {
+      eiProjects = [
+        {
+          id: 1034232,
+          name: 'Hey Arduino',
+          description: '',
+          impulses: [{ id: 1, name: 'Impulse 1' }],
+        } as unknown as EIProject,
+      ];
+      try {
+        domainServices.getBrickDetails.mockResolvedValue(brick([]));
+        domainServices.getAppBricks.mockResolvedValue([{ id: BRICK_ID }]);
+        domainServices.getAppBrickInstance.mockResolvedValue({
+          id: BRICK_ID,
+          model: instanceModel,
+        });
+
+        const { result } = renderLogic('app-1');
+        await waitFor(() =>
+          expect(
+            result.current.models?.[0]?.edgeImpulseProps?.impulses[0]?.modelId,
+          ).toBe(instanceModel),
+        );
+      } finally {
+        eiProjects = [];
+      }
+    },
+  );
+
+  it('does not ask for the app instance of a Brick the app does not use', async () => {
+    domainServices.getBrickDetails.mockResolvedValue(brick([]));
+    domainServices.getAppBricks.mockResolvedValue([]);
+
+    renderLogic('app-1');
+
+    await waitFor(() =>
+      expect(domainServices.getAppBricks).toHaveBeenCalledWith('app-1'),
+    );
+    expect(domainServices.getAppBrickInstance).not.toHaveBeenCalled();
   });
 
   it('groups a model trained on the user own Edge Impulse account by project', async () => {
@@ -220,6 +488,74 @@ describe('useBrickDetailLogic models', () => {
     expect(models).toHaveLength(1);
     expect(models[0].id).toBe(NO_ORIGIN_MODEL.id);
     expect(models[0].edgeImpulseProps).toBeUndefined();
+  });
+});
+
+describe('useBrickDetailLogic Edge Impulse models and the Brick frameworks', () => {
+  const LLM_BRICK_ID = 'arduino:llm';
+
+  const renderBrickModels = async (
+    details: BrickDetails,
+  ): Promise<BrickDetailModel[]> => {
+    domainServices.getBrickDetails.mockResolvedValue(details);
+    const { result } = renderHook(
+      () => useBrickDetailLogic(details.id ?? '', undefined),
+      { wrapper },
+    );
+    await waitFor(() => expect(result.current.brick).toBeDefined());
+    return result.current.models ?? [];
+  };
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    queryClient = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+    eiProjects = [
+      {
+        id: 1034232,
+        name: 'Empty project',
+        description: '',
+        impulses: [],
+      } as unknown as EIProject,
+    ];
+    installedModels = [
+      { ...USER_EI_MODEL, brick_ids: [LLM_BRICK_ID, BRICK_ID] },
+    ];
+  });
+
+  afterEach(() => {
+    eiProjects = [];
+  });
+
+  it.each([
+    {
+      cli: 'a CLI that sends ai_frameworks_compatibility',
+      extra: { ai_frameworks_compatibility: ['llamacpp'] },
+    },
+    { cli: 'a CLI older than 0.14.0', extra: {} },
+  ])(
+    'lists no Edge Impulse model for a Brick without Edge Impulse, on $cli',
+    async ({ extra }) => {
+      const models = await renderBrickModels({
+        id: LLM_BRICK_ID,
+        name: 'LLM',
+        author: 'Arduino',
+        compatible_models: [],
+        ...extra,
+      });
+
+      expect(models).toEqual([]);
+    },
+  );
+
+  it('lists the Edge Impulse models of a Brick that declares Edge Impulse', async () => {
+    const models = await renderBrickModels({
+      ...brick([]),
+      ai_frameworks_compatibility: ['edgeimpulse'],
+    });
+
+    expect(models.map((m) => m.id).sort()).toEqual(['1034232', '717280']);
   });
 });
 
@@ -351,7 +687,7 @@ describe('useBrickDetailLogic brick details cache', () => {
   let downloadAIModelSSE: AiModelsContextValue['downloadAIModelSSE'];
   let installAIModelSSE: AiModelsContextValue['installAIModelSSE'];
 
-  const linkWrapper = ({ children }: { children: ReactNode }): JSX.Element => (
+  const linkWrapper = ({ children }: { children: ReactNode }): ReactElement => (
     <QueryClientProvider client={queryClient}>
       <AiModelsContext.Provider
         value={{ ...aiModelsValue(), downloadAIModelSSE, installAIModelSSE }}
@@ -366,7 +702,6 @@ describe('useBrickDetailLogic brick details cache', () => {
   // cache write is done.
   const renderLinkLogic = async (
     brickInApp = true,
-    onModelInstalled?: (modelId: string) => void,
   ): Promise<
     ReturnType<typeof renderHook<ReturnType<typeof useBrickDetailLogic>, void>>
   > => {
@@ -374,7 +709,7 @@ describe('useBrickDetailLogic brick details cache', () => {
     domainServices.getAppBricks.mockResolvedValue(appBricks);
     queryClient.setQueryData([BoardScopedQuery.APP_BRICKS, 'app-1'], appBricks);
     const rendered = renderHook(
-      () => useBrickDetailLogic(LLM_BRICK_ID, 'app-1', onModelInstalled),
+      () => useBrickDetailLogic(LLM_BRICK_ID, 'app-1'),
       { wrapper: linkWrapper },
     );
     await waitFor(() =>
@@ -438,11 +773,10 @@ describe('useBrickDetailLogic brick details cache', () => {
     expect(queryClient.getQueryData(BRICK_DETAILS_KEY)).toBeUndefined();
   });
 
-  // In the Add Brick dialog the brick is added to the app only on "Add", and
-  // the daemon answers 500 to a model update for a brick the app does not have.
-  it('selects the model in the dialog instead of updating a brick not in the app yet', async () => {
-    const onModelInstalled = vi.fn();
-    const { result } = await renderLinkLogic(false, onModelInstalled);
+  // The daemon answers 500 to a model update for a brick the app does not
+  // have yet.
+  it('does not update a brick that is not in the app yet', async () => {
+    const { result } = await renderLinkLogic(false);
 
     await result.current.addHuggingFaceModelDialogProps?.downloadModel(
       LINK_URL,
@@ -450,14 +784,16 @@ describe('useBrickDetailLogic brick details cache', () => {
     resolveStream(LINKED_USER_MODEL);
 
     await waitFor(() =>
-      expect(onModelInstalled).toHaveBeenCalledWith(LINKED_USER_MODEL.id),
+      expect(
+        queryClient.getQueryData<BrickDetails>(BRICK_DETAILS_KEY)
+          ?.compatible_models,
+      ).toEqual([LINKED_USER_MODEL]),
     );
     expect(domainServices.updateAppBrick).not.toHaveBeenCalled();
   });
 
   it('sets the model in use on a brick already in the app', async () => {
-    const onModelInstalled = vi.fn();
-    const { result } = await renderLinkLogic(true, onModelInstalled);
+    const { result } = await renderLinkLogic(true);
 
     await result.current.addHuggingFaceModelDialogProps?.downloadModel(
       LINK_URL,
@@ -471,22 +807,19 @@ describe('useBrickDetailLogic brick details cache', () => {
         { model: LINKED_USER_MODEL.id },
       ),
     );
-    expect(onModelInstalled).not.toHaveBeenCalled();
   });
 
-  it('selects a catalog model in the dialog instead of updating a brick not in the app yet', async () => {
-    const onModelInstalled = vi.fn();
-    const { result } = await renderLinkLogic(false, onModelInstalled);
+  it('does not update a brick that is not in the app yet after a catalog model install', async () => {
+    const { result } = await renderLinkLogic(false);
 
     await result.current.downloadGenericModel?.(LINKED_USER_MODEL.id);
 
-    expect(onModelInstalled).toHaveBeenCalledWith(LINKED_USER_MODEL.id);
+    expect(installAIModelSSE).toHaveBeenCalledWith(LINKED_USER_MODEL.id);
     expect(domainServices.updateAppBrick).not.toHaveBeenCalled();
   });
 
   it('sets the model in use when the brick is added while the download runs', async () => {
-    const onModelInstalled = vi.fn();
-    const { result } = await renderLinkLogic(false, onModelInstalled);
+    const { result } = await renderLinkLogic(false);
 
     await result.current.addHuggingFaceModelDialogProps?.downloadModel(
       LINK_URL,
@@ -504,7 +837,6 @@ describe('useBrickDetailLogic brick details cache', () => {
         { model: LINKED_USER_MODEL.id },
       ),
     );
-    expect(onModelInstalled).not.toHaveBeenCalled();
   });
 });
 
@@ -605,6 +937,261 @@ describe('useBrickDetailLogic Hugging Face model already installed', () => {
   });
 });
 
+describe('useBrickDetailLogic readme', () => {
+  const README_URL = 'https://github.com/acme/blink/blob/main/README.md';
+  const RAW_README_URL =
+    'https://raw.githubusercontent.com/acme/blink/main/README.md';
+  const fetchMock = vi.fn();
+
+  const respond = (body: string, contentType = 'text/plain'): Response =>
+    new Response(body, { headers: { 'content-type': contentType } });
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    queryClient = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+    installedModels = [];
+    fetchMock.mockReset();
+    vi.stubGlobal('fetch', fetchMock);
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('shows the readme the CLI sends, without a request', async () => {
+    domainServices.getBrickDetails.mockResolvedValue({
+      ...brick([]),
+      readme: '# From the board',
+      readme_url: README_URL,
+    });
+
+    const { result } = renderLogic();
+
+    await waitFor(() => expect(result.current.readme).toBe('# From the board'));
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('fetches readme_url when the CLI sends no readme', async () => {
+    fetchMock.mockResolvedValue(respond('# From the index'));
+    domainServices.getBrickDetails.mockResolvedValue({
+      ...brick([]),
+      readme: '',
+      readme_url: README_URL,
+    });
+
+    const { result } = renderLogic();
+
+    await waitFor(() => expect(result.current.readme).toBe('# From the index'));
+    expect(fetchMock).toHaveBeenCalledWith(RAW_README_URL);
+  });
+
+  it('shows no readme when readme_url answers with an HTML page', async () => {
+    fetchMock.mockResolvedValue(respond('<html></html>', 'text/html'));
+    domainServices.getBrickDetails.mockResolvedValue({
+      ...brick([]),
+      readme: '',
+      readme_url: README_URL,
+    });
+
+    const { result } = renderLogic();
+
+    await waitFor(() =>
+      expect(
+        queryClient.getQueryState([
+          BoardScopedQuery.GET_BRICK_README,
+          BRICK_ID,
+          README_URL,
+        ])?.status,
+      ).toBe('success'),
+    );
+    expect(result.current.readme).toBeNull();
+  });
+
+  it('reports a readme error when the readme_url request fails', async () => {
+    fetchMock.mockResolvedValue(new Response('', { status: 404 }));
+    domainServices.getBrickDetails.mockResolvedValue({
+      ...brick([]),
+      readme: '',
+      readme_url: README_URL,
+    });
+
+    const { result } = renderLogic();
+
+    await waitFor(() =>
+      expect(
+        queryClient.getQueryState([
+          BoardScopedQuery.GET_BRICK_README,
+          BRICK_ID,
+          README_URL,
+        ])?.status,
+      ).toBe('error'),
+    );
+    expect(result.current.readme).toBeNull();
+    expect(result.current.isReadmeOffline).toBe(false);
+    expect(result.current.isReadmeError).toBe(true);
+  });
+
+  it('reports the readme as offline when the request gets no response', async () => {
+    fetchMock.mockRejectedValue(new TypeError('Failed to fetch'));
+    domainServices.getBrickDetails.mockResolvedValue({
+      ...brick([]),
+      readme: '',
+      readme_url: README_URL,
+    });
+
+    const { result } = renderLogic();
+
+    await waitFor(() => expect(result.current.isReadmeOffline).toBe(true));
+    expect(result.current.readme).toBeNull();
+    expect(result.current.isReadmeError).toBe(false);
+  });
+
+  it('reports the readme as loading until readme_url answers', async () => {
+    let answerReadme: (response: Response) => void = () => undefined;
+    fetchMock.mockReturnValue(
+      new Promise((resolve) => {
+        answerReadme = resolve;
+      }),
+    );
+    domainServices.getBrickDetails.mockResolvedValue({
+      ...brick([]),
+      readme: '',
+      readme_url: README_URL,
+    });
+
+    const { result } = renderLogic();
+
+    await waitFor(() => expect(fetchMock).toHaveBeenCalled());
+    expect(result.current.isBrickLoading).toBe(false);
+    expect(result.current.isReadmeLoading).toBe(true);
+
+    act(() => answerReadme(respond('# From the index')));
+
+    await waitFor(() => expect(result.current.readme).toBe('# From the index'));
+    expect(result.current.isReadmeLoading).toBe(false);
+  });
+
+  it('stays loading until the instance of an App own Brick answers', async () => {
+    domainServices.getBrickDetails.mockRejectedValue(new Error('404'));
+    domainServices.getAppBricks.mockResolvedValue([{ id: BRICK_ID }]);
+    let answerInstance: (value: { id: string; readme: string }) => void = () =>
+      undefined;
+    domainServices.getAppBrickInstance.mockReturnValue(
+      new Promise((resolve) => {
+        answerInstance = resolve;
+      }),
+    );
+
+    const { result } = renderLogic('app-1');
+
+    await waitFor(() =>
+      expect(
+        queryClient.getQueryState([
+          BoardScopedQuery.GET_BRICK_DETAILS,
+          BRICK_ID,
+        ])?.status,
+      ).toBe('error'),
+    );
+    expect(result.current.isBrickLoading).toBe(true);
+    expect(result.current.readme).toBeNull();
+
+    act(() => answerInstance({ id: BRICK_ID, readme: '# My Brick' }));
+
+    await waitFor(() => expect(result.current.isBrickLoading).toBe(false));
+    expect(result.current.readme).toBe('# My Brick');
+  });
+});
+
+describe('useBrickDetailLogic documentation after an install', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    queryClient = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+    installedModels = [];
+    domainServices.getFileContent.mockImplementation(async (path: string) =>
+      path === '/bricks/blink/API.md' ? '# API' : 'print("blink")',
+    );
+  });
+
+  it('loads the API docs and examples the refetched Brick names', async () => {
+    domainServices.getBrickDetails.mockResolvedValue(brick([]));
+    const { result } = renderLogic();
+    await waitFor(() =>
+      expect(
+        queryClient.getQueryState([
+          BoardScopedQuery.GET_BRICK_API_DOCS,
+          BRICK_ID,
+          undefined,
+        ])?.status,
+      ).toBe('success'),
+    );
+    expect(result.current.apiDocs).toBeNull();
+
+    domainServices.getBrickDetails.mockResolvedValue({
+      ...brick([]),
+      api_docs_path: '/bricks/blink/API.md',
+      code_examples: [{ name: 'Blink', path: '/bricks/blink/main.py' }],
+    });
+    await act(() =>
+      queryClient.invalidateQueries({
+        queryKey: [BoardScopedQuery.GET_BRICK_DETAILS, BRICK_ID],
+      }),
+    );
+
+    await waitFor(() => expect(result.current.apiDocs).toBe('# API'));
+    await waitFor(() =>
+      expect(result.current.examples?.[0]?.content).toBe(
+        '```python\nprint("blink")\n```',
+      ),
+    );
+  });
+});
+
+describe('toRawReadmeUrl', () => {
+  it('turns a GitHub blob page into its raw file', () => {
+    expect(
+      toRawReadmeUrl(
+        'https://github.com/arduino/arduino-app-lab/blob/main/README.md',
+      ),
+    ).toBe(
+      'https://raw.githubusercontent.com/arduino/arduino-app-lab/main/README.md',
+    );
+  });
+
+  it('keeps the ref and a nested path', () => {
+    expect(
+      toRawReadmeUrl(
+        'https://github.com/acme/blink/blob/v1.2.0/docs/README.md',
+      ),
+    ).toBe(
+      'https://raw.githubusercontent.com/acme/blink/v1.2.0/docs/README.md',
+    );
+  });
+
+  it('turns a readme_url of the shape the CLI sends into its raw file', () => {
+    expect(
+      toRawReadmeUrl(
+        'https://github.com/acme/ambient-light-brick/blob/1.2.1/src/ambient_light/README.md',
+      ),
+    ).toBe(
+      'https://raw.githubusercontent.com/acme/ambient-light-brick/1.2.1/src/ambient_light/README.md',
+    );
+  });
+
+  it('leaves other URLs unchanged', () => {
+    const urls = [
+      'https://raw.githubusercontent.com/acme/blink/main/README.md',
+      'https://github.com/acme/blink',
+      'https://example.com/acme/blink/README.md',
+      'not a url',
+    ];
+    urls.forEach((url) => expect(toRawReadmeUrl(url)).toBe(url));
+  });
+});
+
 describe('useBrickDetailLogic train new model visibility', () => {
   const renderBrick = async (
     brickId: string,
@@ -629,6 +1216,7 @@ describe('useBrickDetailLogic train new model visibility', () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
+    vi.mocked(useCurrentBreadcrumbId).mockReturnValue(undefined);
     queryClient = new QueryClient({
       defaultOptions: { queries: { retry: false } },
     });
@@ -683,7 +1271,38 @@ describe('useBrickDetailLogic train new model visibility', () => {
     );
 
     expect(logic.isReadOnlyApp).toBe(true);
+    expect(logic.isLockedApp).toBe(false);
     expect(logic.trainNewModelEnabled).toBe(false);
+  });
+
+  it('locks every model of an example opened from Inspirations', async () => {
+    vi.mocked(useCurrentBreadcrumbId).mockReturnValue('inspirations');
+    domainServices.getAppDetail.mockResolvedValue({
+      id: 'app-1',
+      name: 'Example app',
+      status: 'stopped',
+      example: true,
+    });
+
+    const logic = await renderBrick(BRICK_ID, brick([]), 'app-1');
+
+    expect(logic.isReadOnlyApp).toBe(true);
+    expect(logic.isLockedApp).toBe(true);
+  });
+
+  it('does not lock a user app opened with the Inspirations origin', async () => {
+    vi.mocked(useCurrentBreadcrumbId).mockReturnValue('inspirations');
+    domainServices.getAppDetail.mockResolvedValue({
+      id: 'app-1',
+      name: 'My app',
+      status: 'stopped',
+      example: false,
+      release: false,
+    });
+
+    const logic = await renderBrick(BRICK_ID, brick([]), 'app-1');
+
+    expect(logic.isLockedApp).toBe(false);
   });
 
   it('fixes the model of an installed release like an example', async () => {
@@ -702,6 +1321,7 @@ describe('useBrickDetailLogic train new model visibility', () => {
     );
 
     expect(logic.isReadOnlyApp).toBe(true);
+    expect(logic.isLockedApp).toBe(true);
     expect(logic.trainNewModelEnabled).toBe(false);
   });
 

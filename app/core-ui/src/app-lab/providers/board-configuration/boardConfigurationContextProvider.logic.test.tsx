@@ -6,25 +6,25 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useBoardLifecycleStore } from '../../store/boardLifecycle';
 import { useBoardConfiguration } from './boardConfigurationContextProvider.logic';
 
+const boardLifecycleMockState = vi.hoisted(() => ({
+  boardIsReachable: true,
+  selectedConnectedBoard: { id: 'board-1', name: 'Test Board', type: 'uno' },
+}));
+
 vi.mock('../../store/boardLifecycle', async () => {
   const actual = await vi.importActual<
     typeof import('../../store/boardLifecycle')
   >('../../store/boardLifecycle');
 
-  const mockState = {
-    boardIsReachable: true,
-    selectedConnectedBoard: { name: 'Test Board', type: 'uno' },
-  };
-
   const useBoardLifecycleStoreMock = Object.assign(
     vi.fn((selector) => {
       if (typeof selector === 'function') {
-        return selector(mockState);
+        return selector(boardLifecycleMockState);
       }
-      return mockState;
+      return boardLifecycleMockState;
     }),
     {
-      getState: vi.fn(() => mockState),
+      getState: vi.fn(() => boardLifecycleMockState),
       setState: vi.fn(),
     },
   );
@@ -81,6 +81,11 @@ afterEach(() => {
 });
 
 beforeEach(() => {
+  boardLifecycleMockState.selectedConnectedBoard = {
+    id: 'board-1',
+    name: 'Test Board',
+    type: 'uno',
+  };
   // default behaviour service
   getBoardNameMock.mockResolvedValue('My Board');
   getKeyboardLayoutMock.mockResolvedValue('us');
@@ -237,5 +242,29 @@ describe('useBoardConfiguration - setBoardConfiguration happy path', () => {
     );
 
     expect(result.current.boardNameErrorMsg).toBe('Invalid board name');
+  });
+
+  it('clears board name errors when the selected board changes', async () => {
+    setBoardNameMock.mockRejectedValueOnce(new Error('Invalid board name'));
+    const { result, rerender } = renderHook(() => useBoardConfiguration(), {
+      wrapper: createWrapper(),
+    });
+
+    result.current.setBoardConfiguration('NewBoard', 'it');
+    await waitFor(() => {
+      expect(result.current.setBoardNameIsError).toBe(true);
+    });
+
+    boardLifecycleMockState.selectedConnectedBoard = {
+      id: 'board-2',
+      name: 'Other Board',
+      type: 'uno',
+    };
+    rerender();
+
+    await waitFor(() => {
+      expect(result.current.setBoardNameIsError).toBe(false);
+    });
+    expect(result.current.boardNameErrorMsg).toBe('');
   });
 });

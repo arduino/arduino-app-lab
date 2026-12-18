@@ -13,6 +13,7 @@ type AgentID string
 const (
 	AgentClaude   AgentID = "claude"
 	AgentOpenCode AgentID = "opencode"
+	AgentCodex    AgentID = "codex"
 )
 
 // DefaultAgent is what a fresh install opens with, and the fallback wherever nothing has named one yet.
@@ -50,6 +51,16 @@ var supportedAgents = map[AgentID]agentSpec{
 		launch: Launch{
 			Entry: []string{"node_modules", "opencode-ai", "bin", "opencode.exe"},
 			Args:  []string{"acp", "--hostname", "127.0.0.1", "--port", "0"},
+		},
+	},
+	AgentCodex: {
+		enabled: true,
+		// Codex itself, not the adapter: the version the user recognises, and the adapter asks with a caret.
+		primaryPackage: "@openai/codex",
+		// The adapter is JavaScript and speaks ACP on stdio with no arguments; it spawns Codex itself.
+		launch: Launch{
+			Entry:   []string{"node_modules", "@agentclientprotocol", "codex-acp", "dist", "index.js"},
+			ViaNode: true,
 		},
 	},
 }

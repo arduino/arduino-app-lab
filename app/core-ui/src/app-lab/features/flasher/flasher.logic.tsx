@@ -1,4 +1,5 @@
 import {
+  boardNeedsImageUpdate,
   cancelFlash,
   flash,
   getAvailableFreeSpace,
@@ -78,6 +79,16 @@ export const createFlasherLogic: CreateFlasherLogic = function (
       refetchInterval: 1000,
     });
 
+    // Asked once, while the board still answers over the network: once flashing
+    // starts it is in flash mode and the R0 check can no longer reach it.
+    const { data: isR0Build, isPending: isCheckingR0 } = useQuery({
+      queryKey: ['board-is-r0-build', flashingBoard.serial],
+      queryFn: boardNeedsImageUpdate,
+      staleTime: Infinity,
+      retry: false,
+      refetchOnWindowFocus: false,
+    });
+
     const boardFlashing =
       BOARD_FLASHING[flashingBoard.fqbn] ?? DEFAULT_BOARD_FLASHING;
 
@@ -95,6 +106,7 @@ export const createFlasherLogic: CreateFlasherLogic = function (
       succeeded,
       setFlashing,
       setSucceeded,
+      canExit: !isCheckingR0 && !isR0Build,
       close: (): void => {
         cancelFlash();
         if (succeeded) {

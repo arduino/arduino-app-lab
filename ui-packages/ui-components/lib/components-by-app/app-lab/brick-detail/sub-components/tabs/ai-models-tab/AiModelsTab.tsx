@@ -1,3 +1,5 @@
+import { ReactElement } from 'react';
+
 import { AddHuggingFaceModelDialogProps } from '../../../../../../dialogs/app-lab/add-hugging-face-model-dialog/AddHuggingFaceModelDialog';
 import { TrainNewModelDialogProps } from '../../../../../../dialogs/app-lab/train-new-model-dialog/TrainNewModelDialog';
 import { useI18n } from '../../../../../../i18n/useI18n';
@@ -15,10 +17,10 @@ export interface AiModelsTabProps {
   models: BrickDetailModel[];
   modelActions: BrickModelActions;
   inUseModelId?: string;
-  selectedModelId?: string;
   onModelSelect?: (modelId: string) => void;
   readOnly?: boolean;
   isReadOnlyApp?: boolean;
+  isLockedApp?: boolean;
   trainNewModelEnabled: boolean;
   addHuggingFaceModelEnabled?: boolean;
   addHuggingFaceModelDialogProps?: AddHuggingFaceModelDialogProps;
@@ -30,7 +32,6 @@ export const AiModelsTab: React.FC<AiModelsTabProps> = ({
   models,
   modelActions,
   inUseModelId,
-  selectedModelId,
   onModelSelect,
   readOnly = false,
   isReadOnlyApp = false,
@@ -52,12 +53,11 @@ export const AiModelsTab: React.FC<AiModelsTabProps> = ({
     isModelInstalledInApp,
   } = modelActions;
 
-  const renderModel = (model: BrickDetailModel): JSX.Element => (
+  const renderModel = (model: BrickDetailModel): ReactElement => (
     <AiModel
       key={model.id}
       model={model}
       inUseModelId={inUseModelId}
-      selectedModelId={selectedModelId}
       onModelSelect={onModelSelect}
       readOnly={readOnly}
       isReadOnlyApp={isReadOnlyApp}

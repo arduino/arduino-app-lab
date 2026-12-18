@@ -1,4 +1,4 @@
-import { Key } from 'react';
+import { Key, ReactElement } from 'react';
 import { Item } from 'react-stately';
 
 import { Tabs } from '../../../essential/tab-list/Tabs';
@@ -15,7 +15,7 @@ interface SidenavTabsProps {
   tabs: SidenavTabItem[];
   selectedTab?: SidenavTabsIds;
   selectTab: (key: Key) => void;
-  children: JSX.Element;
+  children: ReactElement;
   isTabListHidden?: boolean;
   classes?: {
     tabs?: string;
@@ -27,7 +27,7 @@ interface SidenavTabsProps {
   };
 }
 
-export function SidenavTabs(props: SidenavTabsProps): JSX.Element {
+export function SidenavTabs(props: SidenavTabsProps): ReactElement {
   const {
     type,
     defaultTab,

@@ -115,6 +115,12 @@ export const linuxCredentialsMessages = defineMessages({
     description:
       'Message displayed when the user credentials are set successfully',
   },
+  ubuntuDistribution: {
+    id: 'appLabSetup.linuxCredentials.ubuntuDistribution',
+    defaultMessage: 'Distribution: Ubuntu, provided by Canonical',
+    description:
+      'Note under the Linux credentials form when the board runs Ubuntu',
+  },
 });
 
 export const sectionTitleMessages = defineMessages<SetupItemId>({

@@ -1,4 +1,5 @@
 import { setCSSVariable } from '@cloud-editor-mono/common';
+import { CollectionChildren, ItemProps } from '@react-types/shared';
 import clsx from 'clsx';
 import { ReactElement, useCallback, useEffect, useRef } from 'react';
 import {
@@ -16,6 +17,7 @@ import {
   useTreeState,
 } from 'react-stately';
 
+import type { NullableRef } from '../../common/react';
 import { XSmall } from '../../typography';
 import DropdownMenuPopover from '../dropdown-menu/DropdownMenuPopover';
 import DropdownMenuSection from '../dropdown-menu/DropdownMenuSection';
@@ -24,7 +26,7 @@ import styles from './dropdown-rounded.module.scss';
 interface ButtonProps extends AriaButtonProps {
   children: React.ReactNode;
   className: string;
-  buttonRef: React.RefObject<HTMLButtonElement>;
+  buttonRef: NullableRef<HTMLButtonElement>;
 }
 const Button: React.FC<ButtonProps> = (props: ButtonProps) => {
   const ref = props.buttonRef;
@@ -36,8 +38,10 @@ const Button: React.FC<ButtonProps> = (props: ButtonProps) => {
   );
 };
 
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- the items are { text, value }, which DropdownMenuItemType does not describe
 interface MenuProps extends AriaMenuOptions<any> {
-  children: ReactElement | ReactElement[];
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- the items are { text, value }, but DropdownMenuSection is typed for DropdownMenuItemType; same reason as AriaMenuOptions<any> above
+  children: CollectionChildren<any>;
   itemsCount: number;
   classes?: string;
 }
@@ -84,7 +88,7 @@ interface DropdownRoundedProps<T extends string, V extends string | number>
 
 const DropdownRounded = <T extends string, V extends string | number>(
   props: DropdownRoundedProps<T, V>,
-): JSX.Element => {
+): ReactElement => {
   const {
     items,
     selectedValue,
@@ -150,7 +154,7 @@ const DropdownRounded = <T extends string, V extends string | number>(
             classes={classes?.menu}
           >
             <Section<{ text: T; value: V }> items={items}>
-              {(item): ReactElement => {
+              {(item): ReactElement<ItemProps<{ text: T; value: V }>> => {
                 return (
                   <Item key={item.value} textValue={item.text}>
                     {item.value === selectedValue ? (

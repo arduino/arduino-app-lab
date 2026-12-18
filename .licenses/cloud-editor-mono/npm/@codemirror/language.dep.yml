@@ -1,6 +1,6 @@
 ---
 name: "@codemirror/language"
-version: 6.12.4
+version: 6.13.1
 type: npm
 summary: Language support infrastructure for the CodeMirror code editor
 homepage:

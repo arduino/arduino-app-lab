@@ -5,16 +5,25 @@ set -e
 # change dir to the folder of the script
 cd "$(dirname "$0")"
 
-# Optional target architecture (e.g. "linux_amd64"). When empty, resources for
-# all supported platforms are downloaded.
-TARGET_ARCH="${1:-}"
+# Optional target architecture (e.g. "linux_amd64"), from $1 or the
+# TARGET_ARCH environment variable. When both are empty,
+# resolve_target_arch picks the platforms to download.
+source ../../scripts/platform.sh
+TARGET_ARCH="$(resolve_target_arch "${1:-$TARGET_ARCH}")" || exit 1
 
-echo "=== Downloading resources${TARGET_ARCH:+ for $TARGET_ARCH}"
-
-# Succeeds when the given arch should be downloaded: either no specific target
-# was requested (download everything) or it matches the requested one.
+# Succeeds when the given arch should be downloaded: either TARGET_ARCH is
+# empty (download everything) or it matches the given arch.
 want_arch() {
     [ -z "$TARGET_ARCH" ] || [ "$TARGET_ARCH" == "$1" ]
+}
+
+quiet_wget() {
+    local output
+    if ! output=$(wget "$@" 2>&1); then
+        echo "Error: failed to run: wget $*" >&2
+        echo "$output" >&2
+        exit 1
+    fi
 }
 
 # remove (possibly stale) unpacked jsons
@@ -31,20 +40,19 @@ else
 fi
 
 if [ `find . -type f | egrep "resources_${TARGET_ARCH:+($TARGET_ARCH|index)}" | wc -l` -eq $EXPECTED_FILES ]; then
-  echo "=== Board resources (${EXPECTED_FILES} files) already downloaded${TARGET_ARCH:+ for $TARGET_ARCH}"
   exit 0
 else
-  echo "=== Downloading ${EXPECTED_FILES} files board resources${TARGET_ARCH:+ for $TARGET_ARCH}"
+  echo "🔄 Downloading board resources${TARGET_ARCH:+ for $TARGET_ARCH}"
 fi
 
 rm -fr resources_*
 
 download_arduino_cli_artifacts(){
     mkdir resources_index
-    wget --no-verbose https://downloads.arduino.cc/packages/package_index.tar.bz2 -O resources_index/package_index.tar.bz2
+    quiet_wget https://downloads.arduino.cc/packages/package_index.tar.bz2 -O resources_index/package_index.tar.bz2
 
     # temporarily unpack json to extract URLs
-    tar -xvf resources_index/package_index.tar.bz2 -C resources_index
+    tar -xf resources_index/package_index.tar.bz2 -C resources_index
 
     download_tool_for_arch() {
         local arch="$1"
@@ -67,7 +75,7 @@ download_arduino_cli_artifacts(){
         fi
 
         mkdir -p resources_$arch
-        wget --no-verbose "$url" -P resources_$arch/
+        quiet_wget "$url" -P resources_$arch/
     }
 
     download_tools_for_arch () {
@@ -76,7 +84,7 @@ download_arduino_cli_artifacts(){
     }
 
     download_tools_for_arch "linux_amd64" "x86_64-pc-linux-gnu"
-    download_tools_for_arch "linux_arm64" "arm64-linux-gnueabihf"
+    download_tools_for_arch "linux_arm64" "arm64-linux-gnu"
     download_tools_for_arch "windows_amd64" "x86_64-mingw32"
     download_tools_for_arch "windows_arm64" "arm64-mingw32"
     download_tools_for_arch "darwin_amd64" "x86_64-apple-darwin"
@@ -108,7 +116,7 @@ download_arduino_cli_artifacts(){
 }
 
 download_arduino_flasher_cli_artifacts(){
-    FLASHER_VERSION="0.5.5-rc.1"
+    FLASHER_VERSION="0.5.5-rc.5"
     FLASHER_BASE_URL="https://github.com/arduino/arduino-flasher-cli/releases/download/v${FLASHER_VERSION}"
 
     download_flasher_for_arch() {
@@ -120,17 +128,17 @@ download_arduino_flasher_cli_artifacts(){
         want_arch "$arch" || return 0
 
         mkdir -p "$folder"
-        wget --no-verbose "$FLASHER_BASE_URL/$file" -P "$folder/"
+        quiet_wget "$FLASHER_BASE_URL/$file" -P "$folder/"
         # LICENSE travels with the binary: arduino-flasher-cli is GPL-3.0 and
         # upstream deliberately ships the text in the archive. Discarding it
         # here would strip a copyleft binary of its licence — the same defect
         # internal/lsp fixed for arduino-cli. GetFlasherCli writes it back
         # next to the executable at runtime.
         if [[ "$file" == *.tar.gz ]]; then
-            tar -xvf "$folder/$file" -C "$folder/" arduino-flasher-cli LICENSE
+            tar -xf "$folder/$file" -C "$folder/" arduino-flasher-cli LICENSE
         elif [[ "$file" == *.zip ]]; then
           # only windows artifacts are in zip format.
-            unzip "$folder/$file" -d "$folder/" arduino-flasher-cli.exe LICENSE
+            unzip -q "$folder/$file" -d "$folder/" arduino-flasher-cli.exe LICENSE
         else
             echo "Unknown file format: $file"
             exit 1

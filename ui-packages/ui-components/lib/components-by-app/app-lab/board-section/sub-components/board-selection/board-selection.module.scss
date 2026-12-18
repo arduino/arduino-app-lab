@@ -1,11 +1,10 @@
 @use "@cloud-editor-mono/arduino-sass/src/variables" as vars;
 @use "@cloud-editor-mono/arduino-sass/src/breakpoints" as bp;
-@use "../../../../../../public/shared.module.scss";
 
 .container {
-    $color: #c9d2d2;
+    $color: #ffffff;
 
-    color: var(--text-subtle, $color);
+    color: var(--text-default, $color);
     font-size: 10px;
     font-weight: 600;
 
@@ -15,7 +14,7 @@
 
     svg {
         path {
-            fill: var(--text-subtle, $color);
+            fill: var(--icon-default, $color);
         }
     }
 }
@@ -52,118 +51,32 @@
     opacity: 0.6;
 }
 
-/* dropdown */
-
-.dropdown-menu-button-wrapper {
-    height: 28px;
-    width: 28px;
-}
-
-// Same footprint and the same hover/focus states as the terminal button next to
-// it, so the two footer-left controls don't read as different kinds of button.
-.dropdown-menu-button {
-    height: 28px;
-    width: 28px;
-    border-radius: 8px;
-    background: var(--component-bg-flexible, #aeb8b826) !important;
+.switch-button[aria-expanded='true'] {
+    border-color: var(--border-strong);
+    box-shadow: inset 0 0 0 2px var(--component-bg-baseline);
 
     svg {
-        height: 16px;
-        width: 16px;
-    }
-
-    &:hover {
-        background:
-            linear-gradient(0deg, var(--component-bg-flexible, #aeb8b826) 0%, var(--component-bg-flexible, #aeb8b826) 100%),
-            var(--component-bg-flexible, #aeb8b826) !important;
-    }
-
-    &:focus {
-        outline: 2px solid var(--border-strong, #7f8c8d);
-        outline-offset: -2px;
-    }
-
-    // the open state keeps the ring; inset so it doesn't double up with :focus
-    &-open {
-        outline: 2px solid var(--border-strong, #7f8c8d);
-        outline-offset: -2px;
-
-        svg {
-            transform: rotate(180deg);
-        }
+        transform: rotate(180deg);
     }
 }
 
-.dropdown-menu {
-    $background-color: #aeb8b826;
-
-    border-radius: 8px;
-    padding: 4px;
-
-    &-item {
-        height: 28px;
-        border-radius: 4px;
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
-
-        &:hover {
-            background-color: $background-color;
-        }
-
-        &.is-selected {
-            background-color: $background-color;
-            pointer-events: none;
-        }
-
-        &.no-boards {
-            pointer-events: none;
-        }
-
-        & > span {
-            width: 100%;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            gap: 10px;
-
-            svg {
-                width: 16px;
-                height: 16px;
-            }
-        }
-
-        &-label-prefix {
-            display: flex;
-            align-items: center;
-            gap: 10px;
-
-            &-text {
-                font-weight: 600;
-                max-width: 100px;
-                overflow: hidden;
-                text-overflow: ellipsis;
-                white-space: nowrap;
-            }
-        }
-
-        // the board type column; min-width:0 lets it shrink as a flex item
-        &-type {
-            min-width: 0;
-            max-width: 160px;
-            overflow: hidden;
-            text-overflow: ellipsis;
-            white-space: nowrap;
-        }
-    }
-
-    &-popover {
-        z-index: shared.$zIndexMax !important;
-    }
+.board-menu [data-selected] {
+    background-color: var(--component-bg-flexible);
 }
 
-.tooltip-content--dropdown {
-    &.dropdown-open {
-        display: none;
-    }
+.board-name {
+    display: block;
+    max-width: 100px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-weight: 600;
+}
+
+.board-type {
+    min-width: 0;
+    max-width: 160px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }

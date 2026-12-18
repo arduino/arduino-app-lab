@@ -13,7 +13,7 @@ export const useOnboarding: UseOnboarding =
 
     const steps: Step[] = [
       {
-        disableBeacon: true,
+        skipBeacon: true,
         title: formatMessage(onboardingStepsMessages.connectDeviceTitle),
         content: formatMessage(onboardingStepsMessages.connectDeviceContent),
         placement: 'right',
@@ -22,7 +22,7 @@ export const useOnboarding: UseOnboarding =
         spotlightPadding: 0,
       },
       {
-        disableBeacon: true,
+        skipBeacon: true,
         title: formatMessage(onboardingStepsMessages.verifyAndUploadTitle),
         content: formatMessage(onboardingStepsMessages.verifyAndUploadContent),
         placement: 'right',
@@ -31,7 +31,7 @@ export const useOnboarding: UseOnboarding =
         spotlightPadding: 6,
       },
       {
-        disableBeacon: true,
+        skipBeacon: true,
         title: formatMessage(onboardingStepsMessages.deviceInteractionTitle),
         content: formatMessage(
           onboardingStepsMessages.deviceInteractionContent,
@@ -42,7 +42,7 @@ export const useOnboarding: UseOnboarding =
         spotlightPadding: 5,
       },
       {
-        disableBeacon: true,
+        skipBeacon: true,
         title: formatMessage(onboardingStepsMessages.examplesTitle),
         content: formatMessage(onboardingStepsMessages.examplesContent),
         placement: 'right',
@@ -51,7 +51,7 @@ export const useOnboarding: UseOnboarding =
         spotlightPadding: -4,
       },
       {
-        disableBeacon: true,
+        skipBeacon: true,
         title: formatMessage(onboardingStepsMessages.librariesAndLanguageTitle),
         content: formatMessage(
           onboardingStepsMessages.librariesAndLanguageContent,
@@ -62,7 +62,7 @@ export const useOnboarding: UseOnboarding =
         spotlightPadding: -4,
       },
       {
-        disableBeacon: true,
+        skipBeacon: true,
         title: formatMessage(onboardingStepsMessages.sketchCollectionTitle),
         content: formatMessage(onboardingStepsMessages.sketchCollectionContent),
         placement: 'right',

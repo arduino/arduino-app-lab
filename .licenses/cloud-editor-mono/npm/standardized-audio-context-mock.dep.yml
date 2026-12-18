@@ -1,6 +1,6 @@
 ---
 name: standardized-audio-context-mock
-version: 9.7.7
+version: 10.0.1
 type: npm
 summary: A mocked version of the standardized-audio-context module.
 homepage: https://github.com/chrisguttandin/standardized-audio-context-mock
@@ -10,7 +10,7 @@ licenses:
   text: |
     MIT License
 
-    Copyright (c) 2024 Christoph Guttandin
+    Copyright (c) 2026 Christoph Guttandin
 
     Permission is hereby granted, free of charge, to any person obtaining a copy
     of this software and associated documentation files (the "Software"), to deal

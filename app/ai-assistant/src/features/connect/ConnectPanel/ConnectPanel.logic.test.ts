@@ -50,6 +50,65 @@ describe('useConnectPanelLogic', () => {
   beforeEach(() => {
     services.install.mockReset().mockResolvedValue(undefined);
     services.status.mockReset().mockResolvedValue({ installed: false });
+    useAiAssistantStore.setState({
+      runtimeInstalled: {},
+      runtimeOperations: {},
+      runtimeErrors: {},
+    });
+  });
+
+  // The view that started it is gone, so the next one to mount reports it.
+  it('shows an install failure that happened while no panel was mounted', async () => {
+    let fail: (e: Error) => void = () => undefined;
+    services.install.mockReturnValue(
+      new Promise<void>((_, reject) => (fail = reject)),
+    );
+    const first = renderHook(() => useConnectPanelLogic());
+    let done: Promise<boolean> = Promise.resolve(true);
+    act(() => {
+      done = first.result.current.installRuntime('opencode');
+    });
+    first.unmount();
+    await act(async () => {
+      fail(new Error('network down'));
+      await done;
+    });
+
+    const { result } = renderHook(() => useConnectPanelLogic());
+
+    expect(result.current.toast).toBe('network down');
+    expect(useAiAssistantStore.getState().runtimeErrors).toEqual({});
+  });
+
+  // Go keeps installing after the panel unmounts; offering Install again would only get "already in progress".
+  it('keeps showing an install that outlives the panel', async () => {
+    const pending = deferred<void>();
+    let installed = false;
+    services.status.mockImplementation(async () => ({ installed }));
+    services.install.mockReturnValue(
+      pending.promise.then(() => {
+        installed = true;
+      }),
+    );
+    const first = renderHook(() => useConnectPanelLogic());
+    let done: Promise<boolean> = Promise.resolve(false);
+    act(() => {
+      done = first.result.current.installRuntime('opencode');
+    });
+    first.unmount();
+
+    const { result } = renderHook(() => useConnectPanelLogic());
+    // Its mount-time status check settles first, as it does against a minutes-long install.
+    await act(async () => undefined);
+
+    expect(result.current.operationById.opencode?.kind).toBe('install');
+    await act(async () => {
+      pending.resolve();
+      await done;
+    });
+    expect(result.current.operationById.opencode).toBeUndefined();
+    expect(result.current.installedById.opencode).toBe(true);
+    expect(services.install).toHaveBeenCalledTimes(1);
   });
 
   // A key added from the Connect panel has to be confirmed there too, checked or not.
@@ -58,7 +117,10 @@ describe('useConnectPanelLogic', () => {
 
     act(() => result.current.notify('OpenAI key checked and added.'));
 
-    expect(result.current.notice).toBe('OpenAI key checked and added.');
+    expect(result.current.notice).toEqual({
+      message: 'OpenAI key checked and added.',
+      variant: 'success',
+    });
     expect(result.current.toast).toBeUndefined();
   });
 });

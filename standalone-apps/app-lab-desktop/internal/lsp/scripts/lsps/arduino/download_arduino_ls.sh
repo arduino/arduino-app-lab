@@ -18,7 +18,6 @@ download_arduino_ls() {
         fi
 
         if check_version "$folder" "arduino/arduino-language-server" "$ARDUINO_LS_VERSION"; then
-            warn "arduino-language-server ${ARDUINO_LS_VERSION} already exists for ${folder}, skipping..."
             return
         fi
 
@@ -28,7 +27,7 @@ download_arduino_ls() {
         
         rm -rf "$arduino_ls_dir"
 
-        info "Downloading arduino-language-server ${ARDUINO_LS_VERSION} for ${folder}..."
+        mark_work
         if download_asset "$url" "$arduino_ls_dir" "$filename"; then
             save_version "$folder" "arduino/arduino-language-server" "$ARDUINO_LS_VERSION"
         else

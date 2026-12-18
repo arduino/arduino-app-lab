@@ -30,7 +30,7 @@ export function usePreviewFileId(
   unsavedFiles$: Observable<Set<string>> | undefined,
 ): UsePreviewFileIdReturn {
   const [previewFileId, _setPreviewFileId] = useState<string>();
-  const previewFileIdRef = useRef<string>();
+  const previewFileIdRef = useRef<string | undefined>(undefined);
 
   const setPreviewFileId = useCallback((id: string | undefined) => {
     _setPreviewFileId(id);

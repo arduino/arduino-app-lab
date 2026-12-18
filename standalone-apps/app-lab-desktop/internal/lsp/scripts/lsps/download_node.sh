@@ -16,7 +16,6 @@ download_node() {
         fi
 
         if check_version "$folder" "node" "$NODE_VERSION"; then
-            warn "node ${NODE_VERSION} already exists for ${folder}, skipping..."
             return
         fi
 
@@ -26,10 +25,9 @@ download_node() {
         
         rm -rf "$node_dir"
 
-        info "Downloading Node.js ${NODE_VERSION} for ${folder}..."
+        mark_work
         local archive_path="${node_dir}/${filename}"
         if download_asset "$url" "$node_dir" "$filename"; then
-            info "Extracting binary from ${filename}..."
             if [[ "$platform" == win-* ]]; then
                 unzip -q -j "$archive_path" "node-${NODE_VERSION}-${platform}/node.exe" -d "$node_dir"
             else
@@ -38,7 +36,7 @@ download_node() {
             
             rm "$archive_path"
             
-            archive_asset "$node_dir" "node-bundle" "$folder"
+            archive_asset "$node_dir" "node-bundle" "$folder" || return 1
 
             cleanup_asset "$node_dir" "node-bundle" "$folder"
 

@@ -233,6 +233,158 @@ describe('ChatInput model menu by provider', () => {
   });
 });
 
+// 15 models: the fewest that get a search field.
+const providerModels = [
+  { id: 'anthropic/claude-sonnet', name: 'Anthropic/Claude Sonnet' },
+  ...[1, 2, 3, 4, 5, 6].map((n) => ({
+    id: `anthropic/claude-opus-${n}`,
+    name: `Anthropic/Claude Opus ${n}`,
+  })),
+  { id: 'google/gemini-flash', name: 'Google/Gemini Flash' },
+  { id: 'openrouter/gemma-3', name: 'OpenRouter/Gemma 3' },
+  ...freeModels,
+];
+
+const search = (text: string): void => {
+  fireEvent.change(screen.getByRole('textbox', { name: 'Search models' }), {
+    target: { value: text },
+  });
+};
+
+describe('ChatInput model search', () => {
+  it('opens with the focus in the search field', () => {
+    renderGrouped(providerModels);
+
+    expect(document.activeElement).toBe(
+      screen.getByRole('textbox', { name: 'Search models' }),
+    );
+  });
+
+  it('keeps the results grouped, with the matching free models as the last group', () => {
+    renderGrouped(providerModels);
+
+    search('GE');
+
+    const menu = within(screen.getByRole('listbox'));
+    expect(menu.getByText('Google')).toBeInTheDocument();
+    expect(menu.getByText('OpenRouter')).toBeInTheDocument();
+    expect(menu.queryByText('Anthropic')).toBeNull();
+    expect(
+      menu.getAllByRole('option').map((option) => option.textContent),
+    ).toEqual(['Gemini Flash', 'Gemma 3']);
+
+    search('i');
+
+    expect(menu.getByText('OpenCode free models')).toBeInTheDocument();
+    expect(menu.getByText('MiMo Flash')).toBeInTheDocument();
+    expect(menu.queryByText('Other models')).toBeNull();
+    expect(menu.queryByText('Add provider')).toBeNull();
+  });
+
+  it('says so when no model matches', () => {
+    renderGrouped(providerModels);
+
+    search('gpt-9');
+
+    // Outside an IntlProvider, useI18n returns the message without its values.
+    expect(screen.getByText(/^No models match/)).toBeInTheDocument();
+    expect(screen.queryAllByRole('option')).toHaveLength(0);
+  });
+
+  it('picks the first result on Enter', () => {
+    const { setModel } = renderGrouped(providerModels);
+
+    search('gem');
+    fireEvent.keyDown(screen.getByRole('textbox', { name: 'Search models' }), {
+      key: 'Enter',
+    });
+
+    expect(setModel).toHaveBeenCalledWith('google/gemini-flash');
+    expect(screen.queryByRole('listbox')).toBeNull();
+  });
+
+  it('keeps the model in use on Enter with nothing typed', () => {
+    const { setModel } = renderGrouped(providerModels, 'google/gemini-flash');
+
+    fireEvent.keyDown(screen.getByRole('textbox', { name: 'Search models' }), {
+      key: 'Enter',
+    });
+
+    expect(setModel).not.toHaveBeenCalled();
+    expect(screen.getByRole('listbox')).toBeInTheDocument();
+  });
+
+  it('moves from the field into the list with ArrowDown', () => {
+    renderGrouped(providerModels, 'google/gemini-flash');
+
+    fireEvent.keyDown(screen.getByRole('textbox', { name: 'Search models' }), {
+      key: 'ArrowDown',
+    });
+
+    expect(document.activeElement).toBe(
+      screen.getByRole('button', { name: 'Gemini Flash' }),
+    );
+  });
+
+  it('moves to the first result with ArrowDown while searching', () => {
+    renderGrouped(providerModels, 'openrouter/gemma-3');
+
+    search('gem');
+    fireEvent.keyDown(screen.getByRole('textbox', { name: 'Search models' }), {
+      key: 'ArrowDown',
+    });
+
+    expect(document.activeElement).toBe(
+      screen.getByRole('button', { name: 'Gemini Flash' }),
+    );
+  });
+
+  it('moves from the first option back to the field with ArrowUp', () => {
+    renderGrouped(providerModels);
+    const field = screen.getByRole('textbox', { name: 'Search models' });
+
+    search('gem');
+    fireEvent.keyDown(field, { key: 'ArrowDown' });
+    fireEvent.keyDown(document.activeElement as HTMLElement, {
+      key: 'ArrowUp',
+    });
+
+    expect(document.activeElement).toBe(field);
+  });
+
+  it('keeps the focus in the field when a search is cleared after Other models was open', () => {
+    renderGrouped(providerModels);
+    const field = screen.getByRole('textbox', { name: 'Search models' });
+
+    fireEvent.click(screen.getByText('Other models'));
+    field.focus();
+    search('g');
+    search('');
+
+    expect(document.activeElement).toBe(field);
+    expect(screen.queryByRole('listbox', { name: 'Other models' })).toBeNull();
+  });
+
+  it('starts empty each time the menu opens', () => {
+    renderGrouped(providerModels);
+    search('gem');
+
+    const trigger = screen.getByRole('button', { name: 'Model' });
+    fireEvent.click(trigger);
+    fireEvent.click(trigger);
+
+    expect(screen.getByRole('textbox', { name: 'Search models' })).toHaveValue(
+      '',
+    );
+  });
+
+  it('is not shown with fewer than 15 models', () => {
+    renderGrouped(providerModels.slice(1));
+
+    expect(screen.queryByRole('textbox', { name: 'Search models' })).toBeNull();
+  });
+});
+
 // Until the session says which model it is on, no model is named, and the toolbar keeps its layout.
 describe('ChatInput model selector before the model is known', () => {
   it('stays in place, disabled, with no model named', () => {

@@ -1,4 +1,5 @@
 import { fireEvent, render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
 // The modal's scrollable body observes its parent, which jsdom has no API for.
@@ -59,7 +60,9 @@ describe('CreateReleaseDialog', () => {
       screen.getByText(/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$/),
     ).toBeInTheDocument();
     expect(screen.getByText('Release label')).toBeInTheDocument();
-    expect(screen.getByLabelText('Target')).toHaveDisplayValue('Arduino UNO Q');
+    expect(screen.getByRole('button', { name: /Target/ })).toHaveTextContent(
+      'Arduino UNO Q',
+    );
     expect(screen.getByText('Release note')).toBeInTheDocument();
     expect(
       screen.getByText('Include data associated with the App'),
@@ -78,9 +81,30 @@ describe('CreateReleaseDialog', () => {
       label: undefined,
       target: 'unoq',
       note: undefined,
-      includeData: false,
+      includeData: true,
     });
     expect(rest).toEqual([]);
+  });
+
+  it('focuses the target picker when its label is clicked', async () => {
+    renderDialog();
+
+    await userEvent.click(screen.getByText('Target'));
+
+    expect(screen.getByRole('button', { name: /Target/ })).toHaveFocus();
+  });
+
+  it('sends the target picked in the dialog', async () => {
+    const { confirmAction } = renderDialog();
+
+    await userEvent.click(screen.getByRole('button', { name: /Target/ }));
+    await userEvent.click(
+      screen.getByRole('option', { name: 'Arduino VENTUNO Q' }),
+    );
+    await submit(confirmAction);
+
+    const [draft] = confirmAction.mock.calls[0] as [ReleaseDraft];
+    expect(draft.target).toBe('ventunoq');
   });
 
   it('sends the label and the note once they are written', async () => {
@@ -97,6 +121,31 @@ describe('CreateReleaseDialog', () => {
     const draft = confirmAction.mock.calls[0][0] as ReleaseDraft;
     expect(draft.label).toBe('1.0');
     expect(draft.note).toBe('- [Fix] a thing');
+  });
+
+  it('blocks invalid characters while typing', () => {
+    renderDialog();
+    const field = screen.getByLabelText(/Release label/);
+
+    fireEvent.change(field, { target: { value: 'v1&%$.2' } });
+    expect(field).toHaveDisplayValue('v1.2');
+    expect(screen.queryByText(/^Invalid name\./)).not.toBeInTheDocument();
+  });
+
+  it('caps the label at 15 characters', async () => {
+    const { confirmAction } = renderDialog();
+    const field = screen.getByLabelText(/Release label/);
+
+    fireEvent.change(field, {
+      target: { value: 'abcdefghijklmnopqrstuvwxyz' },
+    });
+    expect(field).toHaveDisplayValue('abcdefghijklmno');
+    expect(screen.getByText('15 / 15')).toBeInTheDocument();
+
+    await submit(confirmAction);
+    expect((confirmAction.mock.calls[0][0] as ReleaseDraft).label).toBe(
+      'abcdefghijklmno',
+    );
   });
 
   it('turns the data toggle off while the App runs', async () => {

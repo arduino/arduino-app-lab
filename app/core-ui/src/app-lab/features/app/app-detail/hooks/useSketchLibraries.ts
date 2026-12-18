@@ -22,8 +22,10 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { BoardScopedQuery } from '../../../../boardScopedQuery';
 
 // A board on a Wi-Fi network without internet can leave the search request
-// open with no reply. The limit turns that into an error the dialog can show.
+// open with no reply. The limit turns that into an error the panel can show.
 export const LIBRARY_SEARCH_TIMEOUT_MS = 30_000;
+
+const PAGE_SIZE = 50;
 
 const withTimeout = <T>(promise: Promise<T>, ms: number): Promise<T> =>
   new Promise<T>((resolve, reject) => {
@@ -34,30 +36,60 @@ const withTimeout = <T>(promise: Promise<T>, ms: number): Promise<T> =>
     promise.then(resolve, reject).finally(() => clearTimeout(timer));
   });
 
+interface LibraryToAdd {
+  id: string;
+  version?: string;
+}
+
+const toLibraryRef = (id: string, version?: string): string =>
+  version ? `${id}@${version}` : id;
+
 export interface UseSketchLibraries {
   libraries?: SketchLibrary[];
   librarySearchIsLoading: boolean;
   librarySearchError: boolean;
+  // Goes up by one on every failed request, even when a retry fails in the
+  // same render that started it and the other flags stay unchanged.
+  librarySearchErrorCount: number;
   retryLibrarySearch: () => void;
   searchSketchLibraries: (query: ListLibrariesParams['query']) => void;
+  hasMoreLibraries: boolean;
+  fetchMoreLibraries: () => void;
+  librarySearchIsFetchingMore: boolean;
   appLibraries?: Array<{ id: string; version: string }>;
   appLibrariesById: Record<string, string>;
   appLibrariesAreLoading: boolean;
   installingLibraryId?: string;
-  addSketchLibrary: (libRef: string) => void;
-  addSketchLibraryError?: boolean;
+  // Without a version the API installs the latest release.
+  addSketchLibrary: (id: string, version?: string) => void;
   deletingLibraryId?: string;
-  deleteSketchLibrary: (libRef: string) => Promise<void>;
+  deleteSketchLibrary: (id: string, version: string) => Promise<boolean>;
 }
+
+export interface AddedSketchLibrary {
+  name: string;
+  // Read back from the app after the add, so it is set even when the request
+  // named no version.
+  version?: string;
+  // Set when the library was already in the app, so the add switched versions.
+  previousVersion?: string;
+}
+
+export interface DeletedSketchLibrary {
+  name: string;
+  version: string;
+}
+
+type AppSketchLibraries = Array<{ id: string; version: string }>;
 
 interface UseSketchLibrariesParams {
   appId?: string;
   // `undefined`: the sketch folder listing is loading or failed.
   hasSketch?: boolean;
   refetchSketchYaml?: () => Promise<unknown>;
-  onAddSuccess?: () => void;
+  onAddSuccess?: (library: AddedSketchLibrary) => void;
   onAddError?: () => void;
-  onDeleteSuccess?: () => void;
+  onDeleteSuccess?: (library: DeletedSketchLibrary) => void;
   onDeleteError?: () => void;
 }
 
@@ -79,8 +111,13 @@ export const useSketchLibraries = ({
   const {
     data,
     isFetching: librarySearchIsFetching,
-    isError: librarySearchError,
+    isError: catalogueSearchError,
+    errorUpdateCount: catalogueErrorCount,
     refetch: refetchLibrarySearch,
+    fetchNextPage,
+    hasNextPage,
+    isFetchingNextPage,
+    isFetchNextPageError,
   } = useInfiniteQuery<
     LibraryListResponse,
     Error,
@@ -89,15 +126,14 @@ export const useSketchLibraries = ({
     number
   >({
     queryKey: [BoardScopedQuery.LIST_SKETCH_LIBRARIES, searchParams],
-    queryFn: async ({ pageParam, queryKey }) => {
+    queryFn: async ({ pageParam, queryKey }): Promise<LibraryListResponse> => {
       const [, query] = queryKey;
-      // Pass both the core search params and the current page to your API
       return withTimeout(
         getSketchLibraries({
           query: {
             ...query,
             page: pageParam,
-            limit: 50,
+            limit: PAGE_SIZE,
           },
         }),
         LIBRARY_SEARCH_TIMEOUT_MS,
@@ -111,13 +147,9 @@ export const useSketchLibraries = ({
     enabled: searchParams !== null,
   });
 
-  // isLoading stays false while a failed search is retried; the dialog must
+  // isLoading stays false while a failed search is retried; the panel must
   // show the skeleton then too, not the old error.
-  const librarySearchIsLoading = librarySearchIsFetching && !data;
-
-  const retryLibrarySearch = useCallback((): void => {
-    void refetchLibrarySearch();
-  }, [refetchLibrarySearch]);
+  const catalogueIsLoading = librarySearchIsFetching && !data;
 
   const searchSketchLibraries = useCallback(
     (params: ListLibrariesParams['query']): void => {
@@ -125,6 +157,18 @@ export const useSketchLibraries = ({
     },
     [],
   );
+
+  // After a failed page the panel would request it again as soon as its
+  // marker is visible, with no retry delay. The snackbar's Try again refetches
+  // the search, which clears the error and turns loading back on.
+  const hasMoreLibraries = !!hasNextPage && !isFetchNextPageError;
+
+  const fetchMoreLibraries = useCallback((): void => {
+    const canFetchMore = hasMoreLibraries && !isFetchingNextPage;
+    if (canFetchMore) {
+      void fetchNextPage();
+    }
+  }, [hasMoreLibraries, isFetchingNextPage, fetchNextPage]);
 
   const libraries = useMemo(
     () =>
@@ -134,21 +178,36 @@ export const useSketchLibraries = ({
     [data?.pages],
   );
 
-  const { data: cachedAppLibraries, isLoading: appLibrariesAreLoading } =
-    useQuery({
-      queryKey: [BoardScopedQuery.APP_SKETCH_LIBRARIES, appId],
+  const {
+    data: cachedAppLibraries,
+    isLoading: appLibrariesAreLoading,
+    isError: appLibrariesError,
+    errorUpdateCount: appLibrariesErrorCount,
+    refetch: refetchAppLibraries,
+  } = useQuery({
+    queryKey: [BoardScopedQuery.APP_SKETCH_LIBRARIES, appId],
 
-      queryFn: async () => {
-        if (appId) {
-          const resp = await getAppSketchLibraries(appId);
-          return resp.libraries.map((libRef) => {
-            const [id, version] = libRef.split('@');
-            return { id, version };
-          });
-        }
-      },
-      enabled: !!appId && hasSketch === true,
-    });
+    queryFn: async (): Promise<AppSketchLibraries | undefined> => {
+      if (appId) {
+        const resp = await getAppSketchLibraries(appId);
+        return resp.libraries.map((libRef) => {
+          const [id, version] = libRef.split('@');
+          return { id, version };
+        });
+      }
+    },
+    enabled: !!appId && hasSketch === true,
+  });
+
+  const librarySearchIsLoading = catalogueIsLoading || appLibrariesAreLoading;
+  const librarySearchError = catalogueSearchError || appLibrariesError;
+  const librarySearchErrorCount = catalogueErrorCount + appLibrariesErrorCount;
+  const retryLibrarySearch = useCallback((): void => {
+    void refetchLibrarySearch();
+    if (appLibrariesError) {
+      void refetchAppLibraries();
+    }
+  }, [refetchLibrarySearch, appLibrariesError, refetchAppLibraries]);
 
   // A disabled query keeps its last data. Without a sketch that list names
   // libraries the daemon can no longer remove, and a sketch added later would
@@ -173,20 +232,28 @@ export const useSketchLibraries = ({
   );
 
   const {
-    mutate: addSketchLibrary,
-    isError: addSketchLibraryError,
+    mutate: mutateAddSketchLibrary,
     isPending: isAddingSketchLibrary,
-    variables: libRef,
+    variables: addedLibrary,
   } = useMutation({
-    mutationFn: async (libRef: string): Promise<void> => {
+    mutationFn: async ({ id, version }: LibraryToAdd): Promise<void> => {
       assertNonNull(appId);
-      await addAppSketchLibrary(appId, libRef);
+      await addAppSketchLibrary(appId, toLibraryRef(id, version));
     },
-    onSuccess: async () => {
+    onMutate: ({ id }: LibraryToAdd) => ({
+      previousVersion: appLibrariesById[id],
+    }),
+    onSuccess: async (_data, { id, version: requestedVersion }, context) => {
       assertNonNull(appId);
       await queryClient.invalidateQueries({
         queryKey: [BoardScopedQuery.APP_SKETCH_LIBRARIES, appId],
       });
+      const installedVersion = queryClient
+        .getQueryData<AppSketchLibraries>([
+          BoardScopedQuery.APP_SKETCH_LIBRARIES,
+          appId,
+        ])
+        ?.find((library) => library.id === id)?.version;
       if (refetchSketchYaml) {
         try {
           await refetchSketchYaml();
@@ -194,24 +261,33 @@ export const useSketchLibraries = ({
           // Sketch.yaml doesn't exist, that's okay for sketch-only apps
         }
       }
-      onAddSuccess?.();
+      onAddSuccess?.({
+        name: libraries?.find((library) => library.id === id)?.name ?? id,
+        version: installedVersion ?? requestedVersion,
+        previousVersion: context?.previousVersion,
+      });
     },
     onError: () => {
       onAddError?.();
     },
   });
 
+  const addSketchLibrary = useCallback(
+    (id: string, version?: string): void =>
+      mutateAddSketchLibrary({ id, version }),
+    [mutateAddSketchLibrary],
+  );
+
   const [deletingLibraryId, setDeletingLibraryId] = useState<
     string | undefined
   >(undefined);
 
   const deleteSketchLibrary = useCallback(
-    async (libRef: string): Promise<void> => {
+    async (id: string, version: string): Promise<boolean> => {
       assertNonNull(appId);
-      const id = libRef.split('@')[0];
       setDeletingLibraryId(id);
       try {
-        await deleteAppSketchLibrary(appId, libRef);
+        await deleteAppSketchLibrary(appId, toLibraryRef(id, version));
         await queryClient.invalidateQueries({
           queryKey: [BoardScopedQuery.APP_SKETCH_LIBRARIES, appId],
         });
@@ -222,29 +298,43 @@ export const useSketchLibraries = ({
             // Sketch.yaml doesn't exist, that's okay for sketch-only apps
           }
         }
-        onDeleteSuccess?.();
+        onDeleteSuccess?.({
+          name: libraries?.find((library) => library.id === id)?.name ?? id,
+          version,
+        });
+        return true;
       } catch {
         onDeleteError?.();
+        return false;
       } finally {
         setDeletingLibraryId(undefined);
       }
     },
-    [appId, onDeleteError, onDeleteSuccess, queryClient, refetchSketchYaml],
+    [
+      appId,
+      libraries,
+      onDeleteError,
+      onDeleteSuccess,
+      queryClient,
+      refetchSketchYaml,
+    ],
   );
 
   return {
     libraries,
     librarySearchIsLoading,
     librarySearchError,
+    librarySearchErrorCount,
     retryLibrarySearch,
     searchSketchLibraries,
+    hasMoreLibraries,
+    fetchMoreLibraries,
+    librarySearchIsFetchingMore: isFetchingNextPage,
     appLibraries,
     appLibrariesById,
     appLibrariesAreLoading,
-    installingLibraryId:
-      isAddingSketchLibrary && libRef ? libRef.split('@')[0] : undefined,
+    installingLibraryId: isAddingSketchLibrary ? addedLibrary?.id : undefined,
     addSketchLibrary,
-    addSketchLibraryError,
     deletingLibraryId,
     deleteSketchLibrary,
   };

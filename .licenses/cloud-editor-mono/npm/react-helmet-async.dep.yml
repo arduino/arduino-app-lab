@@ -1,9 +1,9 @@
 ---
 name: react-helmet-async
-version: 3.0.0
+version: 3.1.0
 type: npm
 summary: Thread-safe Helmet for React 16–18, with native support for React 19+
-homepage:
+homepage: https://github.com/staylor/react-helmet-async#readme
 license: apache-2.0
 licenses:
 - sources: LICENSE

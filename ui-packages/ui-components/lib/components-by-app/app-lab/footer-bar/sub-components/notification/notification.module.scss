@@ -1,7 +1,7 @@
 .notification-button {
     padding: 0 6px !important;
 
-    &.active {
+    &[aria-expanded='true'] {
         border: 2px solid var(--border-strong);
     }
 }

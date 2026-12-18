@@ -6,7 +6,6 @@ import {
   Duplicate,
   InfoIconOutline,
   Pencil,
-  Power,
   ShareSketchIcon,
 } from '@cloud-editor-mono/images/assets/icons';
 import { canRenameApp } from '@cloud-editor-mono/infrastructure';
@@ -27,10 +26,10 @@ import {
   PublishAppDialog,
   ReleaseInfoDialog,
 } from '../../../dialogs';
-import { DropdownMenuButton } from '../../../essential/dropdown-menu/DropdownMenuButton';
 import { Input, InputStyle } from '../../../essential/input';
 import { useI18n } from '../../../i18n/useI18n';
-import { XSmall, XXSmall, XXXSmall } from '../../../typography';
+import { XSmall } from '../../../typography';
+import { appItemMessages } from '../app-item/messages';
 import {
   appReleaseMessages,
   CreateReleaseDisabledItem,
@@ -38,10 +37,22 @@ import {
 } from '../app-release';
 import { EmojiPicker } from '../emoji-picker';
 import { Badge, BadgeStyle, BadgeVariant } from '../essential/badge';
-import { Toggle } from '../essential/toggle';
+import {
+  Menu,
+  MenuButton,
+  MenuItem,
+  MenuSection,
+  MenuSeparator,
+  MenuTrigger,
+} from '../essential/menu';
 import { useTooltip } from '../essential/tooltip';
+import {
+  RUN_AT_STARTUP_KEY,
+  RunAtStartupSection,
+} from '../run-at-startup/RunAtStartupSection';
 import styles from './app-title.module.scss';
-import { AppAction, AppTitleLogic } from './AppTitle.type';
+import { AppAction, AppNameError, AppTitleLogic } from './AppTitle.type';
+import { DefaultAppHint } from './DefaultAppHint';
 import { appTitleMessages } from './messages';
 
 interface AppTitleProps {
@@ -66,8 +77,6 @@ const AppTitle: React.FC<AppTitleProps> = (props: AppTitleProps) => {
 
   const inputRef = useRef<HTMLDivElement>(null);
   const [inputWidth, setInputWidth] = useState(0);
-  const [actionsOpen, setActionsOpen] = useState(false);
-  const [emojiOpen, setEmojiOpen] = useState(false);
   const {
     app,
     appStatus,
@@ -79,7 +88,7 @@ const AppTitle: React.FC<AppTitleProps> = (props: AppTitleProps) => {
     createAppDialogLogic,
     name,
     editing,
-    hasError,
+    nameError,
     defaultApp,
     openApp,
     setAsDefaultApp,
@@ -94,6 +103,7 @@ const AppTitle: React.FC<AppTitleProps> = (props: AppTitleProps) => {
   const { formatMessage } = useI18n();
 
   const isRelease = app?.release === true;
+  const isDefault = defaultApp?.id === app?.id;
   const canRenameAppTitle = !isRelease && canRenameApp(app, appStatus);
 
   const { props: tooltipProps, renderTooltip } = useTooltip({
@@ -141,7 +151,7 @@ const AppTitle: React.FC<AppTitleProps> = (props: AppTitleProps) => {
   return (
     <div
       className={clsx(styles['app-title'], {
-        [styles['active']]: editing || emojiOpen || actionsOpen,
+        [styles['active']]: editing,
         [styles['example']]: app?.example,
       })}
     >
@@ -154,12 +164,7 @@ const AppTitle: React.FC<AppTitleProps> = (props: AppTitleProps) => {
         {app?.example || isRelease ? (
           app?.icon
         ) : (
-          <EmojiPicker
-            value={app?.icon}
-            onChange={onUpdateAppIcon}
-            onOpen={setEmojiOpen}
-            isOpen={emojiOpen}
-          />
+          <EmojiPicker value={app?.icon} onChange={onUpdateAppIcon} />
         )}
       </div>
       <div className={styles['app-name']}>
@@ -189,8 +194,14 @@ const AppTitle: React.FC<AppTitleProps> = (props: AppTitleProps) => {
             value={name}
             blurOnEnter={false}
             error={
-              hasError
-                ? new Error(formatMessage(appTitleMessages.appNameInUse))
+              nameError
+                ? new Error(
+                    formatMessage(
+                      nameError === AppNameError.Invalid
+                        ? appTitleMessages.appNameInvalid
+                        : appTitleMessages.appNameInUse,
+                    ),
+                  )
                 : undefined
             }
             onChange={onAppNameChange}
@@ -223,143 +234,86 @@ const AppTitle: React.FC<AppTitleProps> = (props: AppTitleProps) => {
         </div>
       ) : null}
       {!app?.example && (
-        <DropdownMenuButton
-          disabledKeys={
-            createReleaseDisabledReason ? [AppAction.CreateRelease] : undefined
+        <MenuTrigger
+          footer={
+            <DefaultAppHint
+              defaultApp={isDefault ? undefined : defaultApp}
+              openApp={openApp}
+            />
           }
-          sections={[
-            {
-              name: 'Actions',
-              items: [
-                ...(isRelease
-                  ? [
-                      {
-                        id: AppAction.ReleaseInfo,
-                        label: formatMessage(
-                          appReleaseMessages.actionReleaseInfo,
-                        ),
-                        labelPrefix: <InfoIconOutline />,
-                      },
-                    ]
-                  : []),
-                ...(canRenameAppTitle
-                  ? [
-                      {
-                        id: AppAction.Rename,
-                        label: formatMessage(appTitleMessages.actionRename),
-                        labelPrefix: <Pencil />,
-                      },
-                    ]
-                  : []),
-                {
-                  id: AppAction.Duplicate,
-                  label: formatMessage(appTitleMessages.actionDuplicate),
-                  labelPrefix: <Duplicate />,
-                },
-                ...(!isRelease
-                  ? [
-                      {
-                        id: AppAction.Publish,
-                        label: formatMessage(appTitleMessages.actionPublish),
-                        labelPrefix: <ShareSketchIcon />,
-                      },
-                      {
-                        id: AppAction.CreateRelease,
-                        label: formatMessage(
-                          appReleaseMessages.actionCreateRelease,
-                        ),
-                        ...(createReleaseDisabledReason
-                          ? {
-                              node: (
-                                <CreateReleaseDisabledItem
-                                  reason={createReleaseDisabledReason}
-                                />
-                              ),
-                            }
-                          : { labelPrefix: <AppRelease /> }),
-                      },
-                      {
-                        id: AppAction.Export,
-                        label: formatMessage(appTitleMessages.actionExport),
-                        labelPrefix: <Download />,
-                      },
-                    ]
-                  : []),
-                {
-                  id: AppAction.Delete,
-                  itemClassName: styles['danger'],
-                  label: formatMessage(appTitleMessages.actionDelete),
-                  labelPrefix: <Bin />,
-                },
-              ],
-            },
-            {
-              name: 'Default app',
-              items: [
-                {
-                  id: 'default',
-                  node: (
-                    <div className={styles['default-app-menu-item']}>
-                      <div className={styles['default-app-menu-item-title']}>
-                        <Power />
-                        <XXSmall>
-                          {formatMessage(appTitleMessages.runAtStartup)}
-                        </XXSmall>
-                        <Toggle
-                          elementType="span"
-                          className={styles['default-app-menu-item-toggle']}
-                          isSelected={defaultApp?.id === app?.id}
-                          onChange={setAsDefaultApp}
-                        />
-                      </div>
-                      <XXXSmall
-                        className={styles['default-app-menu-item-content']}
-                      >
-                        {defaultApp && defaultApp.id !== app?.id
-                          ? formatMessage(appTitleMessages.overrideAsDefault, {
-                              appName: (
-                                <span
-                                  role="button"
-                                  tabIndex={0}
-                                  className={styles['default-app-name']}
-                                  onClick={(): void => openApp?.(defaultApp)}
-                                  onKeyUp={(): void => openApp?.(defaultApp)}
-                                >
-                                  {defaultApp.name}
-                                </span>
-                              ),
-                              bold: (text: string) => <b>{text}</b>,
-                            })
-                          : formatMessage(appTitleMessages.setAsDefault, {
-                              bold: (text: string) => <b>{text}</b>,
-                            })}
-                      </XXXSmall>
-                    </div>
-                  ),
-                  label: formatMessage(appTitleMessages.runAtStartup),
-                },
-              ],
-            },
-          ]}
-          classes={{
-            dropdownMenu: styles['dropdown-menu'],
-            dropdownMenuButton: styles['dropdown-menu-button'],
-            dropdownMenuButtonOpen: styles['dropdown-menu-button-open'],
-            dropdownMenuButtonWrapper: clsx(styles['app-actions']),
-            dropdownMenuItem: styles['dropdown-menu-item'],
-            dropdownMenuList: styles['dropdown-menu-list'],
-          }}
-          onAction={(key): void => onAppAction(key as AppAction)}
-          onOpen={(isOpen): void => {
-            if (emojiOpen) {
-              setEmojiOpen(false);
+        >
+          <MenuButton
+            Icon={CaretDown}
+            label={formatMessage(appItemMessages.actionsLabel)}
+            classes={{
+              container: styles['app-actions'],
+              button: styles['app-actions-button'],
+            }}
+          />
+          <Menu
+            size="small"
+            disabledKeys={
+              createReleaseDisabledReason
+                ? [AppAction.CreateRelease]
+                : undefined
             }
-            setActionsOpen(isOpen);
-          }}
-          isOpen={actionsOpen}
-          useStaticPosition={false}
-          buttonChildren={<CaretDown />}
-        />
+            onAction={(key): void => {
+              if (key === RUN_AT_STARTUP_KEY) {
+                void setAsDefaultApp?.(!isDefault);
+              } else {
+                onAppAction(key as AppAction);
+              }
+            }}
+          >
+            <MenuSection>
+              {isRelease && (
+                <MenuItem id={AppAction.ReleaseInfo} icon={InfoIconOutline}>
+                  {formatMessage(appReleaseMessages.actionReleaseInfo)}
+                </MenuItem>
+              )}
+              {canRenameAppTitle && (
+                <MenuItem id={AppAction.Rename} icon={Pencil}>
+                  {formatMessage(appTitleMessages.actionRename)}
+                </MenuItem>
+              )}
+              <MenuItem id={AppAction.Duplicate} icon={Duplicate}>
+                {formatMessage(appTitleMessages.actionDuplicate)}
+              </MenuItem>
+              {!isRelease && (
+                <MenuItem id={AppAction.Publish} icon={ShareSketchIcon}>
+                  {formatMessage(appTitleMessages.actionPublish)}
+                </MenuItem>
+              )}
+              {!isRelease && (
+                <MenuItem
+                  id={AppAction.CreateRelease}
+                  icon={AppRelease}
+                  textValue={formatMessage(
+                    appReleaseMessages.actionCreateRelease,
+                  )}
+                >
+                  {createReleaseDisabledReason ? (
+                    <CreateReleaseDisabledItem
+                      reason={createReleaseDisabledReason}
+                    />
+                  ) : (
+                    formatMessage(appReleaseMessages.actionCreateRelease)
+                  )}
+                </MenuItem>
+              )}
+              {!isRelease && (
+                <MenuItem id={AppAction.Export} icon={Download}>
+                  {formatMessage(appTitleMessages.actionExport)}
+                </MenuItem>
+              )}
+              <MenuItem id={AppAction.Delete} icon={Bin} isDestructive>
+                {formatMessage(appTitleMessages.actionDelete)}
+              </MenuItem>
+            </MenuSection>
+            <MenuSeparator />
+            <RunAtStartupSection isSelected={isDefault} />
+          </Menu>
+        </MenuTrigger>
       )}
       {app?.default && (
         <Badge

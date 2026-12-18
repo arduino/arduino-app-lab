@@ -1,0 +1,16 @@
+@use "../../../../../../public/shared.module.scss";
+
+// The toasts sit where one Banner sits, one above the other.
+.stack {
+  position: fixed;
+  bottom: 70px;
+  right: 24px;
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 8px;
+  z-index: shared.$zIndex3;
+}
+
+.toast {
+  position: static !important;
+}

@@ -5,7 +5,7 @@ import {
   NavigationGroupOutline,
   NavigationTable,
 } from '@cloud-editor-mono/images/assets/icons';
-import { ReactNode } from 'react';
+import { ReactElement, ReactNode } from 'react';
 
 import { useI18n } from '../../../i18n/useI18n';
 import { messages } from './messages';
@@ -29,7 +29,7 @@ export interface SidePanelProps {
 const AppLabSidePanel = ({
   sidePanelLogic,
   banner,
-}: SidePanelProps): JSX.Element | null => {
+}: SidePanelProps): ReactElement | null => {
   const {
     visible,
     activeItemId,

@@ -60,23 +60,4 @@ describe('BrickExampleSnippet', () => {
 
     expect(navigate).not.toHaveBeenCalled();
   });
-
-  it('hides the title and the link when hideHeader is set', () => {
-    render(
-      <BrickExampleSnippet
-        title="Detect in a photo"
-        exampleId="example-4"
-        content={CONTENT}
-        hideHeader
-      />,
-    );
-
-    expect(
-      screen.queryByText('Detect in a photo', IGNORE_TOOLTIP),
-    ).not.toBeInTheDocument();
-    expect(
-      screen.queryByRole('button', { name: /See example/ }),
-    ).not.toBeInTheDocument();
-    expect(screen.getByText(CONTENT)).toBeInTheDocument();
-  });
 });

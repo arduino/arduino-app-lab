@@ -1,5 +1,8 @@
 import { FileId } from '@cloud-editor-mono/domain/src/services/services-by-app/shared';
-import { AppBrickListItem } from '@cloud-editor-mono/infrastructure';
+import {
+  AppBrickListItem,
+  BrickListItem,
+} from '@cloud-editor-mono/infrastructure';
 import { SelectableFileData } from '@cloud-editor-mono/ui-components/lib/components-by-app/app-lab';
 import { Subject } from 'rxjs';
 
@@ -20,6 +23,9 @@ export type UseEditorFilesParams = {
   appBricks?: AppBrickListItem[];
   // With no brick list, a brick tab cannot be told from a file tab, so no stored tab is dropped.
   appBricksFailed?: boolean;
+  bricks?: BrickListItem[];
+  bricksPending?: boolean;
+  bricksFailed?: boolean;
   getUnsavedFilesSubject: () => Subject<Set<FileId>>;
 };
 

@@ -1,72 +1,66 @@
 import clsx from 'clsx';
-import { useEffect, useRef, useState } from 'react';
+import EmojiPickerReact, {
+  SkinTones,
+  SuggestionMode,
+  Theme,
+} from 'emoji-picker-react';
+import { Button, Dialog, DialogTrigger } from 'react-aria-components';
 
+import { useI18n } from '../../../i18n/useI18n';
+import { Popover } from '../essential/popover';
 import styles from './emoji-picker.module.scss';
-import {
-  EmojiPickerDialog,
-  EmojiPickerDialogProps,
-} from './sub-components/EmojiPickerDialog';
+import { messages } from './messages';
 import { EmojiPreview } from './sub-components/EmojiPreview';
 
 interface EmojiPickerProps {
   value?: string;
   onChange: (emoji: string) => void;
-  isOpen?: boolean;
-  onOpen?: (isOpen: boolean) => void;
-  classes?: EmojiPickerDialogProps['classes'] & {
-    emojiPickerButton?: string;
-    emojiPickerButtonOpen?: string;
-  };
+  className?: string;
 }
 
-const EmojiPicker: React.FC<EmojiPickerProps> = (props: EmojiPickerProps) => {
-  const { value, onChange, classes, isOpen } = props;
-  const buttonRef = useRef<HTMLButtonElement>(null);
-  const [emojiPickerOpen, setEmojiPickerOpen] = useState(isOpen ?? false);
-
-  const handleOpenChange = (isOpen: boolean): void => {
-    setEmojiPickerOpen(isOpen);
-    props.onOpen?.(isOpen);
-  };
-
-  useEffect(() => {
-    setEmojiPickerOpen((prev) => {
-      if (isOpen !== undefined && prev !== isOpen) {
-        return isOpen;
-      }
-      return prev;
-    });
-  }, [isOpen]);
+const EmojiPicker: React.FC<EmojiPickerProps> = ({
+  value,
+  onChange,
+  className,
+}: EmojiPickerProps) => {
+  const { formatMessage } = useI18n();
 
   return (
-    <div className={styles['emoji-picker-container']}>
-      <button
-        ref={buttonRef}
-        type="button"
-        className={clsx(
-          styles['emoji-picker-button'],
-          classes?.emojiPickerButton,
-          {
-            [styles['open']]: emojiPickerOpen,
-            [classes?.emojiPickerButtonOpen ?? '']: emojiPickerOpen,
-          },
-        )}
-        onClick={(e): void => {
-          e.stopPropagation();
-          handleOpenChange(!emojiPickerOpen);
-        }}
+    <DialogTrigger>
+      <Button
+        aria-label={formatMessage(messages.triggerLabel)}
+        className={clsx(styles['emoji-picker-button'], className)}
       >
         {value && <EmojiPreview value={value} />}
-      </button>
-      {emojiPickerOpen && (
-        <EmojiPickerDialog
-          buttonRef={buttonRef}
-          onChange={onChange}
-          setEmojiPickerOpen={handleOpenChange}
-          classes={classes}
-        />
-      )}
-    </div>
+      </Button>
+      <Popover showArrow offset={8} className={styles['popover']}>
+        <Dialog className={styles['dialog']}>
+          {({ close }): React.ReactNode => (
+            <EmojiPickerReact
+              open
+              height={200}
+              width={280}
+              className={styles['emoji-picker']}
+              onEmojiClick={({ emoji }): void => {
+                onChange(emoji);
+                close();
+              }}
+              previewConfig={{
+                showPreview: false,
+              }}
+              lazyLoadEmojis
+              suggestedEmojisMode={SuggestionMode.RECENT}
+              skinTonesDisabled
+              allowExpandReactions={false}
+              defaultSkinTone={SkinTones.NEUTRAL}
+              theme={Theme.DARK}
+              searchDisabled
+              getEmojiUrl={(unified): string => `/emoji-assets/${unified}`}
+            />
+          )}
+        </Dialog>
+      </Popover>
+    </DialogTrigger>
   );
 };
 

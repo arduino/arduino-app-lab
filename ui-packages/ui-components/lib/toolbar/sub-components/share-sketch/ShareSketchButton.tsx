@@ -1,6 +1,6 @@
 import { ShareSketchIcon } from '@cloud-editor-mono/images/assets/icons';
 import clsx from 'clsx';
-import { useRef } from 'react';
+import { ReactElement, useRef } from 'react';
 import { useButton, useMenuTrigger } from 'react-aria';
 import { useMenuTriggerState } from 'react-stately';
 
@@ -15,7 +15,7 @@ interface ShareSketchButtonProps {
   shareToClassroomLogic: ShareToClassroomLogic;
 }
 
-export function ShareSketchButton(props: ShareSketchButtonProps): JSX.Element {
+export function ShareSketchButton(props: ShareSketchButtonProps): ReactElement {
   const { shareSketchLogic, shareToClassroomLogic } = props;
 
   const state = useMenuTriggerState({});

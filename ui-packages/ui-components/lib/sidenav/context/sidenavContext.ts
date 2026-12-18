@@ -2,9 +2,9 @@ import {
   GetFilesList_Response,
   TransmissionTag,
 } from '@cloud-editor-mono/infrastructure';
-import { PressEvent } from '@react-aria/interactions';
 import { PressEvents } from '@react-types/shared';
 import { createContext } from 'react';
+import { PressEvent } from 'react-aria';
 
 import {
   CustomLibraryExampleItem,

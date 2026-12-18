@@ -1,7 +1,7 @@
 import { AIModelItem } from '@cloud-editor-mono/infrastructure';
 import { describe, expect, it } from 'vitest';
 
-import { plainModelId } from './modelId';
+import { encodeModelId, plainModelId } from './modelId';
 
 /** A linked Hugging Face model: the id holds slashes, so the daemon encodes it. */
 const PLAIN_ID =
@@ -44,5 +44,20 @@ describe('plainModelId', () => {
   it('reads nothing but the two id fields', () => {
     expect(plainModelId({ id: 'a', id_decoded: 'b' })).toBe('b');
     expect(plainModelId({ id: 'a' })).toBe('a');
+  });
+});
+
+describe('encodeModelId', () => {
+  it('encodes a plain id the way the daemon does', () => {
+    expect(encodeModelId(PLAIN_ID)).toBe(ENCODED_ID);
+    expect(encodeModelId('ei-model-1032586-1')).toBe(
+      'ZWktbW9kZWwtMTAzMjU4Ni0x',
+    );
+  });
+
+  it('uses the URL-safe alphabet and no padding', () => {
+    // `??>` gives `Pz8+` in standard base64
+    expect(encodeModelId('??>')).toBe('Pz8-');
+    expect(encodeModelId('a')).toBe('YQ');
   });
 });

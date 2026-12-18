@@ -1,9 +1,7 @@
-import { AriaTabListOptions } from '@react-aria/tabs';
-import { TabListStateOptions } from '@react-stately/tabs';
 import clsx from 'clsx';
-import { useRef } from 'react';
-import { AriaTabProps, useTabList } from 'react-aria';
-import { useTabListState } from 'react-stately';
+import { ReactElement, useRef } from 'react';
+import { AriaTabListOptions, AriaTabProps, useTabList } from 'react-aria';
+import { TabListStateOptions, useTabListState } from 'react-stately';
 
 import { Tab } from './Tab';
 import styles from './tab-list.module.scss';
@@ -23,7 +21,7 @@ export interface TabsProps
   };
 }
 
-export function Tabs(props: TabsProps): JSX.Element {
+export function Tabs(props: TabsProps): ReactElement {
   const { selectedKey, isTabListHidden, classes } = props;
 
   const state = useTabListState(props);

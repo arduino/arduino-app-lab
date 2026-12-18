@@ -1,5 +1,5 @@
 import clsx from 'clsx';
-import React from 'react';
+import React, { ReactElement } from 'react';
 
 import styles from '../settings-section.module.scss';
 
@@ -15,7 +15,7 @@ export const Title = ({
   icon,
   className,
   variant = 'primary',
-}: TitleProps): JSX.Element => {
+}: TitleProps): ReactElement => {
   return (
     <div
       className={clsx(

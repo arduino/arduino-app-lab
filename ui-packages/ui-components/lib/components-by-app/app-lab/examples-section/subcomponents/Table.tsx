@@ -1,6 +1,6 @@
 import { IconNavigationArrowChevronNormalUp } from '@cloud-editor-mono/images/assets/icons';
 import clsx from 'clsx';
-import React, { useId, useState } from 'react';
+import React, { ReactElement, useId, useState } from 'react';
 
 import { XXSmall } from '../../../shared';
 import styles from '../examples-section.module.scss';
@@ -19,7 +19,7 @@ export const Table = ({
   icon,
   defaultExpanded = false,
   children,
-}: TableProps): JSX.Element => {
+}: TableProps): ReactElement => {
   const [isOpen, setIsOpen] = useState(defaultExpanded);
   const contentId = useId();
 

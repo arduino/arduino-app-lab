@@ -1,6 +1,6 @@
 import { Link } from '@tanstack/react-router';
 import clsx from 'clsx';
-import { ReactNode } from 'react';
+import { ReactElement, ReactNode } from 'react';
 
 import { XXSmall } from '../../../../typography';
 import { useTooltip } from '../../essential/tooltip';
@@ -40,7 +40,7 @@ export const Row = ({
   ariaExpanded,
   ariaControls,
   className,
-}: RowProps): JSX.Element => {
+}: RowProps): ReactElement => {
   const { props: tooltipProps, renderTooltip } = useTooltip({
     content: title,
   });

@@ -1,6 +1,7 @@
 import { requestBoardSwitch } from '@cloud-editor-mono/ai-assistant';
 import {
   boardNeedsImageUpdate,
+  eventsOn,
   getBoards,
   reloadApp,
   selectBoard as apiSelectBoard,
@@ -14,11 +15,13 @@ import {
   AUTO_SELECT_BOARD_ID,
   AUTO_SELECT_BOARD_SERIAL,
   BOARD_APP_MAPPING,
+  HIDE_NETWORK_BOARD_SINCE,
   PREVIOUS_BOARD_IDS,
   PREVIOUS_BOARD_SERIALS,
 } from '../constants';
 import { del, get, set } from '../services/persistentStore';
 import { useBoardLifecycleStore } from '../store/boardLifecycle';
+import { getBoardCacheId } from '../utils/board';
 import { useBoardSerialTracker } from './useBoardSerialTracker';
 import { useIsBoard } from './useIsBoard';
 
@@ -265,6 +268,26 @@ export const useBoards: UseBoards = () => {
 
     return () => timeout && clearTimeout(timeout);
   }, [boardIsFlashing, boards, selectedBoard]);
+
+  // The backend has already dropped the lost board's connection. mDNS still lists a lost network board until its
+  // record times out, so filterBoards hides it for the same time as after a USB unplug.
+  useEffect(
+    () =>
+      eventsOn('board:lost', async () => {
+        const { boardIsFlashing, selectedConnectedBoard: lost } =
+          useBoardLifecycleStore.getState();
+        if (boardIsFlashing) return;
+        if (lost?.connectionType === 'Network') {
+          await set(
+            `${HIDE_NETWORK_BOARD_SINCE}-${getBoardCacheId(lost)}`,
+            Date.now(),
+          );
+        }
+        del(AUTO_SELECT_BOARD_SERIAL);
+        reloadApp();
+      }),
+    [],
+  );
 
   useEffect(() => {
     const setNeedsImageUpdateAsync = async (): Promise<void> => {

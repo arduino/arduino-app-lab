@@ -2,10 +2,6 @@
 
 .group {
   height: 100%;
-
-  &-root {
-    border-top: 1px solid var(--border-inverted, #232b2e);
-  }
 }
 
 // `react-resizable-panels` renders `div[data-panel]` with an inline `height: auto` around an inner

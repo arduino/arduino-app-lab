@@ -6,16 +6,43 @@ import (
 	"app-lab-desktop/internal/learn"
 	"embed"
 	"fmt"
+	"log/slog"
 	"os"
 	"runtime"
+	"strings"
 
 	"github.com/wailsapp/wails/v2"
+	"github.com/wailsapp/wails/v2/pkg/logger"
 	"github.com/wailsapp/wails/v2/pkg/options"
 	"github.com/wailsapp/wails/v2/pkg/options/assetserver"
 	"github.com/wailsapp/wails/v2/pkg/options/linux"
 	"github.com/wailsapp/wails/v2/pkg/options/mac"
 	"github.com/wailsapp/wails/v2/pkg/options/windows"
 )
+
+const logLevelEnvVar = "APPLAB_LOG_LEVEL"
+
+func logLevels() (slog.Level, logger.LogLevel) {
+	value := os.Getenv(logLevelEnvVar)
+	switch strings.ToLower(value) {
+	case "trace":
+		return slog.LevelDebug, logger.TRACE
+	case "debug":
+		return slog.LevelDebug, logger.DEBUG
+	case "info":
+		return slog.LevelInfo, logger.INFO
+	case "warn", "warning":
+		return slog.LevelWarn, logger.WARNING
+	case "error":
+		return slog.LevelError, logger.ERROR
+	case "":
+		// The app's runtime.LogInfo calls include every backend HTTP request and response body.
+		return slog.LevelInfo, logger.WARNING
+	default:
+		slog.Warn("unknown "+logLevelEnvVar+", using the default", "value", value, "accepted", "trace, debug, info, warn, error")
+		return slog.LevelInfo, logger.WARNING
+	}
+}
 
 var (
 	//go:embed all:frontend/dist
@@ -38,15 +65,20 @@ func main() {
 	// is no longer set here, so it can still be exported externally to
 	// A/B the renderer without a rebuild.
 
+	slogLevel, wailsLogLevel := logLevels()
+	// Keeps the default handler's one-line format, which a new handler would not.
+	slog.SetLogLoggerLevel(slogLevel)
+
 	if !instance.Claim(singleInstanceID) {
 		os.Exit(0)
 	}
 
 	learnSvc := learn.New()
 
-	app := app.New(version, learnSvc)
+	app := app.New(version, learnSvc, wailsLogLevel)
 
 	err := wails.Run(&options.App{
+		LogLevel:  wailsLogLevel,
 		Title:     app.GetTitle(),
 		Width:     1024,
 		Height:    768,

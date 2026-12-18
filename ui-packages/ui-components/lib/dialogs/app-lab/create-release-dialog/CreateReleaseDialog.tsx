@@ -1,6 +1,10 @@
-import { InfoIconOutline } from '@cloud-editor-mono/images/assets/icons';
-import { AppInfo } from '@cloud-editor-mono/infrastructure';
-import { Key, useEffect, useState } from 'react';
+import { InfoIconI } from '@cloud-editor-mono/images/assets/icons';
+import {
+  APP_NAME_INVALID_CHARACTERS_REGEX,
+  AppInfo,
+} from '@cloud-editor-mono/infrastructure';
+import clsx from 'clsx';
+import { useEffect, useState } from 'react';
 
 import {
   ReleaseNoteField,
@@ -16,7 +20,7 @@ import { Toggle } from '../../../components-by-app/app-lab/essential/toggle';
 import { useTooltip } from '../../../components-by-app/app-lab/essential/tooltip';
 import { Input, InputStyle } from '../../../essential/input';
 import { useI18n } from '../../../i18n/useI18n';
-import { XXSmall } from '../../../typography';
+import { XXSmall, XXXSmall } from '../../../typography';
 import { formatReleaseDate } from '../../../utils';
 import { AppLabDialog } from '../app-lab-dialog/AppLabDialog';
 import {
@@ -53,7 +57,7 @@ export type CreateReleaseDialogLogic = () => {
 
 type CreateReleaseDialogProps = { logic: CreateReleaseDialogLogic };
 
-const MAX_LABEL_LENGTH = 40;
+const MAX_LABEL_LENGTH = 15;
 
 export const CreateReleaseDialog: React.FC<CreateReleaseDialogProps> = ({
   logic,
@@ -73,7 +77,7 @@ export const CreateReleaseDialog: React.FC<CreateReleaseDialogProps> = ({
   const [label, setLabel] = useState('');
   const [target, setTarget] = useState(defaultTarget);
   const [note, setNote] = useState('');
-  const [includeData, setIncludeData] = useState(false);
+  const [includeData, setIncludeData] = useState(true);
   // A running App cannot ship its data folder, whatever the toggle says.
   const effectiveIncludeData = includeData && !appIsRunning;
 
@@ -84,7 +88,7 @@ export const CreateReleaseDialog: React.FC<CreateReleaseDialogProps> = ({
     setLabel('');
     setTarget(defaultTarget);
     setNote('');
-    setIncludeData(false);
+    setIncludeData(true);
   }, [open, defaultTarget]);
 
   const labelTooltip = useTooltip({
@@ -107,7 +111,16 @@ export const CreateReleaseDialog: React.FC<CreateReleaseDialogProps> = ({
   const includeDataLabel = formatMessage(
     exportAppDialogMessages.includeDataLabel,
   );
-  const selectedTarget = targets.find(({ id }) => id === target);
+
+  // Characters outside the allowed set never enter the field, so the label is
+  // always valid and needs no submit-time check. Pasted text is filtered the same way.
+  const onLabelChange = (value: string): void => {
+    const allowed = value.replace(
+      new RegExp(APP_NAME_INVALID_CHARACTERS_REGEX.source, 'g'),
+      '',
+    );
+    setLabel(allowed.slice(0, MAX_LABEL_LENGTH));
+  };
 
   const handleSubmit = async (): Promise<void> => {
     if (!canSubmit) return;
@@ -163,7 +176,7 @@ export const CreateReleaseDialog: React.FC<CreateReleaseDialogProps> = ({
           className={styles['header']}
           release={{ name: app?.name ?? '', icon: app?.icon, createdAt }}
         />
-        <div className={styles['row']}>
+        <div className={clsx(styles['row'], styles['row-top'])}>
           <label className={styles['row-label']} htmlFor="release-label">
             <XXSmall>
               {formatMessage(appReleaseMessages.labelLabel)}{' '}
@@ -173,38 +186,49 @@ export const CreateReleaseDialog: React.FC<CreateReleaseDialogProps> = ({
             </XXSmall>
           </label>
           <div className={styles['row-control']}>
-            <Input
-              inputStyle={InputStyle.AppLab}
-              id="release-label"
-              type="text"
-              value={label}
-              onChange={(value: string): void => {
-                if (value.length <= MAX_LABEL_LENGTH) setLabel(value);
-              }}
-              classes={{
-                input: styles['label-input'],
-                inputContainer: styles['label-input-container'],
-              }}
-            />
-            <span {...labelTooltip.props} className={styles['info']}>
-              <InfoIconOutline />
-            </span>
+            <div className={styles['label-field']}>
+              <Input
+                inputStyle={InputStyle.AppLab}
+                id="release-label"
+                type="text"
+                value={label}
+                onChange={onLabelChange}
+                classes={{
+                  input: styles['label-input'],
+                  inputContainer: styles['label-input-container'],
+                }}
+                after={
+                  <XXXSmall className={styles['label-length']}>
+                    {[label.length, MAX_LABEL_LENGTH].join(' / ')}
+                  </XXXSmall>
+                }
+              />
+            </div>
+            <div className={styles['info-container']}>
+              <span {...labelTooltip.props} className={styles['info']}>
+                <InfoIconI />
+              </span>
+            </div>
             {labelTooltip.renderTooltip()}
           </div>
         </div>
         <div className={styles['row']}>
-          <label className={styles['row-label']} htmlFor="release-target">
+          <label
+            className={styles['row-label']}
+            id="release-target-label"
+            htmlFor="release-target"
+          >
             <XXSmall>{formatMessage(messages.targetLabel)}</XXSmall>
           </label>
           <div className={styles['row-control']}>
             <Select
-              id="release-target"
+              triggerId="release-target"
               name="release-target"
-              displayValue={selectedTarget?.label ?? target}
-              selectedId={target}
-              sections={[{ name: 'targets', items: targets }]}
-              onChange={(key: Key): void => setTarget(String(key))}
-              classes={{ container: styles['target-select'] }}
+              aria-labelledby="release-target-label"
+              items={targets}
+              value={target}
+              onChange={(key): void => setTarget(String(key))}
+              className={styles['target-select']}
             />
           </div>
         </div>
@@ -219,9 +243,14 @@ export const CreateReleaseDialog: React.FC<CreateReleaseDialogProps> = ({
         <div className={styles['row']}>
           <div className={styles['option-label']}>
             <XXSmall>{includeDataLabel}</XXSmall>
-            <span {...includeDataTooltip.props} className={styles['info']}>
-              <InfoIconOutline />
-            </span>
+            <div className={styles['info-container']}>
+              <span
+                {...includeDataTooltip.props}
+                className={clsx(styles['info'], styles['small'])}
+              >
+                <InfoIconI />
+              </span>
+            </div>
             {includeDataTooltip.renderTooltip()}
           </div>
           <Toggle

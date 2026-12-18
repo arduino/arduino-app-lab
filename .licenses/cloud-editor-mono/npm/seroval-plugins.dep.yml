@@ -1,9 +1,9 @@
 ---
 name: seroval-plugins
-version: 1.5.6
+version: 1.8.0
 type: npm
 summary: Stringify JS values
-homepage: https://github.com/lxsmnsyc/seroval/tree/main/packages/plugins
+homepage: https://seroval.vercel.app/docs/using-plugins
 license: mit
 licenses:
 - sources: LICENSE

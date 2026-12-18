@@ -1,4 +1,4 @@
-import parse, { domToReact, Element } from 'html-react-parser';
+import parse, { type DOMNode, domToReact, Element } from 'html-react-parser';
 import { memo, useMemo } from 'react';
 
 import { ReferenceEntry, ReferencePath } from './reference.type';
@@ -48,7 +48,7 @@ const ReferenceRenderer: React.FC<ReferenceRendererProps> = ({
         // Replace all links to handle navigation internally
         return (
           <button onClick={(): void => handleLinkSelect(href)}>
-            {domToReact(domNode.children)}
+            {domToReact(domNode.children as DOMNode[])}
           </button>
         );
       }

@@ -33,6 +33,7 @@ type fakeConn struct {
 	handler       ClientHandler
 	permTimeoutMs int
 	initErr       error
+	authErr       error
 	methods       []AuthMethod
 	authedWith    string
 	lastOutcome   PermissionOutcome
@@ -58,7 +59,7 @@ func (f *fakeConn) DeletesSessions() bool { return !f.noDelete }
 func (f *fakeConn) Initialize(context.Context) ([]AuthMethod, error) { return f.methods, f.initErr }
 func (f *fakeConn) Authenticate(_ context.Context, methodID string) error {
 	f.authedWith = methodID
-	return nil
+	return f.authErr
 }
 func (f *fakeConn) NewSession(context.Context, string, SessionWorkspace) (NewSessionResult, error) {
 	return NewSessionResult{SessionID: "s1", Models: f.models, Modes: f.modes, CurrentModelID: f.modelID, CurrentModeID: f.modeID}, nil
@@ -494,6 +495,87 @@ func TestManagerInitializeFailureStops(t *testing.T) {
 	}
 	if ag.Running() {
 		t.Fatal("agent process should be stopped after a failed initialize")
+	}
+}
+
+// Codex reads its key only when asked to sign in, so the engine a crash brings back must be asked again.
+func TestManagerSignsInOnEveryLaunch(t *testing.T) {
+	marker := t.TempDir() + "/crashed"
+	var mu sync.Mutex
+	var conns []*fakeConn
+	resumed := make(chan struct{}, 1)
+	// Crashes once, then stays up.
+	ag := New(Config{Locator: StaticLocator{NodePath: "/bin/sh", AdapterEntry: "-c", ExtraArgs: []string{"if [ -e " + marker + " ]; then cat; else touch " + marker + "; sleep 0.1; exit 1; fi"}}})
+	m := NewManager(ag,
+		func(_ io.Writer, _ io.Reader, h ClientHandler) (AgentConn, error) {
+			fc := &fakeConn{handler: h}
+			mu.Lock()
+			conns = append(conns, fc)
+			mu.Unlock()
+			return fc, nil
+		},
+		ManagerConfig{
+			AuthMethod:   "api-key",
+			RestartDelay: time.Millisecond,
+			OnRestart: func(info RestartInfo) {
+				if info.Resumed {
+					resumed <- struct{}{}
+				}
+			},
+		})
+	if err := m.Start(context.Background()); err != nil {
+		t.Fatalf("start: %v", err)
+	}
+	defer m.Stop()
+	select {
+	case <-resumed:
+	case <-time.After(3 * time.Second):
+		t.Fatal("the engine never came back after the crash")
+	}
+	mu.Lock()
+	defer mu.Unlock()
+	if len(conns) != 2 {
+		t.Fatalf("launches = %d, want 2 (start + restart)", len(conns))
+	}
+	for i, fc := range conns {
+		if fc.authedWith != "api-key" {
+			t.Errorf("launch %d signed in with %q, want \"api-key\"", i+1, fc.authedWith)
+		}
+	}
+}
+
+// An adapter that reads its key by itself is never asked to sign in.
+func TestManagerWithoutAuthMethodDoesNotSignIn(t *testing.T) {
+	var fc *fakeConn
+	m := NewManager(stayAlive(),
+		func(_ io.Writer, _ io.Reader, h ClientHandler) (AgentConn, error) {
+			fc = &fakeConn{handler: h}
+			return fc, nil
+		},
+		ManagerConfig{})
+	if err := m.Start(context.Background()); err != nil {
+		t.Fatalf("start: %v", err)
+	}
+	defer m.Stop()
+	if fc.authedWith != "" {
+		t.Fatalf("signed in with %q, want no sign-in", fc.authedWith)
+	}
+}
+
+// A refused sign-in fails the start and stops the process: every session would answer "Authentication required".
+func TestManagerSignInFailureStops(t *testing.T) {
+	ag := stayAlive()
+	wantErr := errors.New("sign-in refused")
+	m := NewManager(ag,
+		func(_ io.Writer, _ io.Reader, h ClientHandler) (AgentConn, error) {
+			return &fakeConn{handler: h, authErr: wantErr}, nil
+		},
+		ManagerConfig{AuthMethod: "api-key"})
+	if err := m.Start(context.Background()); !errors.Is(err, wantErr) {
+		t.Fatalf("start = %v, want the sign-in error", err)
+	}
+	if ag.Running() {
+		t.Fatal("agent process should be stopped after a failed sign-in")
 	}
 }
 
@@ -1300,6 +1382,8 @@ type loadingConn struct {
 	listHang bool          // session/list answers only when its context ends
 	listing  chan struct{} // gets a value, when it has room, as session/list is asked
 	deletes  atomic.Int32
+	refuse   map[string]bool   // modes its set_mode refuses, as claude-agent-acp 0.70.0 refuses "auto" on Haiku
+	runsAs   map[string]string // modes its set_mode runs as another and reports first, as 0.85.0 runs "auto" as "acceptEdits" on Haiku
 }
 
 func (c *loadingConn) ListSessions(ctx context.Context, _ string) ([]SessionSummary, error) {
@@ -1370,8 +1454,14 @@ func (c *loadingConn) SetModel(_ context.Context, _ SessionID, id string) error 
 	return nil
 }
 
-func (c *loadingConn) SetMode(_ context.Context, _ SessionID, id string) error {
+func (c *loadingConn) SetMode(_ context.Context, sid SessionID, id string) error {
 	c.note("mode:" + id)
+	if c.refuse[id] {
+		return fmt.Errorf("mode %s is not available in this session", id)
+	}
+	if mode, ok := c.runsAs[id]; ok {
+		c.handler.HandleUpdate(sid, Update{Type: "mode_change", ModeID: mode})
+	}
 	return nil
 }
 
@@ -1921,6 +2011,216 @@ func TestAProbeStaysOnTheEnginesModelAndReportsANewChats(t *testing.T) {
 	if got := c.noted(); got != "" {
 		t.Errorf("engine calls = %q, want none: a probe switches no model", got)
 	}
+}
+
+// modeDroppingConn opens a session in auto and leaves it for default on a model without auto, sending the change as the Claude adapter does.
+type modeDroppingConn struct {
+	fakeConn
+	noAuto map[string]bool
+}
+
+func (c *modeDroppingConn) SetModel(_ context.Context, sid SessionID, id string) error {
+	if c.noAuto[id] {
+		c.handler.HandleUpdate(sid, Update{Type: "mode_change", ModeID: "default"})
+	}
+	return nil
+}
+
+func TestANewChatReportsTheModeTheEngineLeavesItInOnItsModel(t *testing.T) {
+	for _, tc := range []struct{ model, wantMode string }{{"opus", "auto"}, {"haiku", "default"}} {
+		t.Run(tc.model, func(t *testing.T) {
+			c := &modeDroppingConn{noAuto: map[string]bool{"haiku": true}}
+			c.models = []AgentModel{{ID: "default"}, {ID: "opus"}, {ID: "haiku"}}
+			c.modes = []AgentMode{{ID: "auto"}, {ID: "default"}}
+			c.modelID, c.modeID = "default", "auto"
+			picks := &memPicks{}
+			picks.SavePick(NewChatPick, SessionPick{Model: tc.model})
+			m := NewManager(stayAlive(), func(_ io.Writer, _ io.Reader, h ClientHandler) (AgentConn, error) {
+				c.handler = h
+				return c, nil
+			}, ManagerConfig{Picks: picks})
+			ctx := context.Background()
+			if err := m.Start(ctx); err != nil {
+				t.Fatalf("start: %v", err)
+			}
+			t.Cleanup(func() { _ = m.Stop() })
+
+			sid, err := m.NewSession(ctx, "/mirror", SessionWorkspace{})
+			if err != nil {
+				t.Fatal(err)
+			}
+			if st := m.GetSessionState(sid); st.ModelID != tc.model || st.ModeID != tc.wantMode {
+				t.Errorf("new chat reports %s in %s, want %s in %s", st.ModelID, st.ModeID, tc.model, tc.wantMode)
+			}
+		})
+	}
+}
+
+// A new chat starts in the dialect's start mode where its model offers it, and keeps it as its pick; a load puts back only a pick.
+func TestANewChatStartsInTheStartModeAndALoadKeepsTheChatsOwn(t *testing.T) {
+	ctx := context.Background()
+	engine := func() *loadingConn {
+		c := &loadingConn{result: NewSessionResult{
+			CurrentModelID: "default", Models: []AgentModel{{ID: "default"}, {ID: "haiku"}},
+			CurrentModeID: "default", Modes: []AgentMode{{ID: "auto"}, {ID: "default"}, {ID: "acceptEdits"}, {ID: "plan"}},
+		}, refuse: map[string]bool{}, runsAs: map[string]string{}}
+		c.models, c.modes, c.modelID, c.modeID = c.result.Models, c.result.Modes, "default", "default"
+		return c
+	}
+	claude := func(picks *memPicks) ManagerConfig { return ManagerConfig{Picks: picks, Dialect: claudeDialect} }
+
+	t.Run("a new chat on a model with auto", func(t *testing.T) {
+		picks := &memPicks{}
+		c := engine()
+		m := startLoading(t, c, claude(picks))
+		sid, err := m.NewSession(ctx, "/mirror", SessionWorkspace{})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if st := m.GetSessionState(sid); st.ModeID != "auto" {
+			t.Errorf("new chat in %q, want auto", st.ModeID)
+		}
+		if got := picks.Pick(sid).Mode; got != "auto" {
+			t.Errorf("new chat's mode pick = %q, want auto: a load opens it in the engine's mode", got)
+		}
+		m.resumeSessions()
+		if got := c.noted(); got != "mode:auto load:s1 mode:auto" {
+			t.Errorf("engine calls = %q, want the start mode put back after the load", got)
+		}
+		if st := m.GetSessionState(sid); st.ModeID != "auto" {
+			t.Errorf("reloaded chat in %q, want auto", st.ModeID)
+		}
+	})
+	t.Run("a new chat on a model without auto", func(t *testing.T) {
+		picks := &memPicks{}
+		picks.SavePick(NewChatPick, SessionPick{Model: "haiku"})
+		c := engine()
+		c.refuse["auto"] = true
+		m := startLoading(t, c, claude(picks))
+		sid, err := m.NewSession(ctx, "/mirror", SessionWorkspace{})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got := c.noted(); got != "model:haiku mode:auto" {
+			t.Errorf("engine calls = %q, want the start mode asked on the chat's own model", got)
+		}
+		if st := m.GetSessionState(sid); st.ModelID != "haiku" || st.ModeID != "default" {
+			t.Errorf("new chat reports %s in %s, want haiku in default", st.ModelID, st.ModeID)
+		}
+		if got := picks.Pick(sid); got != (SessionPick{Model: "haiku"}) {
+			t.Errorf("new chat's pick = %+v, want the model only", got)
+		}
+	})
+	t.Run("an engine with no start mode", func(t *testing.T) {
+		c := engine()
+		m := startLoading(t, c, ManagerConfig{Picks: &memPicks{}})
+		sid, err := m.NewSession(ctx, "/mirror", SessionWorkspace{})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got := c.noted(); got != "" {
+			t.Errorf("engine calls = %q, want none", got)
+		}
+		if st := m.GetSessionState(sid); st.ModeID != "default" {
+			t.Errorf("new chat in %q, want the engine's mode", st.ModeID)
+		}
+	})
+	t.Run("a probe", func(t *testing.T) {
+		c := engine()
+		m := startLoading(t, c, claude(&memPicks{}))
+		sid, err := m.NewProbeSession(ctx, "/mirror")
+		if err != nil {
+			t.Fatal(err)
+		}
+		st := m.GetSessionState(sid)
+		if st.ModeID != "default" {
+			t.Errorf("probe in %q, want the engine's mode", st.ModeID)
+		}
+		if got := m.NewChatMode(st.Modes, st.ModeID); got != "auto" {
+			t.Errorf("a new chat would start in %q, want auto", got)
+		}
+		if got := m.GetSessionState("s-old").ModeID; got != "default" {
+			t.Errorf("a chat the engine has not shown reads %q, want the mode its load opens it in", got)
+		}
+		if got := c.noted(); got != "" {
+			t.Errorf("engine calls = %q, want none: a probe sets no mode", got)
+		}
+	})
+	t.Run("a chat with no mode pick", func(t *testing.T) {
+		c := engine()
+		m := startLoading(t, c, claude(&memPicks{}))
+		if err := m.Prompt(ctx, "s-old", "hi", nil); err != nil {
+			t.Fatal(err)
+		}
+		if got := c.noted(); got != "load:s-old prompt:hi" {
+			t.Errorf("engine calls = %q, want no mode set", got)
+		}
+		if st := m.GetSessionState("s-old"); st.ModeID != "default" {
+			t.Errorf("loaded chat in %q, want the engine's mode", st.ModeID)
+		}
+	})
+	t.Run("a pick the engine refuses after a load", func(t *testing.T) {
+		c := engine()
+		c.refuse["auto"] = true
+		m := startLoading(t, c, claude(&memPicks{picks: map[SessionID]SessionPick{"s-old": {Mode: "auto"}}}))
+		if err := m.Prompt(ctx, "s-old", "hi", nil); err != nil {
+			t.Fatal(err)
+		}
+		if got := c.noted(); got != "load:s-old mode:auto prompt:hi" {
+			t.Errorf("engine calls = %q", got)
+		}
+		if st := m.GetSessionState("s-old"); st.ModeID != "default" {
+			t.Errorf("loaded chat in %q, want the engine's mode", st.ModeID)
+		}
+	})
+	// claude-agent-acp 0.85.0 takes "auto" on a model without it, runs "acceptEdits" instead and reports that first.
+	t.Run("a new chat the engine runs in another mode", func(t *testing.T) {
+		picks := &memPicks{}
+		picks.SavePick(NewChatPick, SessionPick{Model: "haiku"})
+		c := engine()
+		c.runsAs["auto"] = "acceptEdits"
+		m := startLoading(t, c, claude(picks))
+		sid, err := m.NewSession(ctx, "/mirror", SessionWorkspace{})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if st := m.GetSessionState(sid); st.ModelID != "haiku" || st.ModeID != "acceptEdits" {
+			t.Errorf("new chat reports %s in %s, want haiku in acceptEdits", st.ModelID, st.ModeID)
+		}
+		if got := picks.Pick(sid); got != (SessionPick{Model: "haiku", Mode: "acceptEdits"}) {
+			t.Errorf("new chat's pick = %+v, want the mode the engine runs", got)
+		}
+	})
+	t.Run("a pick the engine runs in another mode after a load", func(t *testing.T) {
+		c := engine()
+		c.runsAs["auto"] = "acceptEdits"
+		m := startLoading(t, c, claude(&memPicks{picks: map[SessionID]SessionPick{"s-old": {Mode: "auto"}}}))
+		if err := m.Prompt(ctx, "s-old", "hi", nil); err != nil {
+			t.Fatal(err)
+		}
+		if st := m.GetSessionState("s-old"); st.ModeID != "acceptEdits" {
+			t.Errorf("loaded chat in %q, want the mode the engine runs", st.ModeID)
+		}
+	})
+	t.Run("a user's pick the engine runs in another mode", func(t *testing.T) {
+		picks := &memPicks{}
+		c := engine()
+		m := startLoading(t, c, ManagerConfig{Picks: picks})
+		sid, err := m.NewSession(ctx, "/mirror", SessionWorkspace{})
+		if err != nil {
+			t.Fatal(err)
+		}
+		c.runsAs["auto"] = "acceptEdits"
+		if err := m.SetMode(ctx, sid, "auto"); err != nil {
+			t.Fatal(err)
+		}
+		if st := m.GetSessionState(sid); st.ModeID != "acceptEdits" {
+			t.Errorf("chat in %q, want the mode the engine runs", st.ModeID)
+		}
+		if got := picks.Pick(sid).Mode; got != "acceptEdits" {
+			t.Errorf("mode pick = %q, want the mode the engine runs", got)
+		}
+	})
 }
 
 // A pick is what the user set, or what the engine switched to in a live chat; a load's own report is not one.

@@ -1,6 +1,8 @@
+import { ReactElement } from 'react';
+
 import OfflinePage from '../../../src/pages/OfflinePage';
 
-const Offline = (): JSX.Element => {
+const Offline = (): ReactElement => {
   return <OfflinePage />;
 };
 

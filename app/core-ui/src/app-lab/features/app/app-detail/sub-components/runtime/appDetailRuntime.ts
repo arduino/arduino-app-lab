@@ -1,8 +1,11 @@
+import { Config } from '@cloud-editor-mono/common';
 import {
   getAppLogs,
   getSerialMonitorLogs,
   onAgentModelImport,
+  writeText,
 } from '@cloud-editor-mono/domain/src/services/services-by-app/app-lab';
+import { ConsoleClipboard } from '@cloud-editor-mono/ide-toolkit/lib/console';
 import {
   AppBrickListItem,
   AppDetailedInfo,
@@ -16,13 +19,11 @@ import {
   ActionStatus,
   ConfigureAppBricksDialogLogic,
   CONSOLE_SOURCE_KEYS,
-  ConsoleLogValue,
+  ConsoleContentUpdateLogic,
   ConsoleSourceKey,
-  ContentUpdateLogic,
+  ConsoleTabLogic,
   MultipleConsolePanelLogic,
   RuntimeActionsLogic,
-  SerialMonitorLogic,
-  SerialMonitorStatus,
   SwapRunningAppDialogLogic,
   TabsLogic,
   TreeNode,
@@ -37,7 +38,6 @@ import {
   useState,
 } from 'react';
 import { usePreviousDistinct } from 'react-use';
-import { BehaviorSubject, Subject } from 'rxjs';
 
 import { useInstalledAIModels } from '../../../../../hooks/useInstalledAIModels';
 import {
@@ -53,6 +53,11 @@ import { notifyDefaultAppSet } from '../../../default-app/notifyDefaultAppSet';
 import { useAppSSE } from '../../hooks/useAppSSE';
 import { useAppWebSocket } from '../../hooks/useAppWebSocket';
 import { LINE_SEPARATOR } from '../../utils/constants';
+
+// The domain clipboard service: the desktop shell registers its native clipboard there.
+const appLabConsoleClipboard: ConsoleClipboard = {
+  writeText: (text) => writeText(text),
+};
 
 export type UseAppDetailRuntimeLogic = (
   app?: AppDetailedInfo,
@@ -124,6 +129,7 @@ export const useAppDetailRuntimeLogic: UseAppDetailRuntimeLogic = function (
       runAction,
       stopAction,
       swapAction,
+      reloadAction,
     },
     consoleState: {
       consoleSources,
@@ -179,54 +185,123 @@ export const useAppDetailRuntimeLogic: UseAppDetailRuntimeLogic = function (
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [appId, appBricks]);
 
+  const isReloadPending =
+    currentAction === Action.Reload &&
+    currentActionStatus === ActionStatus.Pending;
+  const liveStatus =
+    runningApp?.id === app?.id ? runningApp?.status : app?.status;
+  // The daemon decides how a reload applies the changes. One that stops the app takes it
+  // through stopped and running, and its stream can end before the app is seen running
+  // again. The ref holds the reload until that start is seen. Only a reload that stopped
+  // the app and is running or has succeeded holds it: any other action (Stop, a reset, a
+  // failure) ends the restart, so the next start is a plain one.
+  const restartingForReloadRef = useRef(false);
+  // The app record can leave running before the running app does, so both count.
+  const hasLeftRunning =
+    (!!liveStatus && liveStatus !== 'running') ||
+    (!!app?.status && app.status !== 'running');
+  if (isReloadPending && hasLeftRunning) {
+    restartingForReloadRef.current = true;
+  } else if (isReloadPending) {
+    // Still running: the reload may yet stop the app, or end in place.
+  } else if (
+    !(
+      currentAction === Action.Reload &&
+      currentActionStatus === ActionStatus.Succeeded
+    )
+  ) {
+    restartingForReloadRef.current = false;
+  }
+
+  // The first status seen is not a start.
+  const previousStatusRef = useRef<{ id?: string; status?: string }>({});
+  useEffect(() => {
+    const previous = previousStatusRef.current;
+    previousStatusRef.current = { id: app?.id, status: app?.status };
+    if (!app?.id) return;
+    const justStarted =
+      app.status === 'running' &&
+      previous.id === app.id &&
+      previous.status !== undefined &&
+      previous.status !== 'running';
+    if (justStarted) restartingForReloadRef.current = false;
+  }, [app?.id, app?.status]);
+
+  const reloadWithoutChecks = useCallback((): void => {
+    if (!app) return;
+    reloadAction(app);
+    setActivePanel('console');
+    setActiveConsoleTab(app.id, CONSOLE_SOURCE_KEYS.STARTUP);
+  }, [app, reloadAction, setActiveConsoleTab]);
+
   const startApp = useCallback((): void => {
     if (!app) return;
     runAction(app, setOpen);
     setActivePanel('console');
   }, [app, runAction]);
 
+  // What the configure dialog continues with once the values are saved.
+  const afterConfigureRef = useRef<'run' | 'reload'>('run');
+
+  // Run and Reload need the same things before they start: a Cloud setup, an AI model and
+  // the required values of the bricks. Opens the dialog for the first one that is missing
+  // and returns true; the action then waits for the user to start it again.
+  const openMissingSetupDialog = useCallback(
+    (action: 'run' | 'reload'): boolean => {
+      const brickNeedingProvisioning =
+        status?.provisioning !== 'provisioned' &&
+        appBricks?.some((brick) => brick.id === 'arduino:arduino_cloud');
+      if (brickNeedingProvisioning) {
+        showRequiredDialog();
+        return true;
+      }
+
+      const brickNeedingModel = appBricks?.find((brick) =>
+        brick.model && app?.example
+          ? !(getInstalledModel(brick.model)?.status == 'installed')
+          : !!brick.require_model && !brick.model,
+      );
+      if (brickNeedingModel?.id) {
+        aiModelRequired.open({
+          brickId: brickNeedingModel.id,
+          modelId: brickNeedingModel.model,
+        });
+        return true;
+      }
+
+      if (
+        appBricks?.some((brick) =>
+          brick.config_variables?.some((v) => v.required && !v.value),
+        )
+      ) {
+        afterConfigureRef.current = action;
+        setConfigureAppBricksDialogOpen(true);
+        return true;
+      }
+      return false;
+    },
+    [
+      app?.example,
+      status?.provisioning,
+      appBricks,
+      showRequiredDialog,
+      getInstalledModel,
+      aiModelRequired,
+    ],
+  );
+
   const runApp = useCallback((): void => {
     if (!app) return;
+    if (openMissingSetupDialog('run')) return;
+    startApp();
+  }, [app, openMissingSetupDialog, startApp]);
 
-    const brickNeedingProvisioning =
-      status?.provisioning !== 'provisioned' &&
-      appBricks?.some((brick) => brick.id === 'arduino:arduino_cloud');
-    if (brickNeedingProvisioning) {
-      showRequiredDialog();
-      return;
-    }
-
-    const brickNeedingModel = appBricks?.find((brick) =>
-      brick.model && app?.example
-        ? !(getInstalledModel(brick.model)?.status == 'installed')
-        : !!brick.require_model && !brick.model,
-    );
-    if (brickNeedingModel?.id) {
-      aiModelRequired.open({
-        brickId: brickNeedingModel.id,
-        modelId: brickNeedingModel.model,
-      });
-      return;
-    }
-
-    if (
-      appBricks?.some((brick) =>
-        brick.config_variables?.some((v) => v.required && !v.value),
-      )
-    ) {
-      setConfigureAppBricksDialogOpen(true);
-    } else {
-      startApp();
-    }
-  }, [
-    app,
-    status?.provisioning,
-    appBricks,
-    showRequiredDialog,
-    getInstalledModel,
-    aiModelRequired,
-    startApp,
-  ]);
+  // The changes stay recorded until the reload starts, so closing a dialog keeps Reload.
+  const reloadApp = useCallback((): void => {
+    if (!app) return;
+    if (openMissingSetupDialog('reload')) return;
+    reloadWithoutChecks();
+  }, [app, openMissingSetupDialog, reloadWithoutChecks]);
 
   const setAsDefaultApp = useCallback(
     async (isSelected: boolean): Promise<void> => {
@@ -305,13 +380,21 @@ export const useAppDetailRuntimeLogic: UseAppDetailRuntimeLogic = function (
   }, [app, stopAction]);
 
   useEffect(() => {
+    // A restart-style reload can finish its stream before the app status event
+    // says 'running'; keep the finished reload so its "Done" can show, until that
+    // start is seen. After it, a stop is reset like after any other action.
+    const isFinishedReload =
+      currentAction === Action.Reload &&
+      currentActionStatus === ActionStatus.Succeeded &&
+      restartingForReloadRef.current;
     if (
       currentActionStatus !== ActionStatus.Pending &&
-      app?.status !== 'running'
+      app?.status !== 'running' &&
+      !isFinishedReload
     ) {
       resetCurrentAction();
     }
-  }, [app?.status, currentActionStatus, resetCurrentAction]);
+  }, [app?.status, currentAction, currentActionStatus, resetCurrentAction]);
 
   // The streams stay open until the app status leaves 'running', so output
   // written while the app shuts down still arrives. No stream connects while a
@@ -412,6 +495,18 @@ export const useAppDetailRuntimeLogic: UseAppDetailRuntimeLogic = function (
   // re-asserted once the tab is empty again. While stopping it is not, because
   // the stop log goes to "App launch".
   const pythonTabAppliedRef = useRef(false);
+
+  // A finished reload picks the Python tab again, like a run does. This effect
+  // is declared before the one below so it clears the flag first.
+  const isReloadDone =
+    currentAction === Action.Reload &&
+    currentActionStatus === ActionStatus.Succeeded;
+  useEffect(() => {
+    if (isReloadDone) {
+      pythonTabAppliedRef.current = false;
+    }
+  }, [isReloadDone]);
+
   useEffect(() => {
     const currentAppId = app?.id;
     if (!currentAppId) return;
@@ -420,7 +515,13 @@ export const useAppDetailRuntimeLogic: UseAppDetailRuntimeLogic = function (
       pythonTabAppliedRef.current = false;
       return;
     }
-    if (currentAction === Action.Stop) return;
+    // The reload log goes to "App launch" until the reload is done.
+    if (
+      currentAction === Action.Stop ||
+      (currentAction === Action.Reload &&
+        currentActionStatus === ActionStatus.Pending)
+    )
+      return;
 
     const currentTabs = consoleTabs[currentAppId] || [];
     if (!currentTabs.includes(CONSOLE_SOURCE_KEYS.PYTHON)) return;
@@ -436,6 +537,8 @@ export const useAppDetailRuntimeLogic: UseAppDetailRuntimeLogic = function (
     activeConsoleTab,
     consoleTabs,
     currentAction,
+    currentActionStatus,
+    isReloadDone,
     setActiveConsoleTab,
   ]);
 
@@ -489,9 +592,10 @@ export const useAppDetailRuntimeLogic: UseAppDetailRuntimeLogic = function (
         if (!updateAppBricks) return false;
         const result = await updateAppBricks(bricks);
         // This closure holds the bricks from before the save, so running the
-        // Run checks again here would reopen this dialog.
+        // checks again here would reopen this dialog.
         if (result) {
-          startApp();
+          if (afterConfigureRef.current === 'reload') reloadWithoutChecks();
+          else startApp();
         }
         return result;
       },
@@ -499,7 +603,13 @@ export const useAppDetailRuntimeLogic: UseAppDetailRuntimeLogic = function (
 
   const configureAppBricksDialogLogic = useCallback(
     useConfigureAppBricksDialogLogic,
-    [appBricks, configureAppBricksDialogOpen, startApp, updateAppBricks],
+    [
+      appBricks,
+      configureAppBricksDialogOpen,
+      reloadWithoutChecks,
+      startApp,
+      updateAppBricks,
+    ],
   );
 
   const isActiveApp =
@@ -523,63 +633,46 @@ export const useAppDetailRuntimeLogic: UseAppDetailRuntimeLogic = function (
     [app, defaultApp?.id, open, runningApp, swapAction],
   );
 
-  const serialMonitorLogic: SerialMonitorLogic = useCallback(
-    <T = ConsoleLogValue>(logSource$?: BehaviorSubject<T> | Subject<T>) => {
-      const useContentUpdate: ContentUpdateLogic = (
-        receiveContentUpdate: (
-          content: string,
-          isSentByUser: boolean,
-          className?: string,
-          isGlobalStyle?: boolean,
-        ) => void,
-        receiveContentReset: () => void,
-        resetSource?: Subject<void>,
-      ): void => {
+  const consoleTabLogic: ConsoleTabLogic = useCallback(
+    (source) => {
+      const useContentUpdate: ConsoleContentUpdateLogic = (
+        appendContent,
+        resetContent,
+      ) => {
+        const { subject, resetSubject } = source;
+
         useEffect(() => {
-          const s = logSource$?.subscribe({
-            next(message: T) {
-              receiveContentUpdate(
-                (message as ConsoleLogValue).value,
-                (message as ConsoleLogValue)?.meta?.isSentByUser ?? false,
-                (message as ConsoleLogValue)?.meta?.className,
-                (message as ConsoleLogValue)?.meta?.isGlobalStyle,
+          const s = subject.subscribe({
+            next(message) {
+              appendContent(
+                message.value,
+                message.meta?.isSentByUser ?? false,
+                message.meta?.className,
+                message.meta?.isGlobalStyle,
               );
             },
             error(e: Error) {
               console.error(e);
-              receiveContentReset();
+              resetContent();
             },
           });
-          return () => s?.unsubscribe();
-        }, [receiveContentUpdate, receiveContentReset]);
+          return () => s.unsubscribe();
+        }, [appendContent, resetContent, subject]);
 
         useEffect(() => {
-          const s = resetSource?.subscribe(receiveContentReset);
+          const s = resetSubject?.subscribe(resetContent);
           return () => s?.unsubscribe();
-        }, [receiveContentReset, resetSource]);
+        }, [resetContent, resetSubject]);
       };
 
       return {
         contentUpdateLogic: useContentUpdate,
-        baudRates: [9600],
-        selectedBaudRate: 9600,
-        onBaudRateSelected: (baudRate: number): void => {
-          console.log(`New baudrate: ${baudRate} selected`);
-        },
-        onPlayPause: (): void => {
-          console.log('Play/Pause triggered');
-        },
-        clearMessages: (): void => {
-          console.log(`Clear message triggered`);
-        },
-        status: SerialMonitorStatus.Active,
-        disabled: false,
         onMessageSend: (message: string): void => {
           sendSerialMonitorLogsMessage(message);
-          logSource$?.next({
+          source.subject.next({
             value: message.replace(/[\r\n]*$/, '') + LINE_SEPARATOR,
             meta: { id: 'local', isSentByUser: true },
-          } as T);
+          });
         },
       };
     },
@@ -605,7 +698,9 @@ export const useAppDetailRuntimeLogic: UseAppDetailRuntimeLogic = function (
         activeTab: activeConsoleTab[currentAppId],
         setActiveTab: setActiveTabCallback,
         selectedBoard,
-        serialMonitorLogic,
+        consoleTabLogic,
+        clipboard: appLabConsoleClipboard,
+        useWebWorker: !Config.DISABLE_WEB_WORKER,
         isAppStarting:
           activeApp?.id === currentAppId &&
           currentAction === Action.Run &&
@@ -613,6 +708,10 @@ export const useAppDetailRuntimeLogic: UseAppDetailRuntimeLogic = function (
         isAppStopping:
           activeApp?.id === currentAppId &&
           currentAction === Action.Stop &&
+          currentActionStatus === ActionStatus.Pending,
+        isAppReloading:
+          activeApp?.id === currentAppId &&
+          currentAction === Action.Reload &&
           currentActionStatus === ActionStatus.Pending,
       };
     }, [
@@ -622,11 +721,39 @@ export const useAppDetailRuntimeLogic: UseAppDetailRuntimeLogic = function (
       activeConsoleTab,
       setActiveConsoleTab,
       selectedBoard,
-      serialMonitorLogic,
+      consoleTabLogic,
       currentAction,
       currentActionStatus,
       activeApp?.id,
     ]);
+
+  // A reload that stops the app shows as stopping, then launching, until the app is seen
+  // running again, even when the stream has already ended. One that leaves it running
+  // shows as reloading.
+  const isReloadFinished =
+    currentAction === Action.Reload &&
+    currentActionStatus === ActionStatus.Succeeded &&
+    liveStatus !== 'running';
+  const reloadStoppedApp =
+    (isReloadPending || isReloadFinished) && restartingForReloadRef.current;
+
+  // The stop stream can end, and the finished action be reset, before the live status
+  // leaves 'running'. This keeps showing 'stopping' until it does.
+  const [stopSettling, setStopSettling] = useState(false);
+  useEffect(() => {
+    if (
+      currentAction === Action.Stop &&
+      currentActionStatus === ActionStatus.Succeeded
+    ) {
+      setStopSettling(true);
+    } else if (
+      liveStatus !== 'running' ||
+      currentAction === Action.Run ||
+      currentAction === Action.Reload
+    ) {
+      setStopSettling(false);
+    }
+  }, [currentAction, currentActionStatus, liveStatus]);
 
   const runtimeActionsLogic: RuntimeActionsLogic = useCallback(() => {
     // Use real-time status from runningApp if it matches current app, otherwise fall back to app.status
@@ -642,6 +769,19 @@ export const useAppDetailRuntimeLogic: UseAppDetailRuntimeLogic = function (
       if (
         currentAction === Action.Stop &&
         currentActionStatus === ActionStatus.Pending
+      ) {
+        return 'stopping';
+      }
+
+      if (reloadStoppedApp) {
+        return liveStatus === 'stopping' ? 'stopping' : 'starting';
+      }
+
+      if (
+        (stopSettling ||
+          (currentAction === Action.Stop &&
+            currentActionStatus === ActionStatus.Succeeded)) &&
+        liveStatus === 'running'
       ) {
         return 'stopping';
       }
@@ -664,6 +804,9 @@ export const useAppDetailRuntimeLogic: UseAppDetailRuntimeLogic = function (
       stopApp,
       showStop: isActiveApp,
       isBannerEnabled: activeApp?.id === app?.id,
+      // An example App is read-only, so a reload has nothing to apply.
+      reload:
+        isReloadPending || app?.example ? undefined : { onReload: reloadApp },
     };
   }, [
     app?.id,
@@ -678,6 +821,12 @@ export const useAppDetailRuntimeLogic: UseAppDetailRuntimeLogic = function (
     activeApp?.id,
     runningApp?.id,
     runningApp?.status,
+    isReloadPending,
+    app?.example,
+    reloadApp,
+    reloadStoppedApp,
+    liveStatus,
+    stopSettling,
   ]);
 
   return {

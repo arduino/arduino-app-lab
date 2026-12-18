@@ -1,11 +1,12 @@
-import { BOARD_FQBN } from '@cloud-editor-mono/common';
 import {
+  getLinuxDistribution,
   isUserPasswordSet,
   setUserPassword as apiSetUserPassword,
 } from '@cloud-editor-mono/domain/src/services/services-by-app/app-lab';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useCallback, useMemo, useReducer } from 'react';
 
+import { BoardScopedQuery } from '../../boardScopedQuery';
 import { useBoardLifecycleStore } from '../../store/boardLifecycle';
 import { LinuxCredentialsContextValue } from './linuxCredentialsContext';
 
@@ -62,13 +63,16 @@ function setUserPasswordReducer(
 export function useLinuxCredentials(): LinuxCredentialsContextValue {
   const queryClient = useQueryClient();
 
-  const isVentunoQ = useBoardLifecycleStore(
-    (state) => state.selectedConnectedBoard?.fqbn === BOARD_FQBN.VENTUNO_Q,
-  );
-
   const boardIsReachable = useBoardLifecycleStore(
     (state) => state.boardIsReachable,
   );
+
+  const { data: linuxDistribution } = useQuery({
+    queryKey: [BoardScopedQuery.LINUX_DISTRIBUTION],
+    queryFn: async () => getLinuxDistribution(),
+    enabled: boardIsReachable,
+  });
+  const isUbuntu = !!linuxDistribution?.toLowerCase().includes('ubuntu');
 
   const [errorState, dispatch] = useReducer(
     setUserPasswordReducer,
@@ -134,7 +138,7 @@ export function useLinuxCredentials(): LinuxCredentialsContextValue {
 
   return useMemo(
     () => ({
-      isVentunoQ,
+      isUbuntu,
       userPasswordChecked,
       userPasswordIsSet: userPasswordIsSet ?? false,
       setUserPassword: handleSetUserPassword,
@@ -149,7 +153,7 @@ export function useLinuxCredentials(): LinuxCredentialsContextValue {
     [
       errorState,
       handleSetUserPassword,
-      isVentunoQ,
+      isUbuntu,
       setUserPasswordIsLoading,
       setUserPasswordIsSuccess,
       userPasswordChecked,

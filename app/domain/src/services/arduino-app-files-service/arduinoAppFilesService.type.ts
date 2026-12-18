@@ -59,7 +59,79 @@ export interface ArduinoAppFilesService {
   watchAppsDir(path: string): Promise<void>;
   unwatchAppsDir(path: string): Promise<void>;
   unwatchAll(): Promise<void>;
+
+  // Search in files. A newer searchInApp or cancelSearch rejects the running
+  // search with SEARCH_CANCELLED_ERROR.
+  searchInApp(
+    appPath: string,
+    query: string,
+    options: AppSearchOptions,
+  ): Promise<AppSearchResult>;
+  cancelSearch(): Promise<void>;
+  // Each file's ranges are checked against `expected` first; a file whose
+  // content changed gets `error` and is not written.
+  replaceInApp(edits: AppFileReplace[]): Promise<AppFileReplaceResult[]>;
 }
+
+export const SEARCH_CANCELLED_ERROR = 'search-cancelled';
+
+export type AppSearchOptions = {
+  matchCase: boolean;
+  wholeWord: boolean;
+  regex: boolean;
+  include: string[];
+  exclude: string[];
+  // Unsaved editor content by absolute path, searched in place of the file on the board.
+  buffers?: Record<string, string>;
+};
+
+// Columns are 0-based UTF-16 code units in the full line, `end` exclusive.
+export type AppSearchMatch = {
+  line: number;
+  start: number;
+  end: number;
+  preview: string;
+  previewStart: number;
+  // Regex search only: the match and then each capture group, as Go matched them.
+  groups?: string[];
+};
+
+export type AppSearchFile = {
+  path: string;
+  matches: AppSearchMatch[];
+};
+
+export type AppSearchResult = {
+  files: AppSearchFile[];
+  total: number;
+  truncated: boolean;
+  // Regex search with named groups: the name of each group, by index.
+  groupNames?: string[];
+};
+
+export type AppReplacement = {
+  line: number;
+  start: number;
+  end: number;
+  expected: string;
+  text: string;
+};
+
+export type AppFileReplace = {
+  path: string;
+  replacements: AppReplacement[];
+  // Set for a file open in the editor: the edits apply to it, and the board file is not written.
+  content?: string;
+};
+
+export type AppFileReplaceResult = {
+  path: string;
+  previous: string;
+  replaced: number;
+  // The text after the replacements.
+  content: string;
+  error?: string;
+};
 
 export interface BaseCodeChange {
   fileId: string;

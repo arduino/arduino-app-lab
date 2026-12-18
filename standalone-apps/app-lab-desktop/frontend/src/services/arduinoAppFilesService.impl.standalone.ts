@@ -1,6 +1,7 @@
 import { ArduinoAppFilesService } from '@cloud-editor-mono/domain/src/services/services-by-app/app-lab';
 
 import {
+  CancelSearch,
   CreateFolder,
   GetFileContent,
   ImportFileToAppFromPath,
@@ -10,6 +11,8 @@ import {
   RemoveFile,
   RenameFile,
   RenameFolder,
+  ReplaceInApp,
+  SearchInApp,
   SelectFilesDialog,
   SelectFolderDialog,
   StatPath,
@@ -20,6 +23,7 @@ import {
   WatchAppsDir,
   WriteFileContent,
 } from '../../wailsjs/go/app/App';
+import { fs } from '../../wailsjs/go/models';
 import { EventsOn, OnFileDrop } from '../../wailsjs/runtime';
 import { mapFSNode } from './orchestratorService.mapper';
 
@@ -216,6 +220,18 @@ export const unwatchAppsDir: ArduinoAppFilesService['unwatchAppsDir'] = (
 
 export const unwatchAll: ArduinoAppFilesService['unwatchAll'] = () =>
   UnwatchAll();
+
+export const searchInApp: ArduinoAppFilesService['searchInApp'] = (
+  appPath,
+  query,
+  options,
+) => SearchInApp(appPath, query, options);
+
+export const cancelSearch: ArduinoAppFilesService['cancelSearch'] = () =>
+  CancelSearch();
+
+export const replaceInApp: ArduinoAppFilesService['replaceInApp'] = (edits) =>
+  ReplaceInApp(edits.map((edit) => fs.FileReplace.createFrom(edit)));
 
 export const selectResourcePathToImport: ArduinoAppFilesService['selectResourcePathToImport'] =
   async function (remoteDir, isFolder = false) {

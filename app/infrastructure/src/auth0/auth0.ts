@@ -80,5 +80,5 @@ export function getAuth0TokenSilently(
   client: AuthClient,
   options?: GetTokenSilentlyOptions,
 ): Promise<string> {
-  return client.getTokenSilently(options);
+  return client.getTokenSilently(options) as Promise<string>;
 }

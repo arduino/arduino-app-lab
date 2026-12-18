@@ -7,6 +7,6 @@
     "provider": "__APPLE_USER_ID__"
   },
   "sign": {
-    "application_identity": "ARDUINO SA"
+    "application_identity": "Developer ID Application: Arduino LLC (2Z6BA86DJ8)"
   }
 }

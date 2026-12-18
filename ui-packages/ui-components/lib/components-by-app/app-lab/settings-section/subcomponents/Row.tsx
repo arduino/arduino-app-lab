@@ -1,5 +1,5 @@
 import clsx from 'clsx';
-import React from 'react';
+import React, { ReactElement } from 'react';
 
 import { XXSmall } from '../../../shared';
 import styles from '../settings-section.module.scss';
@@ -22,7 +22,7 @@ export const Row = ({
   info,
   children,
   classes,
-}: RowProps): JSX.Element => {
+}: RowProps): ReactElement => {
   return (
     <div className={clsx(styles['settings-section-row'], classes?.wrapper)}>
       {label && (

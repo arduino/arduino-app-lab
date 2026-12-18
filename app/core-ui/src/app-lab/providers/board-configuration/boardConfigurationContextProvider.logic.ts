@@ -7,7 +7,7 @@ import {
   setKeyboardLayout as apiSetKeyboardLayout,
 } from '@cloud-editor-mono/domain/src/services/services-by-app/app-lab';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useCallback, useMemo, useReducer, useState } from 'react';
+import { useCallback, useEffect, useMemo, useReducer, useState } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 
 import { BoardScopedQuery } from '../../boardScopedQuery';
@@ -114,6 +114,10 @@ export function useBoardConfiguration(): BoardConfigurationContextValue {
     setBoardConfigurationReducer,
     setBoardConfigurationInitialState,
   );
+
+  useEffect(() => {
+    dispatch({ type: 'RESET_ERROR' });
+  }, [selectedConnectedBoard?.id]);
 
   const checkBoardName = useCallback(
     (boardName: string | undefined): boolean => {

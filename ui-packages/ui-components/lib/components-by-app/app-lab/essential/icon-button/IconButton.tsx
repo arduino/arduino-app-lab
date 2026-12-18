@@ -1,5 +1,5 @@
 import clsx from 'clsx';
-import React from 'react';
+import React, { ReactElement } from 'react';
 
 import buttonStyles from '../button/button.module.scss';
 import {
@@ -22,6 +22,9 @@ type IconButtonProps = React.ButtonHTMLAttributes<HTMLButtonElement> & {
     icon?: string;
   };
   hideTooltip?: boolean;
+  // Defaults to `label`. Set it when the accessible name needs more context
+  // than the visible tooltip.
+  tooltip?: string;
 };
 
 export const IconButton = React.forwardRef(
@@ -37,6 +40,7 @@ export const IconButton = React.forwardRef(
       appearance = ButtonAppearance.Action,
       size = ButtonSize.Small,
       hideTooltip = false,
+      tooltip,
       ...buttonProps
     } = props;
 
@@ -47,13 +51,14 @@ export const IconButton = React.forwardRef(
       renderTooltip,
       setShowTooltip,
     } = useTooltip({
-      content: label,
+      content: tooltip ?? label,
     });
 
     React.useImperativeHandle(ref, () => buttonRef.current!);
 
-    const renderIconButton = (): JSX.Element => (
+    const renderIconButton = (): ReactElement => (
       <button
+        tabIndex={0}
         {...buttonProps}
         type={buttonProps.type || 'button'}
         ref={buttonRef}

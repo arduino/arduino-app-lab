@@ -1,0 +1,136 @@
+.tab {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.intro {
+  color: var(--text-subtle);
+}
+
+// One cell's content on one line, beside the radio mark.
+.cell-name {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.cell-text {
+  color: var(--text-default);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cell-action {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.version-name {
+  color: var(--text-default);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.latest-version {
+  font-weight: 400;
+  color: var(--text-inverted-subtle);
+}
+
+.row-not-installed {
+  .version-name {
+    color: var(--text-subtle);
+  }
+
+  .radio {
+    opacity: 0.5;
+  }
+}
+
+// The radio mark shows the selection, so a selected row keeps the plain row
+// background. The doubled class outranks the shared table's selected rule.
+.picker.picker > tbody > tr {
+  &[data-selected] > :is(td, th) {
+    background-image: none;
+  }
+
+  &:not([data-disabled]):not([data-selected]) {
+    cursor: pointer;
+  }
+}
+
+// A read-only App: the shared table dims the disabled rows' plain text.
+.picker-read-only {
+  .version-name,
+  .latest-version {
+    color: var(--text-inverted-subtle);
+  }
+}
+
+.radio {
+  flex-shrink: 0;
+  width: 18px;
+  height: 18px;
+  box-sizing: border-box;
+  border: 1px solid var(--border-strong);
+  border-radius: 50%;
+}
+
+.radio-selected {
+  border-color: var(--border-accent);
+  background-color: var(--border-accent);
+  box-shadow: inset 0 0 0 3px var(--surface-bg-below-1);
+}
+
+.info-icon {
+  flex-shrink: 0;
+  width: 16px;
+  height: 16px;
+  color: var(--icon-accent);
+}
+
+.in-use {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--feedback-success-default);
+  white-space: nowrap;
+}
+
+.in-use-icon {
+  width: 16px;
+  height: 16px;
+}
+
+.pinned {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--text-subtle);
+  white-space: nowrap;
+
+  &::before {
+    content: '';
+    width: 4px;
+    height: 4px;
+    border-radius: 50%;
+    background-color: var(--icon-subtle);
+  }
+}
+
+.warning-icon {
+  flex-shrink: 0;
+  width: 16px;
+  height: 16px;
+  color: var(--feedback-warning-default);
+}
+
+.tooltip-anchor {
+  position: relative;
+  display: inline-flex;
+}

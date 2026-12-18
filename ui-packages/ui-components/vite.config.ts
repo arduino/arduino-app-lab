@@ -3,7 +3,11 @@ import { defineConfig } from 'vite';
 
 import pkgJson from './package.json';
 
-const pkg = pkgJson as Record<string, any>;
+const pkg = pkgJson as {
+  name: string;
+  dependencies?: Record<string, string>;
+  peerDependencies?: Record<string, string>;
+};
 
 const externalDependencies = [
   ...Object.keys(pkg.peerDependencies || {}),
@@ -21,5 +25,6 @@ export default defineConfig(
         },
       },
     },
+    vitestSetupFiles: ['./tests-setup.ts'],
   }),
 );

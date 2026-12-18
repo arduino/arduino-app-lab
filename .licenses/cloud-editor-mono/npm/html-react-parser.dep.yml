@@ -1,9 +1,9 @@
 ---
 name: html-react-parser
-version: 4.2.2
+version: 6.1.10
 type: npm
 summary: HTML to React parser.
-homepage: 
+homepage:
 license: mit
 licenses:
 - sources: LICENSE

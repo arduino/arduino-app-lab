@@ -17,11 +17,10 @@ download_typescript_ls() {
         fi
 
         if check_version "$folder" "typescript" "$version"; then
-            warn "typescript-language-server ${TYPESCRIPT_LS_VERSION} already exists for ${folder}, skipping..."
             return
         fi
 
-        info "Installing typescript-language-server ${TYPESCRIPT_LS_VERSION} and typescript ${TYPESCRIPT_VERSION} for ${folder}..."
+        mark_work
         local INSTALL_DIR="${BIN_DIR}/${folder}/typescript"
         
         rm -rf "$INSTALL_DIR"
@@ -30,7 +29,7 @@ download_typescript_ls() {
         
         create_node_wrapper "$INSTALL_DIR" "typescript-language-server" "node_modules/typescript-language-server/lib/cli.mjs" "../node/node" "$folder"
 
-        archive_asset "$INSTALL_DIR" "typescript-bundle" "$folder"
+        archive_asset "$INSTALL_DIR" "typescript-bundle" "$folder" || return 1
 
         cleanup_asset "$INSTALL_DIR" "typescript-bundle" "$folder"
         

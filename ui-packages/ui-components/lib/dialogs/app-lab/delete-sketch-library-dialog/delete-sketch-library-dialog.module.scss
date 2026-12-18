@@ -1,0 +1,25 @@
+.footer button.action-button {
+  padding-inline: 10px;
+}
+
+.body {
+  align-items: center;
+
+  &-icon {
+    color: var(--feedback-error-default);
+    width: 56px;
+    height: 56px;
+  }
+
+  &-title {
+    text-align: center;
+    font-weight: 700 !important;
+    overflow-wrap: anywhere;
+  }
+
+  &-description {
+    width: 100%;
+    text-align: center;
+    overflow-wrap: anywhere;
+  }
+}

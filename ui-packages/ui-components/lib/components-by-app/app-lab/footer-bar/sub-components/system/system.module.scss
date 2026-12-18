@@ -9,12 +9,12 @@
     justify-content: center;
     border-radius: 8px;
     box-sizing: border-box;
+}
 
-    &:hover:not(.active) {
-        background-color: var(--component-bg-hover, #aeb8b826);
-    }
+.system-container:not([aria-expanded='true']) .system-icon-container:hover {
+    background-color: var(--component-bg-hover, #aeb8b826);
+}
 
-    &.active {
-        border: 2px solid var(--border-strong, #7f8c8d);
-    }
+.system-container[aria-expanded='true'] .system-icon-container {
+    border: 2px solid var(--border-strong, #7f8c8d);
 }

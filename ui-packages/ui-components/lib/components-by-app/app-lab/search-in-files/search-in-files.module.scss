@@ -1,0 +1,427 @@
+.search-in-files {
+  height: 100%;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.search-area {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 8px;
+}
+
+// The first 28px column holds the Replace chevron; fields start on the next one.
+.search-row,
+.replace-row,
+.filters,
+.field-message {
+  margin-left: 28px;
+}
+
+.search-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.replace-toggle {
+  position: absolute;
+  left: -28px;
+  top: 0;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: none;
+  background: none;
+  display: flex;
+  align-items: center;
+  // Puts the chevron on the same column as the result chevrons.
+  justify-content: flex-start;
+  padding-left: 4px;
+  color: var(--icon-subtle);
+  cursor: pointer;
+}
+
+.replace-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+
+  button {
+    flex-shrink: 0;
+  }
+}
+
+.field {
+  flex: 1;
+  min-width: 0;
+  height: 28px;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 4px 0 8px;
+  border: 1px solid var(--border-default);
+  border-radius: 4px;
+  background-color: var(--component-bg-baseline);
+  color: var(--text-default);
+
+  &:focus-within {
+    border-color: var(--border-accent);
+  }
+
+  &-error,
+  &-error:focus-within {
+    border-color: var(--feedback-error-default);
+  }
+
+  &-icon {
+    flex-shrink: 0;
+    width: 16px;
+    height: 16px;
+    color: var(--icon-subtle);
+  }
+
+  &-input {
+    flex: 1;
+    min-width: 0;
+    height: 100%;
+    padding: 0;
+    border: none;
+    outline: none;
+    background: transparent;
+    color: var(--text-default);
+    font-family: inherit;
+    font-size: 12px;
+    line-height: 1.6;
+
+    &::placeholder {
+      color: var(--text-subtle);
+    }
+  }
+}
+
+.field-message {
+  margin-top: -4px;
+  color: var(--feedback-error-default);
+  font-size: 11px;
+  word-break: break-word;
+}
+
+.options {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  flex-shrink: 0;
+}
+
+.option-container {
+  position: relative;
+  display: flex;
+}
+
+.option {
+  height: 20px;
+  min-width: 20px;
+  box-sizing: border-box;
+  padding: 0 6px;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--text-subtle);
+  font-family: inherit;
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 1;
+  cursor: pointer;
+
+  &:hover {
+    background: var(--component-bg-flexible);
+  }
+
+  &-on {
+    border-color: var(--border-accent);
+    color: var(--text-default);
+  }
+
+  &-underline {
+    text-decoration: underline;
+  }
+}
+
+.filters {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.filter {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+
+  &-label {
+    color: var(--text-subtle);
+    font-size: 12px;
+  }
+
+  // In a column, the field's flex: 1 would override its 28px height.
+  .field {
+    flex: none;
+  }
+}
+
+.progress {
+  position: relative;
+  height: 0;
+  flex-shrink: 0;
+}
+
+.progress-bar {
+  top: -2px;
+  height: 2px;
+}
+
+.summary {
+  height: 27px;
+  box-sizing: border-box;
+  padding: 2px 8px 4px 36px;
+  flex-shrink: 0;
+  color: var(--text-subtle);
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.truncated {
+  padding: 0 8px 8px 36px;
+  color: var(--text-subtle);
+}
+
+.results {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 0 8px 32px;
+}
+
+.section + .section {
+  margin-top: 32px;
+}
+
+.section-header {
+  width: 100%;
+  height: 27px;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 10px 0 4px;
+  border: none;
+  border-bottom: 1px solid var(--border-default);
+  background: none;
+  cursor: pointer;
+}
+
+.section-title {
+  color: var(--text-subtle);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.rows,
+.matches {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.rows {
+  padding-top: 4px;
+}
+
+.chevron {
+  flex-shrink: 0;
+  width: 16px;
+  height: 16px;
+  color: var(--icon-subtle);
+  transition: transform 0.15s ease;
+
+  &-collapsed {
+    transform: rotate(-90deg);
+  }
+
+  // A section caret points up while open, as in the Explorer.
+  .section-header & {
+    transform: rotate(180deg);
+  }
+
+  .section-header &-collapsed {
+    transform: none;
+  }
+}
+
+// The chevron fills the 24px indent column; the icon starts the next one.
+.file-row .chevron {
+  margin-right: 8px;
+}
+
+.row {
+  height: 23px;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  padding: 2px 4px;
+  border-radius: 6px;
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+
+  &:hover {
+    background: var(--component-bg-flexible);
+  }
+
+  &-selected,
+  &-selected:hover {
+    background: var(--surface-bg-baseline);
+  }
+
+  &-name {
+    flex-shrink: 0;
+    max-width: 100%;
+    margin-left: 4px;
+    padding: 0 3px;
+    color: var(--text-default);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  &-detail {
+    min-width: 0;
+    margin-left: 6px;
+    color: var(--text-inverted-subtle);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}
+
+.file-icon {
+  flex-shrink: 0;
+  width: 16px;
+  height: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  svg {
+    width: 16px;
+    height: 16px;
+  }
+}
+
+.brick-pictogram {
+  flex-shrink: 0;
+  width: 16px;
+  height: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.counter {
+  margin-left: auto;
+  flex-shrink: 0;
+  min-width: 16px;
+  height: 16px;
+  box-sizing: border-box;
+  padding: 0 5px;
+  border-radius: 8px;
+  background: var(--component-bg-flexible);
+  color: var(--text-default);
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 16px;
+  text-align: center;
+}
+
+.dismiss {
+  display: none;
+  margin-left: auto;
+  flex-shrink: 0;
+  width: 16px;
+  height: 16px;
+  padding: 0;
+  border: none;
+  border-radius: 4px;
+  background: none;
+  align-items: center;
+  justify-content: center;
+  color: var(--icon-subtle);
+  cursor: pointer;
+
+  svg {
+    width: 12px;
+    height: 12px;
+  }
+
+  &:hover {
+    color: var(--icon-default);
+  }
+}
+
+// Hover: Dismiss shows and the counter hides.
+.row:hover {
+  .dismiss {
+    display: flex;
+  }
+
+  .counter {
+    display: none;
+  }
+}
+
+.match-row {
+  // Indent level 2: 48px, plus the 3px text inset of the tree items.
+  padding-left: 55px;
+}
+
+.match-text {
+  flex: 1;
+  min-width: 0;
+  color: var(--text-default);
+  white-space: pre;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.match-line {
+  color: var(--text-inverted-subtle);
+}
+
+.match-found {
+  color: var(--text-accent);
+  font-weight: 700;
+}
+
+.match-removed {
+  color: var(--text-default);
+  font-weight: 700;
+  text-decoration: line-through;
+  background: var(--feedback-error-selected);
+}
+
+.match-added {
+  color: var(--text-default);
+  font-weight: 700;
+  background: var(--feedback-success-subtle);
+}

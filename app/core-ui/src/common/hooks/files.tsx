@@ -153,7 +153,7 @@ export const useFiles: UseFiles = function ({
   const [openFileIds, setOpenFileIds] = useState<string[]>([]);
   const [enableOpenFilesPersistence] = useState(true);
   const [previewFileId, _setPreviewFileId] = useState<string>();
-  const previewFileIdRef = useRef<string>();
+  const previewFileIdRef = useRef<string | undefined>(undefined);
 
   const setPreviewFileId = useCallback((id: string | undefined) => {
     _setPreviewFileId(id);

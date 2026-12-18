@@ -179,6 +179,12 @@ export const messages = defineMessages({
     defaultMessage: 'If not, open the link below.',
     description: 'Secondary hint pointing to the copyable sign-in link',
   },
+  signInDeviceCodeHint: {
+    id: 'aiAssistant.connect.signInDeviceCodeHint',
+    defaultMessage: 'Open the link below and enter this one-time code.',
+    description:
+      'Instruction shown while a device-code sign-in waits for the page to be confirmed',
+  },
   signInWaiting: {
     id: 'aiAssistant.connect.signInWaiting',
     defaultMessage: 'Waiting for confirmation…',
@@ -362,6 +368,16 @@ export const messages = defineMessages({
     defaultMessage: 'Other models',
     description: 'Row of the model menu that opens the list of free models',
   },
+  modelPickerSearchPlaceholder: {
+    id: 'aiAssistant.chat.modelPickerSearchPlaceholder',
+    defaultMessage: 'Search models',
+    description: 'Placeholder of the search field at the top of the model menu',
+  },
+  modelPickerNoMatch: {
+    id: 'aiAssistant.chat.modelPickerNoMatch',
+    defaultMessage: 'No models match "{query}"',
+    description: 'Model menu row shown when the search finds no model',
+  },
   modelPickerAddProviderHint: {
     id: 'aiAssistant.chat.modelPickerAddProviderHint',
     defaultMessage: 'Opens Settings',
@@ -436,9 +452,9 @@ export const messages = defineMessages({
   providerKeyUnchecked: {
     id: 'aiAssistant.connect.providerKeyUnchecked',
     defaultMessage:
-      '{provider} key added. It could not be checked, so a wrong one will only show on the first message.',
+      '{provider} key added. It could not be checked now, so it will be checked when you send your first message.',
     description:
-      'Toast when a provider key was stored but the provider could not be asked',
+      'Warning toast when a provider key was stored but the provider could not be asked',
   },
   providerKeysRemovedAll: {
     id: 'aiAssistant.connect.providerKeysRemovedAll',
@@ -1478,7 +1494,7 @@ export const agentDescriptions = defineMessages({
   },
   codex: {
     id: 'aiAssistant.agent.codex.description',
-    defaultMessage: 'Use your ChatGPT Plus/Pro account or an OpenAI API key',
+    defaultMessage: 'Use your ChatGPT account or an OpenAI API key',
     description: 'Subtitle of the Codex card in the connect panel and Settings',
   },
 });

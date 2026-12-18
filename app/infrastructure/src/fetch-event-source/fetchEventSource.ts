@@ -21,13 +21,14 @@ export class EventSourceFatalError extends Error {
   }
 }
 
-// A daemon too old to implement the endpoint answers the request with 405.
+// A daemon too old to implement an endpoint answers 405, or 404 when no other route
+// shares the path. Pass the statuses that mean "missing" for the endpoint.
 export function isUnsupportedEndpointError(
   error: unknown,
+  statuses: number[] = [METHOD_NOT_ALLOWED],
 ): error is EventSourceFatalError {
   return (
-    error instanceof EventSourceFatalError &&
-    error.status === METHOD_NOT_ALLOWED
+    error instanceof EventSourceFatalError && statuses.includes(error.status)
   );
 }
 

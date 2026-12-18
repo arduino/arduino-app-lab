@@ -1,18 +1,8 @@
 import { components, operations } from './orchestrator-api';
 
 // models
-// The release fields of arduino-app-cli 0.14.0-rc.5, not yet in the generated
-// spec.
-interface ReleaseAppFields {
-  release?: boolean;
-  release_label?: string;
-  created_at?: string | null;
-}
-export type AppInfo = components['schemas']['AppInfo'] & ReleaseAppFields;
-export type AppDetailedInfo = components['schemas']['AppDetailedInfo'] &
-  ReleaseAppFields & {
-    notes?: string;
-  };
+export type AppInfo = components['schemas']['AppInfo'];
+export type AppDetailedInfo = components['schemas']['AppDetailedInfo'];
 export type AppStatus = components['schemas']['Status'];
 export type UpdateAppDetailRequest = components['schemas']['EditRequest'];
 export type CloneAppRequest = components['schemas']['CloneRequest'];
@@ -25,7 +15,26 @@ type ConfigDirs = components['schemas']['ConfigDirectories'];
 export type AppBrickDetails = components['schemas']['AppBrickInstanceDetails'];
 export type AppBrickListItem =
   components['schemas']['AppBrickInstanceListItem'];
-export type BrickListItem = components['schemas']['BrickListItem'];
+// `status` of a Bricks list entry. An App Brick's `status` has the CLI's own
+// values (`installed`, `not_installed`, `not_found`).
+export const BRICK_INSTALLED = 'installed';
+export const BRICK_NOT_INSTALLED = 'not-installed';
+
+// The CLI sends no `status` or `version` for a Brick of the list or its
+// details; `mapBrickResponse` derives them from `source` and `versions`.
+export interface BrickInstallState {
+  status?: string;
+  // The newest installed version, else the newest one. A built-in or local
+  // Brick has none.
+  version?: string;
+}
+
+export type BrickSource = components['schemas']['BrickSource'];
+export type BrickVersion = components['schemas']['BrickVersion'];
+export type BrickListItem = components['schemas']['BrickListItem'] &
+  BrickInstallState;
+export type BrickUninstallResult =
+  components['schemas']['BrickUninstallResponse'];
 
 type KnownAiFramework = 'edgeimpulse' | 'genie' | 'llamacpp' | 'qnn';
 
@@ -37,7 +46,10 @@ export type AiFramework =
 export type BrickDetails = Omit<
   components['schemas']['BrickDetailsResult'],
   'ai_frameworks_compatibility'
-> & { ai_frameworks_compatibility?: AiFramework[] };
+> &
+  BrickInstallState & {
+    ai_frameworks_compatibility?: AiFramework[];
+  };
 
 export type AppReference = components['schemas']['AppReference'];
 export type BrickCreateUpdateRequest =
@@ -175,6 +187,7 @@ export type ReleaseBuildRequest = CreateReleaseRequest & {
 // installed release.
 export interface ReleaseManifest {
   name: string;
+  icon?: string;
   release_label?: string;
   created_at: string;
   notes?: string;

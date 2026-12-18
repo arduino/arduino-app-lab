@@ -166,6 +166,10 @@ export function CancelFlash() {
   return window['go']['app']['App']['CancelFlash']();
 }
 
+export function CancelSearch() {
+  return window['go']['app']['App']['CancelSearch']();
+}
+
 export function CarrierDisable(arg1, arg2) {
   return window['go']['app']['App']['CarrierDisable'](arg1, arg2);
 }
@@ -494,6 +498,10 @@ export function RenameFolder(arg1, arg2, arg3) {
   return window['go']['app']['App']['RenameFolder'](arg1, arg2, arg3);
 }
 
+export function ReplaceInApp(arg1) {
+  return window['go']['app']['App']['ReplaceInApp'](arg1);
+}
+
 export function RuntimeCancelInstall(arg1) {
   return window['go']['app']['App']['RuntimeCancelInstall'](arg1);
 }
@@ -512,6 +520,10 @@ export function RuntimeStatus(arg1) {
 
 export function RuntimeUninstall(arg1) {
   return window['go']['app']['App']['RuntimeUninstall'](arg1);
+}
+
+export function SearchInApp(arg1, arg2, arg3) {
+  return window['go']['app']['App']['SearchInApp'](arg1, arg2, arg3);
 }
 
 export function SelectAppDialog() {

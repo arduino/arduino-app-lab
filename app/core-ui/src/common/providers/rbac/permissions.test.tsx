@@ -1,5 +1,5 @@
 import { renderHook } from '@testing-library/react';
-import { ReactNode } from 'react';
+import { ReactElement, ReactNode } from 'react';
 import { describe, expect, it } from 'vitest';
 
 import { AuthContext, AuthContextValue } from '../auth/authContext';
@@ -13,7 +13,7 @@ function renderWithAuth(
   >,
   useHook: (key: Key) => boolean = useUserHasPermission,
 ): (key: Key) => boolean {
-  const wrapper = ({ children }: { children: ReactNode }): JSX.Element => (
+  const wrapper = ({ children }: { children: ReactNode }): ReactElement => (
     <AuthContext.Provider
       value={{
         userNotTargetAudience: false,

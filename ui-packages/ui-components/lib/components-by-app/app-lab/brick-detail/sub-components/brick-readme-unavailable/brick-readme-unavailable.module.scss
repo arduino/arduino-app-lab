@@ -1,0 +1,50 @@
+.empty-state {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  min-height: 100%;
+  box-sizing: border-box;
+}
+
+.icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background-color: var(--component-bg-flexible);
+  color: var(--icon-inverted-subtle);
+
+  svg {
+    width: 24px;
+    height: 24px;
+  }
+
+  // brick.svg pads its 12 x 11 shape to a 20 x 20 viewBox: at 30px the shape
+  // is 18 x 16.5px, the size of the other icons' shapes in their 24px box.
+  svg.brick-icon {
+    width: 30px;
+    height: 30px;
+  }
+}
+
+.text {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  max-width: 380px;
+  text-align: center;
+}
+
+.title {
+  color: var(--text-default);
+}
+
+.description {
+  color: var(--text-subtle);
+}

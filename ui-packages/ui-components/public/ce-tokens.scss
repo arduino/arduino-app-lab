@@ -23,6 +23,8 @@
   --editor-syntax-highlight-comments: #7f8c8d;
   --editor-syntax-highlight-error: #facbcb;
   --editor-syntax-highlight-inline-code: #01ab75;
+  // Bottom border of the tabs bar after the last tab. Cloud Editor shows none there.
+  --editor-tabs-bar-border-color: transparent;
   --sidebar-item-label: #dae3e3;
   --sidebar-tab-label: #dae3e3;
   --tooltip-background: #4e5b61;

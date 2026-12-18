@@ -1,5 +1,6 @@
 import { ArduinoLoader as ArduinoLoaderIcon } from '@cloud-editor-mono/images/assets/icons';
 import clsx from 'clsx';
+import { ReactElement } from 'react';
 
 import styles from './arduino-loader.module.scss';
 
@@ -9,7 +10,7 @@ export function ArduinoLoader({
 }: {
   secondary?: boolean;
   className?: string;
-}): JSX.Element {
+}): ReactElement {
   return (
     <div
       className={clsx(

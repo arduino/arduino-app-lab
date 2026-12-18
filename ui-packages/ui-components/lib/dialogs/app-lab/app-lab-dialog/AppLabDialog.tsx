@@ -1,14 +1,16 @@
 import { CloseX as CloseXIcon } from '@cloud-editor-mono/images/assets/icons';
-import { Close, DialogTitle } from '@radix-ui/react-dialog';
 import clsx from 'clsx';
-import { ComponentProps, ForwardedRef, forwardRef } from 'react';
-
+import { ForwardedRef, forwardRef, ReactNode } from 'react';
 import {
-  BaseModal,
-  ModalBody,
-  ModalContent,
-  ModalFooter,
-} from '../../../essential/modal';
+  Button,
+  Dialog,
+  Heading,
+  Modal,
+  ModalOverlay,
+} from 'react-aria-components';
+
+import { ModalBody, ModalContent, ModalFooter } from '../../../essential/modal';
+import modalStyles from '../../../essential/modal/blocks/index.module.scss';
 import styles from './app-lab-dialog.module.scss';
 
 type AppLabDialogStyles = {
@@ -21,14 +23,18 @@ type AppLabDialogStyles = {
   closeButton?: string;
 };
 
-type AppLabDialogProps = ComponentProps<typeof BaseModal> & {
-  title?: string | React.ReactNode;
-  asChild?: boolean;
+type AppLabDialogProps = {
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
+  title?: ReactNode;
+  children?: ReactNode;
   classes?: AppLabDialogStyles;
-  footer?: React.ReactNode;
-  bottomExtension?: React.ReactNode;
+  footer?: ReactNode;
+  bottomExtension?: ReactNode;
   onSubmit?: () => unknown;
-  disableAutoFocus?: boolean;
+  closeable?: boolean;
+  isDismissable?: boolean;
+  'aria-label'?: string;
 };
 
 export const AppLabDialog = forwardRef(
@@ -36,102 +42,104 @@ export const AppLabDialog = forwardRef(
     const {
       open,
       onOpenChange,
-      defaultOpen,
-      trigger,
-      modal = true,
       closeable = true,
-      contentProps,
+      isDismissable = closeable,
       children,
       classes = {},
       title,
-      asChild = false,
       footer,
       onSubmit,
       bottomExtension,
-      disableAutoFocus = false,
-      ...rest
+      'aria-label': ariaLabel,
     } = props;
 
     return (
-      <BaseModal
-        open={open}
+      <ModalOverlay
+        isOpen={open}
         onOpenChange={onOpenChange}
-        defaultOpen={defaultOpen}
-        trigger={trigger}
-        modal={modal}
-        closeable={closeable}
-        disableAutoFocus={disableAutoFocus}
-        contentProps={{
-          ...contentProps,
-          'aria-describedby': typeof title === 'string' ? title : undefined,
-          className: clsx(styles['app-lab-dialog'], classes.root),
-          // tabIndex={-1 as number}
-        }}
-        ref={ref}
+        isDismissable={isDismissable}
+        isKeyboardDismissDisabled={!isDismissable}
+        className={clsx(modalStyles['Modal--overlay'], styles['overlay'])}
       >
-        <ModalContent
-          {...rest}
-          className={clsx(styles['app-lab-dialog-content'], classes.content)}
-        >
-          <form
-            onSubmit={(e): void => {
-              e.preventDefault();
-              onSubmit?.();
-            }}
-            style={{ display: 'contents' }}
-          >
-            <button type="submit" style={{ display: 'none' }}>
-              Submit
-            </button>
-            {title ? (
-              <div
-                className={clsx(
-                  styles['app-lab-dialog-header'],
-                  classes.header,
-                )}
-              >
-                <DialogTitle>{title}</DialogTitle>
-                {closeable ? (
-                  <Close
-                    className={clsx(
-                      styles['app-lab-dialog-header-close'],
-                      classes.closeButton,
-                    )}
-                  >
-                    <CloseXIcon />
-                  </Close>
-                ) : null}
-              </div>
-            ) : null}
-            <ModalBody
-              className={clsx(styles['app-lab-dialog-body'], classes.body)}
-              asChild={asChild}
-            >
-              {children}
-            </ModalBody>
-            {footer ? (
-              <ModalFooter
-                className={clsx(
-                  styles['app-lab-dialog-footer'],
-                  classes.footer,
-                )}
-              >
-                {footer}
-              </ModalFooter>
-            ) : null}
-          </form>
-        </ModalContent>
-        {bottomExtension ? (
-          <div
+        <Modal className={styles['modal']}>
+          <Dialog
+            ref={ref}
+            aria-label={ariaLabel}
             className={clsx(
-              styles['app-lab-dialog-bottom-extension'],
-              classes.bottomExtension,
+              modalStyles['Modal'],
+              styles['app-lab-dialog'],
+              classes.root,
             )}
           >
-            {bottomExtension}
-          </div>
-        ) : null}
-      </BaseModal>
+            <ModalContent
+              className={clsx(
+                styles['app-lab-dialog-content'],
+                classes.content,
+              )}
+            >
+              <form
+                onSubmit={(e): void => {
+                  e.preventDefault();
+                  onSubmit?.();
+                }}
+                style={{ display: 'contents' }}
+              >
+                <button type="submit" style={{ display: 'none' }}>
+                  Submit
+                </button>
+                {title ? (
+                  <div
+                    className={clsx(
+                      styles['app-lab-dialog-header'],
+                      classes.header,
+                    )}
+                  >
+                    <Heading slot="title" level={2}>
+                      {title}
+                    </Heading>
+                    {closeable ? (
+                      <Button
+                        slot="close"
+                        className={clsx(
+                          styles['app-lab-dialog-header-close'],
+                          classes.closeButton,
+                        )}
+                      >
+                        <CloseXIcon />
+                      </Button>
+                    ) : null}
+                  </div>
+                ) : null}
+                <ModalBody
+                  className={clsx(styles['app-lab-dialog-body'], classes.body)}
+                >
+                  {children}
+                </ModalBody>
+                {footer ? (
+                  <ModalFooter
+                    className={clsx(
+                      styles['app-lab-dialog-footer'],
+                      classes.footer,
+                    )}
+                  >
+                    {footer}
+                  </ModalFooter>
+                ) : null}
+              </form>
+            </ModalContent>
+            {bottomExtension ? (
+              <div
+                className={clsx(
+                  styles['app-lab-dialog-bottom-extension'],
+                  classes.bottomExtension,
+                )}
+              >
+                {bottomExtension}
+              </div>
+            ) : null}
+          </Dialog>
+        </Modal>
+      </ModalOverlay>
     );
   },
 );

@@ -18,7 +18,6 @@ download_arduino_cli() {
         fi
 
         if check_version "$folder" "arduino/arduino-cli" "$ARDUINO_CLI_VERSION"; then
-            warn "arduino-cli ${ARDUINO_CLI_VERSION} already exists for ${folder}, skipping..."
             return
         fi
 
@@ -28,7 +27,7 @@ download_arduino_cli() {
         
         rm -rf "$arduino_cli_dir"
 
-        info "Downloading arduino-cli ${ARDUINO_CLI_VERSION} for ${folder}..."
+        mark_work
         if download_asset "$url" "$arduino_cli_dir" "$filename"; then
             save_version "$folder" "arduino/arduino-cli" "$ARDUINO_CLI_VERSION"
         else

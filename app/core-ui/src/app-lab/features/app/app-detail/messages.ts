@@ -11,6 +11,23 @@ export const messages = defineMessages({
     defaultMessage: 'Brick added successfully',
     description: 'Notification message shown when a brick is added',
   },
+  brickAddedToApp: {
+    id: 'app-detail.brick-added-to-app',
+    defaultMessage: '“{brickName}” added to {appName}',
+    description: 'Notification message shown when a Brick is added to an App',
+  },
+  brickVersionAddedToApp: {
+    id: 'app-detail.brick-version-added-to-app',
+    defaultMessage: '“{brickName}” {version} added to {appName}',
+    description:
+      'Notification message shown when a Brick is installed on the board and added to an App. {version} is the installed version',
+  },
+  brickRemovedFromApp: {
+    id: 'app-detail.brick-removed-from-app',
+    defaultMessage: '“{brickName}” removed from {appName}',
+    description:
+      'Notification message shown when a Brick is removed from an App',
+  },
   failedAddBrick: {
     id: 'app-detail.failed-add-brick',
     defaultMessage: 'Failed to add Brick',
@@ -41,6 +58,12 @@ export const messages = defineMessages({
     defaultMessage: 'Update App Lab in Settings to create custom Bricks.',
     description: 'Button text to update the App Lab version',
   },
+  goToSettings: {
+    id: 'app-detail.go-to-settings',
+    defaultMessage: 'Go to settings',
+    description:
+      'Action of the notification that asks the user to update App Lab to create custom Bricks',
+  },
   successfullyRenamedBrick: {
     id: 'app-detail.successfully-renamed-brick',
     defaultMessage: 'Brick renamed successfully',
@@ -56,20 +79,46 @@ export const messages = defineMessages({
     defaultMessage: 'Library added successfully',
     description: 'Notification message shown when a library is added',
   },
+  libraryInstalled: {
+    id: 'app-detail.library-installed',
+    defaultMessage: '{name} {version} installed',
+    description:
+      'Notification shown when a library is installed. name is the library name, version the installed version',
+  },
+  libraryVersionSwitched: {
+    id: 'app-detail.library-version-switched',
+    defaultMessage: '{name} switched to {version}',
+    description:
+      'Notification shown when an installed library is replaced by another version. name is the library name, version the new version',
+  },
   failedAddLibrary: {
     id: 'app-detail.failed-add-library',
     defaultMessage: 'Failed to add library',
     description: 'Notification message shown when library addition fails',
   },
-  successfullyDeletedLibrary: {
-    id: 'app-detail.successfully-deleted-library',
-    defaultMessage: 'Library deleted successfully',
-    description: 'Notification message shown when a library is deleted',
+  libraryRemoved: {
+    id: 'app-detail.library-removed',
+    defaultMessage: '{name} {version} removed',
+    description:
+      'Notification shown when a library is removed from the app. name is the library name, version the removed version',
   },
   failedDeleteLibrary: {
     id: 'app-detail.failed-delete-library',
     defaultMessage: 'Failed to delete library',
     description: 'Notification message shown when library deletion fails',
+  },
+  librarySearchError: {
+    id: 'app-detail.library-search-error',
+    defaultMessage:
+      'Libraries could not be loaded. Check that the board is connected to the internet, then try again.',
+    description:
+      'Snackbar shown when the Sketch libraries search request fails or gets no reply',
+  },
+  retryLibrarySearch: {
+    id: 'app-detail.retry-library-search',
+    defaultMessage: 'Try again',
+    description:
+      'Snackbar action that retries the failed Sketch libraries search',
   },
   successfullyCreatedFile: {
     id: 'app-detail.successfully-created-file',
@@ -244,5 +293,22 @@ export const messages = defineMessages({
     defaultMessage: 'Could not open {fileName}',
     description:
       'Notification shown when a row in the references panel is clicked but its file never opened in a panel',
+  },
+  brickInstallFailed: {
+    id: 'edit-section.brickInstallFailed',
+    defaultMessage: 'Couldn’t install “{brickName}” {version}',
+    description:
+      'Error snackbar when a Brick could not be installed on the board before it was added',
+  },
+  brickInstallFailedNoVersion: {
+    id: 'edit-section.brickInstallFailedNoVersion',
+    defaultMessage: 'Couldn’t install “{brickName}”',
+    description:
+      'Same as edit-section.brickInstallFailed when the version to install is not known',
+  },
+  brickInstallRetry: {
+    id: 'edit-section.brickInstallRetry',
+    defaultMessage: 'Retry',
+    description: 'Snackbar action that installs the Brick again',
   },
 });

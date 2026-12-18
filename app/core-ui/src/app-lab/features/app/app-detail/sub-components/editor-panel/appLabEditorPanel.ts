@@ -203,6 +203,7 @@ type LspEditorProps = Pick<
   | 'onLspStateChange'
   | 'showLspReferences'
   | 'closeLspReferences'
+  | 'searchInFiles'
 > & {
   // Built here rather than coming from the shared editor logic, because it has
   // to close over this panel's saveCode (see setLspFileValue).
@@ -339,6 +340,10 @@ type UseCreateEditorPanelLogic = (params: EditorPanelLogicParams) => {
    */
   closeFileFromPanelA: (fileId: string) => void;
   openBrickAiModelsTab: (brickId: string) => void;
+  /** Opens a brick's tab in panel A on one of its pages. */
+  openBrickTab: (brickId: string, tab: BrickDetailTabId) => void;
+  /** See `setLspFileValue`: writes an open file's buffer, which is then saved like an edit. */
+  setFileBufferValue: (fileId: string, value: string) => boolean;
 };
 
 export const useCreateEditorPanelLogic: UseCreateEditorPanelLogic = function (
@@ -377,6 +382,7 @@ export const useCreateEditorPanelLogic: UseCreateEditorPanelLogic = function (
     closeLspReferences,
     onToggleAgentPanel,
     agentPanelOpen,
+    searchInFiles,
   } = params;
 
   const [leftPanelMarkdownStateByFileId, setLeftPanelMarkdownStateByFileId] =
@@ -621,17 +627,22 @@ export const useCreateEditorPanelLogic: UseCreateEditorPanelLogic = function (
     [rightPanelSelectedFile?.fileId],
   );
 
-  const openBrickAiModelsTab = useCallback(
-    (brickId: string): void => {
+  const openBrickTab = useCallback(
+    (brickId: string, tab: BrickDetailTabId): void => {
       setLeftPanelBrickTabStateByFileId((prev) => {
-        if (prev.get(brickId) === 'aiModels') return prev;
+        if (prev.get(brickId) === tab) return prev;
         const next = new Map(prev);
-        next.set(brickId, 'aiModels');
+        next.set(brickId, tab);
         return next;
       });
       selectFile?.({ fileId: brickId });
     },
     [selectFile],
+  );
+
+  const openBrickAiModelsTab = useCallback(
+    (brickId: string): void => openBrickTab(brickId, 'aiModels'),
+    [openBrickTab],
   );
 
   const hasSetHeightOnHover = useMemo(() => {
@@ -1574,6 +1585,7 @@ export const useCreateEditorPanelLogic: UseCreateEditorPanelLogic = function (
       onLspStateChange,
       showLspReferences,
       closeLspReferences,
+      searchInFiles,
     }),
     [
       isLspEnabled,
@@ -1590,6 +1602,7 @@ export const useCreateEditorPanelLogic: UseCreateEditorPanelLogic = function (
       onLspStateChange,
       showLspReferences,
       closeLspReferences,
+      searchInFiles,
     ],
   );
 
@@ -1888,5 +1901,7 @@ export const useCreateEditorPanelLogic: UseCreateEditorPanelLogic = function (
     closeRightPanelTab,
     closeFileFromPanelA,
     openBrickAiModelsTab,
+    openBrickTab,
+    setFileBufferValue: setLspFileValue,
   };
 };

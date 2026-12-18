@@ -25,7 +25,7 @@
     "noEmit": true,
     "incremental": false,
     "jsx": "react-jsx",
-    "types": ["vitest/globals", "@testing-library/jest-dom"],
+    "types": ["vitest/globals", "@testing-library/jest-dom/vitest"],
     "paths": {
       "react": ["./node_modules/@types/react"]
     }

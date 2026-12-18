@@ -1,4 +1,3 @@
-@use "@cloud-editor-mono/arduino-sass";
 @use "../../../../../public/shared.module.scss";
 @use "../../../../typography/typography.module.scss" as typography;
 
@@ -9,7 +8,13 @@
     justify-content: center;
     gap: 4px;
     border: 2px solid transparent;
-    transition: all 0.1s;
+    // Opacity must not transition: animating it while the label changes
+    // width leaves the old frame painted on WebKitGTK.
+    transition:
+        background-color 0.1s,
+        color 0.1s,
+        border-color 0.1s,
+        box-shadow 0.1s;
     padding: 0;
     font-family: typography.$open-sans-font-family;
     font-weight: 600;
@@ -52,10 +57,6 @@
                 outline: unset;
                 box-shadow: inset 0 0 0 2px var(--component-bg-baseline, #232b2e);
             }
-
-            .loader-spinner {
-                @include arduino-sass.spinner($color, $bg-color, 64px);
-            }
         }
 
         &.secondary {
@@ -91,10 +92,6 @@
                 outline: unset;
                 box-shadow: inset 0 0 0 2px var(--component-bg-baseline, #232b2e);
             }
-
-            .loader-spinner {
-                @include arduino-sass.spinner($color, $bg-color, 64px);
-            }
         }
 
         &.tertiary {
@@ -122,10 +119,6 @@
                 outline: unset;
                 box-shadow: inset 0 0 0 2px var(--component-bg-baseline, #232b2e);
             }
-
-            .loader-spinner {
-                @include arduino-sass.spinner($color, unset, 64px);
-            }
         }
     }
 
@@ -150,10 +143,6 @@
                 border: 2px solid $focus-color;
                 outline: unset;
                 box-shadow: inset 0 0 0 2px var(--component-bg-baseline, #232b2e);
-            }
-
-            .loader-spinner {
-                @include arduino-sass.spinner($color, $bg-color, 64px);
             }
         }
 
@@ -189,10 +178,6 @@
                 outline: unset;
                 box-shadow: inset 0 0 0 2px var(--component-bg-baseline, #232b2e);
             }
-
-            .loader-spinner {
-                @include arduino-sass.spinner($color, $bg-color, 64px);
-            }
         }
 
         &.tertiary {
@@ -220,10 +205,6 @@
                 outline: unset;
                 box-shadow: inset 0 0 0 2px var(--component-bg-baseline, #232b2e);
             }
-
-            .loader-spinner {
-                @include arduino-sass.spinner($color, unset, 64px);
-            }
         }
     }
 
@@ -246,7 +227,8 @@
             }
             background-color: $bg-color;
 
-            &:hover {
+            &:hover,
+            &[aria-expanded="true"] {
                 background: $hover-bg-color;
             }
 
@@ -254,10 +236,6 @@
                 border: 2px solid $focus-color;
                 outline: unset;
                 box-shadow: inset 0 0 0 2px var(--component-bg-baseline, #232b2e);
-            }
-
-            .loader-spinner {
-                @include arduino-sass.spinner($color, $bg-color, 64px);
             }
         }
 
@@ -279,7 +257,8 @@
             }
             background-color: $bg-color;
 
-            &:hover {
+            &:hover,
+            &[aria-expanded="true"] {
                 background: $hover-bg-color;
             }
 
@@ -287,10 +266,6 @@
                 border: 2px solid $focus-color;
                 outline: unset;
                 box-shadow: inset 0 0 0 2px var(--component-bg-baseline, #232b2e);
-            }
-
-            .loader-spinner {
-                @include arduino-sass.spinner($color, $bg-color, 64px);
             }
         }
 
@@ -305,18 +280,15 @@
             }
             background-color: unset;
 
-            &:hover {
+            &:hover,
+            &[aria-expanded="true"] {
                 background-color: $hover-bg-color;
             }
 
-            &:focus {
+            &:focus-visible {
                 border: 2px solid $focus-color;
                 outline: unset;
                 box-shadow: inset 0 0 0 2px var(--component-bg-baseline, #232b2e);
-            }
-
-            .loader-spinner {
-                @include arduino-sass.spinner($color, unset, 64px);
             }
         }
     }

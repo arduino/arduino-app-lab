@@ -1,6 +1,6 @@
 import type { Node } from '@react-types/shared';
 import clsx from 'clsx';
-import { useRef } from 'react';
+import { ReactElement, useRef } from 'react';
 import { AriaTabProps, useTab } from 'react-aria';
 import { TabListState } from 'react-stately';
 
@@ -18,7 +18,7 @@ interface TabProps extends AriaTabProps {
   };
 }
 
-export function Tab(props: TabProps): JSX.Element {
+export function Tab(props: TabProps): ReactElement {
   const { item, state, isTabSelected, classes } = props;
 
   const { key, rendered } = item;

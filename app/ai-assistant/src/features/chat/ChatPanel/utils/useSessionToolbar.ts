@@ -319,7 +319,9 @@ export const useSessionToolbar = (
       }
       try {
         await setSessionMode(sessionId, modeId);
-        setSessionModeId(sessionId, modeId);
+        // The agent can run another mode than the one asked and report it first: the host's state names the mode it runs.
+        const state = await getSessionState(sessionId).catch(() => null);
+        setSessionModeId(sessionId, state?.modeId || modeId);
       } catch {
         // failed switch: resync the picker to the agent's actual mode
         const state = await getSessionState(sessionId).catch(() => null);

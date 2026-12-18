@@ -13,7 +13,7 @@ import {
   useI18n,
 } from '@cloud-editor-mono/ui-components/lib/components-by-app/app-lab';
 import clsx from 'clsx';
-import { useId } from 'react';
+import { ReactElement, useId } from 'react';
 
 import { messages } from '../../messages';
 import { SessionSummary } from '../../services';
@@ -43,7 +43,7 @@ export const AgentSidePanel = ({
   boards,
   onSelectBoard,
   user,
-}: AgentSidePanelProps): JSX.Element | null => {
+}: AgentSidePanelProps): ReactElement | null => {
   const { formatMessage } = useI18n();
   // Namespaces the folder ids that tie each row to the list it expands.
   const folderIds = useId();
@@ -87,7 +87,10 @@ export const AgentSidePanel = ({
     ...folders.flatMap((folder) => folder.sessions),
   ].find((session) => session.id === confirmingId);
 
-  const renderRow = (session: SessionSummary, pinned: boolean): JSX.Element => {
+  const renderRow = (
+    session: SessionSummary,
+    pinned: boolean,
+  ): ReactElement => {
     if (editingId === session.id) {
       return (
         <input

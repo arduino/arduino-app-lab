@@ -6,6 +6,7 @@ import {
   AppDetailedInfo,
   AppInfo,
   AppPort,
+  AppReference,
   BrickCreateUpdateRequest,
   BrickDetails,
   BrickListItem,
@@ -25,6 +26,43 @@ import {
   WebSocketHandlers,
 } from '@cloud-editor-mono/infrastructure';
 import { ImportResourceResult } from '@cloud-editor-mono/ui-components/lib/components-by-app/app-lab';
+
+// The CLI sends no date or Apps per release, and no size for a release that
+// is no longer in the index; undefined hides them.
+export interface BrickRelease {
+  version: string;
+  sizeBytes?: number;
+  installed: boolean;
+  // The author removed the version from the index; it stays installed on the
+  // board.
+  orphan?: boolean;
+  // The Apps that run this version: pinned to it, or on Latest when it is the
+  // newest installed one (the newest release when none is installed).
+  usedBy?: AppReference[];
+  // The Apps on Latest, also listed in usedBy. Empty on every release but the
+  // one Latest runs.
+  usedByLatest?: AppReference[];
+}
+
+export type AppBrickVersion =
+  | { mode: 'latest' }
+  | { mode: 'pinned'; version: string };
+
+export interface UninstallBrickResult {
+  // The versions that are still installed because their uninstall failed.
+  failed: string[];
+}
+
+export interface InstallBrickVersionProgress {
+  receivedBytes: number;
+  totalBytes: number;
+}
+
+export interface InstallBrickVersionOptions {
+  onProgress?: (progress: InstallBrickVersionProgress) => void;
+  // An abort stops the install; the promise rejects with an AbortError.
+  signal?: AbortSignal;
+}
 
 export interface OrchestratorService {
   getApps(params: ListAppParams): Promise<AppInfo[]>;
@@ -94,6 +132,11 @@ export interface OrchestratorService {
     handlers: EventSourceHandlers,
     abortController?: AbortController,
   ): Promise<void>;
+  restartApp(
+    id: string,
+    handlers: EventSourceHandlers,
+    abortController?: AbortController,
+  ): Promise<void>;
   getAppLogs(
     id: string,
     handlers: EventSourceHandlers,
@@ -123,7 +166,9 @@ export interface OrchestratorService {
     brickId: string,
     params: { name: string },
   ): Promise<string | null>;
-  getBricks(): Promise<BrickListItem[]>;
+  // `query` needs a CLI from v0.15.0-rc.2: an older CLI ignores it and
+  // returns every Brick.
+  getBricks(params?: { query?: string }): Promise<BrickListItem[]>;
   getExamples(): Promise<ExampleCatalogResult>;
   getBrickDetails(id: string): Promise<BrickDetails>;
   getConfig(): Promise<AppConfig>;
@@ -152,7 +197,11 @@ export interface OrchestratorService {
   selectAppPathToImport: () => Promise<string | string[] | null>;
   importAppFromPath(filePath: string): Promise<ImportResourceResult>;
   getAIModels(): Promise<AIModelItem[]>;
-  installEIModel(projectId: string, impulseId: string): Promise<AIModelItem>;
+  installEIModel(
+    projectId: string,
+    impulseId: string,
+    abortController?: AbortController,
+  ): Promise<AIModelItem>;
   deleteAIModel(id: string, isForced?: boolean): Promise<void>;
   installAIModel(
     modelId: string,
@@ -164,5 +213,27 @@ export interface OrchestratorService {
     handlers: EventSourceHandlers,
     abortController: AbortController,
     mmprojUrl?: string,
+  ): Promise<void>;
+  // false: the CLI has no Brick versions API, and the UI shows no Versions tab.
+  isBrickVersionsAvailable(): boolean;
+  // Newest first.
+  getBrickReleases(brickId: string): Promise<BrickRelease[]>;
+  // version undefined: the latest release.
+  installBrickVersion(
+    brickId: string,
+    version: string | undefined,
+    options?: InstallBrickVersionOptions,
+  ): Promise<void>;
+  uninstallBrickVersion(brickId: string, version: string): Promise<void>;
+  // No versions: every installed version. A list: retry only those.
+  uninstallBrick(
+    brickId: string,
+    versions?: string[],
+  ): Promise<UninstallBrickResult>;
+  getAppBrickVersion(appId: string, brickId: string): Promise<AppBrickVersion>;
+  setAppBrickVersion(
+    appId: string,
+    brickId: string,
+    version: AppBrickVersion,
   ): Promise<void>;
 }

@@ -95,6 +95,329 @@ func TestRenameAppPathOnTheBoard(t *testing.T) {
 	}
 }
 
+// A line counts when it names the old path the way its own file would: from its folder, or from the app's.
+func TestMatchStaleRefs(t *testing.T) {
+	hits := strings.Join([]string{
+		"/apps/demo/assets/index.html\x0013:    <link rel=\"icon\" href=\"./img/favicon.png\" />",
+		"/apps/demo/assets/index.html\x0021:    <img src=\"other/img/x.svg\">",
+		"/apps/demo/assets/style.css\x007:  background: url('/img/bg.png');",
+		"/apps/demo/python/main.py\x005:    open(\"../assets/img/a.png\")",
+		"/apps/demo/python/main.py\x006:IMG = Path('../assets/img')",
+		"/apps/demo/assets/index.html\x0030:    <img src=\"logo.png\"> <p>img</p>",
+		"/apps/demo/assets/index.html\x0031:    <div class=\"img\"></div>",
+		"/apps/demo/assets/app.js\x003:  const el = document.createElement(\"img\");",
+		"/apps/demo/assets/app.js\x004:  return img",
+		"/apps/demo/assets/app.js\x005:  const base = \"./img\";",
+		"/apps/demo/assets/css/site.css\x002:  background: url('/img/bg.png');",
+		"/apps/demo/assets/css/site.css\x003:  background: url('img/bg.png');",
+		"/apps/demo/README.md\x003:See assets/img/ for the pictures.",
+		"* daemon started successfully",
+	}, "\n")
+	want := []string{
+		"assets/index.html:13 (img → images)",
+		"assets/style.css:7 (/img → /images)",
+		"python/main.py:5 (../assets/img → ../assets/images)",
+		"python/main.py:6 (../assets/img → ../assets/images)",
+		"assets/app.js:5 (img → images)",
+		"assets/css/site.css:2 (/img → /images)",
+		"README.md:3 (assets/img → assets/images)",
+	}
+	if got := matchStaleRefs(hits, "/apps/demo", "assets/img", "assets/images", true, false); !reflect.DeepEqual(got, want) {
+		t.Errorf("folder: got %v, want %v", got, want)
+	}
+	// "/img" on a page is assets/img, the site root's, not the img folder next to the page.
+	hits = strings.Join([]string{
+		"/apps/demo/assets/css/site.css\x002:  background: url('/img/logo.png');",
+		"/apps/demo/assets/css/site.css\x003:  background: url('img/arrow.png');",
+	}, "\n")
+	want = []string{"assets/css/site.css:3 (img → icons)"}
+	if got := matchStaleRefs(hits, "/apps/demo", "assets/css/img", "assets/css/icons", true, false); !reflect.DeepEqual(got, want) {
+		t.Errorf("folder next to a page: got %v, want %v", got, want)
+	}
+
+	// Python builds paths from pieces, so there a folder name also counts after "/", as an argument of a path call, and on a line that names a path.
+	hits = strings.Join([]string{
+		"/apps/demo/python/main.py\x001:with open(\"data/readings.csv\") as f:",
+		"/apps/demo/python/main.py\x002:DATA = Path(__file__).parent / \"data\"",
+		"/apps/demo/python/main.py\x003:CSV = os.path.join(os.path.dirname(__file__), \"data\", \"readings.csv\")",
+		"/apps/demo/python/main.py\x004:    return data",
+		"/apps/demo/python/main.py\x005:    payload = {\"data\": values}",
+		"/apps/demo/python/main.py\x006:label = \", \".join([\"data\", \"time\"])",
+		"/apps/demo/python/main.py\x007:CSV = os.path.join(BASE, name) if ok else \"data\"",
+		"/apps/demo/python/main.py\x008:os.makedirs('data', exist_ok=True)",
+		"/apps/demo/python/main.py\x009:KEY = os.getenv(\"data\")",
+		"/apps/demo/python/main.py\x0010:DATA_DIR = \"data\"",
+		"/apps/demo/python/main.py\x0011:def load(folder=\"data\"):",
+		"/apps/demo/python/main.py\x0012:ui.expose_api(\"GET\", \"/data\", get_data)",
+		"/apps/demo/python/main.py\x0013:CSV = f\"{BASE}/data/readings.csv\"",
+		"/apps/demo/python/main.py\x0014:    os.path.dirname(__file__), \"data\", \"readings.csv\"",
+		"/apps/demo/python/main.py\x0015:print(Path(x), \"data\")",
+	}, "\n")
+	want = []string{
+		"python/main.py:1 (data → dataset)",
+		"python/main.py:2 (data → dataset)",
+		"python/main.py:3 (data → dataset)",
+		"python/main.py:8 (data → dataset)",
+		"python/main.py:10 (data → dataset)",
+		"python/main.py:11 (data → dataset)",
+		"python/main.py:13 (data → dataset)",
+		"python/main.py:14 (data → dataset)",
+	}
+	if got := matchStaleRefs(hits, "/apps/demo", "python/data", "python/dataset", true, false); !reflect.DeepEqual(got, want) {
+		t.Errorf("folder in python/: got %v, want %v", got, want)
+	}
+
+	hits = strings.Join([]string{
+		"/apps/demo/python/main.py\x002:from utils import helper",
+		"/apps/demo/python/main.py\x003:import utilsx",
+		"/apps/demo/python/main.py\x004:from mylib.utils import x",
+		"/apps/demo/python/main.py\x009:spec = 'utils.py'",
+		"/apps/demo/assets/index.html\x001:<!-- see utils.py -->",
+	}, "\n")
+	want = []string{"python/main.py:2 (utils → helpers)", "python/main.py:9 (utils.py → helpers.py)"}
+	if got := matchStaleRefs(hits, "/apps/demo", "python/utils.py", "python/helpers.py", false, false); !reflect.DeepEqual(got, want) {
+		t.Errorf("python module: got %v, want %v", got, want)
+	}
+
+	// Imports resolve from python/, where App Lab runs main.py, whatever folder the importing file is in.
+	hits = strings.Join([]string{
+		"/apps/demo/python/main.py\x002:from utils import helper",
+		"/apps/demo/python/sensors/read.py\x001:import os, utils",
+	}, "\n")
+	want = []string{"python/main.py:2 (utils → lib.utils)", "python/sensors/read.py:1 (utils → lib.utils)"}
+	if got := matchStaleRefs(hits, "/apps/demo", "python/utils.py", "python/lib/utils.py", false, false); !reflect.DeepEqual(got, want) {
+		t.Errorf("python module moved: got %v, want %v", got, want)
+	}
+	// A module in a package is imported by its dotted name, from its package, or relative to the importing file's package.
+	hits = strings.Join([]string{
+		"/apps/demo/python/main.py\x001:from lib.utils import helper",
+		"/apps/demo/python/main.py\x002:from lib import utils",
+		"/apps/demo/python/main.py\x003:import lib.utils as u",
+		"/apps/demo/python/main.py\x004:from lib import (sensors, utils as u)  # helpers",
+		"/apps/demo/python/main.py\x005:from lib import helper as utils",
+		"/apps/demo/python/main.py\x006:from mylib import utils",
+		"/apps/demo/python/main.py\x007:import utils",
+		"/apps/demo/python/lib/other.py\x001:from . import utils",
+		"/apps/demo/python/lib/other.py\x002:from .utils import helper",
+		"/apps/demo/python/lib/other.py\x003:import utils",
+		"/apps/demo/python/lib/sub/deep.py\x001:from ..utils import helper",
+	}, "\n")
+	want = []string{
+		"python/main.py:1 (lib.utils → lib.helpers)",
+		"python/main.py:2 (utils → helpers)",
+		"python/main.py:3 (lib.utils → lib.helpers)",
+		"python/main.py:4 (utils → helpers)",
+		"python/lib/other.py:1 (utils → helpers)",
+		"python/lib/other.py:2 (.utils → .helpers)",
+		"python/lib/sub/deep.py:1 (..utils → ..helpers)",
+	}
+	if got := matchStaleRefs(hits, "/apps/demo", "python/lib/utils.py", "python/lib/helpers.py", false, false); !reflect.DeepEqual(got, want) {
+		t.Errorf("python module in a package: got %v, want %v", got, want)
+	}
+
+	// Moved to another package, the hint names the module in full: "from lib import utils" and ".utils" cannot reach it.
+	hits = strings.Join([]string{
+		"/apps/demo/python/main.py\x002:from lib import utils",
+		"/apps/demo/python/lib/other.py\x002:from .utils import helper",
+	}, "\n")
+	want = []string{"python/main.py:2 (lib.utils → core.utils)", "python/lib/other.py:2 (.utils → core.utils)"}
+	if got := matchStaleRefs(hits, "/apps/demo", "python/lib/utils.py", "python/core/utils.py", false, false); !reflect.DeepEqual(got, want) {
+		t.Errorf("python module moved to another package: got %v, want %v", got, want)
+	}
+	want = []string{"python/main.py:2 (lib.utils → assets/utils.py)", "python/lib/other.py:2 (.utils → assets/utils.py)"}
+	if got := matchStaleRefs(hits, "/apps/demo", "python/lib/utils.py", "assets/utils.py", false, false); !reflect.DeepEqual(got, want) {
+		t.Errorf("python module moved out of python/: got %v, want %v", got, want)
+	}
+
+	// An import without "as" binds a name the rest of its file uses the module by, so those lines change too.
+	hits = strings.Join([]string{
+		"/apps/demo/python/main.py\x001:from lib import utils",
+		"/apps/demo/python/main.py\x002:print(utils.WHO, self.utils, my_utils.x)",
+		"/apps/demo/python/main.py\x003:with open(os.path.join(BASE, \"utils.json\")) as f:",
+		"/apps/demo/python/reader.py\x001:import lib.utils",
+		"/apps/demo/python/reader.py\x002:    return lib.utils.read()",
+		"/apps/demo/python/alias.py\x001:import lib.utils as u",
+		"/apps/demo/python/alias.py\x002:print(u.WHO, utils.WHO)",
+		"/apps/demo/python/other.py\x003:print(utils.WHO)",
+	}, "\n")
+	want = []string{
+		"python/main.py:1 (utils → helpers)",
+		"python/main.py:2 (utils → helpers)",
+		"python/reader.py:1 (lib.utils → lib.helpers)",
+		"python/reader.py:2 (lib.utils → lib.helpers)",
+		"python/alias.py:1 (lib.utils → lib.helpers)",
+	}
+	if got := matchStaleRefs(hits, "/apps/demo", "python/lib/utils.py", "python/lib/helpers.py", false, false); !reflect.DeepEqual(got, want) {
+		t.Errorf("python module used by its name: got %v, want %v", got, want)
+	}
+
+	// A package folder renames every module in it; a file inside keeps its relative imports while the folder keeps its parent.
+	hits = strings.Join([]string{
+		"/apps/demo/python/main.py\x001:from lib.utils import helper",
+		"/apps/demo/python/main.py\x002:from lib import utils",
+		"/apps/demo/python/main.py\x003:import lib.sensors",
+		"/apps/demo/python/main.py\x004:print(lib.sensors.read(), utils.WHO)",
+		"/apps/demo/python/main.py\x005:from mylib import x",
+		"/apps/demo/python/main.py\x006:import lib_tools",
+		"/apps/demo/python/core/other.py\x001:from . import utils",
+		"/apps/demo/python/core/other.py\x002:from lib.sensors import read",
+	}, "\n")
+	want = []string{
+		"python/main.py:1 (lib → core)",
+		"python/main.py:2 (lib → core)",
+		"python/main.py:3 (lib → core)",
+		"python/main.py:4 (lib → core)",
+		"python/core/other.py:2 (lib → core)",
+	}
+	if got := matchStaleRefs(hits, "/apps/demo", "python/lib", "python/core", true, true); !reflect.DeepEqual(got, want) {
+		t.Errorf("python package: got %v, want %v", got, want)
+	}
+	hits = strings.Join([]string{
+		"/apps/demo/python/main.py\x001:from lib.sub import helper",
+		"/apps/demo/python/main.py\x002:from lib import sub",
+		"/apps/demo/python/main.py\x003:print(sub.helper.WHO)",
+		"/apps/demo/python/lib/other.py\x001:from .sub.helper import WHO",
+	}, "\n")
+	want = []string{
+		"python/main.py:1 (lib.sub → lib.inner)",
+		"python/main.py:2 (sub → inner)",
+		"python/main.py:3 (sub → inner)",
+		"python/lib/other.py:1 (.sub.helper → .inner.helper)",
+	}
+	if got := matchStaleRefs(hits, "/apps/demo", "python/lib/sub", "python/lib/inner", true, true); !reflect.DeepEqual(got, want) {
+		t.Errorf("python package inside a package: got %v, want %v", got, want)
+	}
+}
+
+// The search runs on the board after the move, so the agent learns which files still point at the old folder.
+func TestStaleRefsAfterAFolderRename(t *testing.T) {
+	a, appDir := localBoardApp(t)
+	writeFiles(t, appDir, map[string]string{
+		"index.html":     "<script src=\"capito/notes.txt\"></script>\n<p>capito</p>\n<div class=\"capito\"></div>\n",
+		"python/main.py": "print(open('../capito/sub/a.txt').read())\nDATA = Path('../capito')\n    return capito\nROOT = Path(__file__).parent.parent / \"capito\"\n",
+	})
+	if _, err := a.renameAppPath(appDir, "capito", "ok", 0); err != nil {
+		t.Fatal(err)
+	}
+	got := a.staleRefs(context.Background(), appDir, "capito", "ok", true, 0)
+	sort.Strings(got)
+	if want := []string{"index.html:1 (capito → ok)", "python/main.py:1 (../capito → ../ok)", "python/main.py:2 (../capito → ../ok)", "python/main.py:4 (capito → ok)"}; !reflect.DeepEqual(got, want) {
+		t.Fatalf("stale refs = %v, want %v", got, want)
+	}
+	a.boardGen = 1
+	if got := a.staleRefs(context.Background(), appDir, "capito", "ok", true, 0); got != nil {
+		t.Errorf("lines from a board the user switched to: %v", got)
+	}
+	if note := staleRefsNote("capito", "ok", got); !strings.HasPrefix(note, "These lines still point to capito, now ok. Edit each one yourself") || !strings.HasSuffix(note, "python/main.py:4 (capito → ok).") {
+		t.Errorf("note = %q", note)
+	}
+	if note := staleRefsNote("capito", "ok", make([]string, maxStaleRefs+2)); !strings.HasSuffix(note, " and 2 more.") {
+		t.Errorf("a long list is not cut: %q", note)
+	}
+}
+
+// grep finds every line naming the module; only the imports of the renamed one are reported.
+func TestStaleRefsAfterAModuleRename(t *testing.T) {
+	a, appDir := localBoardApp(t)
+	writeFiles(t, appDir, map[string]string{
+		"python/main.py":      "from lib import utils\nimport lib.utils as u\nprint(utils.WHO)\n",
+		"python/lib/utils.py": "WHO = 'lib'\n",
+		"python/lib/other.py": "from . import utils\nfrom .utils import WHO\n",
+	})
+	if _, err := a.renameAppPath(appDir, "python/lib/utils.py", "python/lib/helpers.py", 0); err != nil {
+		t.Fatal(err)
+	}
+	got := a.staleRefs(context.Background(), appDir, "python/lib/utils.py", "python/lib/helpers.py", false, 0)
+	sort.Strings(got)
+	want := []string{"python/lib/other.py:1 (utils → helpers)", "python/lib/other.py:2 (.utils → .helpers)", "python/main.py:1 (utils → helpers)", "python/main.py:2 (lib.utils → lib.helpers)", "python/main.py:3 (utils → helpers)"}
+	if !reflect.DeepEqual(got, want) {
+		t.Fatalf("stale refs = %v, want %v", got, want)
+	}
+}
+
+func TestStaleRefsAfterAPackageRename(t *testing.T) {
+	a, appDir := localBoardApp(t)
+	writeFiles(t, appDir, map[string]string{
+		"python/main.py":        "import lib.utils\nfrom lib import sensors\nprint(lib.utils.WHO, sensors.WHO)\n",
+		"python/lib/utils.py":   "WHO = 'lib'\n",
+		"python/lib/sensors.py": "from . import utils\nWHO = utils.WHO\n",
+	})
+	if _, err := a.renameAppPath(appDir, "python/lib", "python/core", 0); err != nil {
+		t.Fatal(err)
+	}
+	got := a.staleRefs(context.Background(), appDir, "python/lib", "python/core", true, 0)
+	sort.Strings(got)
+	want := []string{"python/main.py:1 (lib → core)", "python/main.py:2 (lib → core)", "python/main.py:3 (lib → core)"}
+	if !reflect.DeepEqual(got, want) {
+		t.Fatalf("stale refs = %v, want %v", got, want)
+	}
+}
+
+// A folder of data named like a standard library module is no package: "import json" still finds the library.
+func TestStaleRefsAfterRenamingAFolderWithoutPython(t *testing.T) {
+	a, appDir := localBoardApp(t)
+	writeFiles(t, appDir, map[string]string{
+		"python/json/readings.json": "{\"t\": 21}\n",
+		"python/main.py":            "import json\nimport os\nwith open(os.path.join(os.path.dirname(__file__), \"json\", \"readings.json\")) as f:\n    print(json.load(f)[\"t\"])\n",
+	})
+	if _, err := a.renameAppPath(appDir, "python/json", "python/data", 0); err != nil {
+		t.Fatal(err)
+	}
+	got := a.staleRefs(context.Background(), appDir, "python/json", "python/data", true, 0)
+	if want := []string{"python/main.py:3 (json → data)"}; !reflect.DeepEqual(got, want) {
+		t.Fatalf("stale refs = %v, want %v", got, want)
+	}
+}
+
+// Relative imports in what moved count from its new folder, so the ones that point outside it get the absolute name.
+func TestStaleRefsAfterAMoveToAnotherFolder(t *testing.T) {
+	a, appDir := localBoardApp(t)
+	writeFiles(t, appDir, map[string]string{
+		"python/main.py":           "from lib.sub import helper\n",
+		"python/lib/utils.py":      "WHO = 'lib'\n",
+		"python/lib/sub/helper.py": "from .. import utils\nfrom . import peer\n",
+		"python/lib/sub/peer.py":   "WHO = 'peer'\n",
+		"python/lib/tools.py":      "from .sub import peer\n",
+	})
+	if _, err := a.renameAppPath(appDir, "python/lib/sub", "python/core/sub", 0); err != nil {
+		t.Fatal(err)
+	}
+	got := a.staleRefs(context.Background(), appDir, "python/lib/sub", "python/core/sub", true, 0)
+	sort.Strings(got)
+	want := []string{"python/core/sub/helper.py:1 (.. → lib)", "python/lib/tools.py:1 (.sub → core.sub)", "python/main.py:1 (lib.sub → core.sub)"}
+	if !reflect.DeepEqual(got, want) {
+		t.Fatalf("package: stale refs = %v, want %v", got, want)
+	}
+
+	a, appDir = localBoardApp(t)
+	writeFiles(t, appDir, map[string]string{
+		"python/main.py":      "from lib import tools\n",
+		"python/lib/utils.py": "WHO = 'lib'\n",
+		"python/lib/tools.py": "from . import utils\nfrom .utils import WHO\n",
+	})
+	if _, err := a.renameAppPath(appDir, "python/lib/tools.py", "python/core/tools.py", 0); err != nil {
+		t.Fatal(err)
+	}
+	got = a.staleRefs(context.Background(), appDir, "python/lib/tools.py", "python/core/tools.py", false, 0)
+	sort.Strings(got)
+	want = []string{"python/core/tools.py:1 (. → lib)", "python/core/tools.py:2 (.utils → lib.utils)", "python/main.py:1 (lib.tools → core.tools)"}
+	if !reflect.DeepEqual(got, want) {
+		t.Fatalf("module: stale refs = %v, want %v", got, want)
+	}
+}
+
+// A data file can repeat a short folder name on every line; grep stops reading it at maxGrepLines.
+func TestStaleRefsStopsAtMaxGrepLines(t *testing.T) {
+	a, appDir := localBoardApp(t)
+	writeFiles(t, appDir, map[string]string{"list.txt": strings.Repeat("capito/notes.txt\n", maxGrepLines+50)})
+	if _, err := a.renameAppPath(appDir, "capito", "ok", 0); err != nil {
+		t.Fatal(err)
+	}
+	if got := a.staleRefs(context.Background(), appDir, "capito", "ok", true, 0); len(got) != maxGrepLines {
+		t.Errorf("%d lines, want %d", len(got), maxGrepLines)
+	}
+}
+
 // mv takes what it is given, so every name it must not overwrite, or that a checkout could not hold, stops the rename before it starts.
 func TestRenameAppPathRefuses(t *testing.T) {
 	a, appDir := localBoardApp(t)

@@ -1,3 +1,4 @@
+import { ReactElement } from 'react';
 import { MessageDescriptor } from 'react-intl';
 import { ValueOf } from 'type-fest';
 
@@ -18,7 +19,7 @@ export type SettingsItemRecord = Record<SettingsItemId, SettingsItem>;
 export type SettingsItemWithId = SettingsItem & { id: SettingsItemId };
 
 export type SettingsSections = {
-  [Property in SettingsItemId]: () => JSX.Element;
+  [Property in SettingsItemId]: () => ReactElement;
 };
 
 export interface SettingsSection<T extends SettingsItemWithId> {

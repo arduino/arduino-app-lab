@@ -149,6 +149,14 @@ func (b *Board) CloseTunnels(ctx context.Context) {
 func (b *Board) EstablishConnection(ctx context.Context, optPassword string) error {
 	apiBoard := b.Info.ToApiBoard()
 	var conn remote.RemoteConn
+	// The selected board holds the previous tunnels and closes them with its connection.
+	b.tunnels = nil
+	closeConn := func() {
+		b.CloseTunnels(ctx)
+		if err := conn.Close(); err != nil {
+			runtime.LogErrorf(ctx, "failed to close the board connection: %v", err)
+		}
+	}
 
 	switch apiBoard.Protocol {
 	case board.SerialProtocol:
@@ -158,6 +166,7 @@ func (b *Board) EstablishConnection(ctx context.Context, optPassword string) err
 			return fmt.Errorf("failed to connect to board: %w", err)
 		}
 		if _, err := b.StartTunnel(ctx, conn, orchestratorTunnelTag, boardOrchestratorPort); err != nil {
+			closeConn()
 			return fmt.Errorf("failed to start tunnel: %w", err)
 		}
 		if _, err := b.StartTunnel(ctx, conn, cloudConnectorTunnelTag, boardCloudConnectorPort); err != nil {
@@ -175,6 +184,7 @@ func (b *Board) EstablishConnection(ctx context.Context, optPassword string) err
 		}
 		conn = boardsession.Wrap(conn)
 		if _, err := b.StartTunnel(ctx, conn, orchestratorTunnelTag, boardOrchestratorPort); err != nil {
+			closeConn()
 			return fmt.Errorf("failed to start tunnel: %w", err)
 		}
 		if _, err := b.StartTunnel(ctx, conn, cloudConnectorTunnelTag, boardCloudConnectorPort); err != nil {
@@ -194,6 +204,22 @@ func (b *Board) EstablishConnection(ctx context.Context, optPassword string) err
 
 	b.Conn = conn
 	return nil
+}
+
+// Detach moves the connection and the tunnels to the returned board, and leaves b on NoopConn.
+func (b *Board) Detach() *Board {
+	d := &Board{Id: b.Id, Info: b.Info, Conn: b.Conn, tunnels: b.tunnels}
+	b.Conn, b.tunnels = NoopConn(), nil
+	return d
+}
+
+// Close closes the connection and leaves the tunnels' forwards in place: on ADB, closing a tunnel removes the
+// forwards of every board, and a new connection to the same board reuses them. Shutdown removes them all.
+func (b *Board) Close(ctx context.Context) {
+	b.tunnels = nil
+	if err := b.Conn.Close(); err != nil {
+		runtime.LogErrorf(ctx, "failed to close the board connection: %v", err)
+	}
 }
 
 // HasConn reports a live connection (not the Noop placeholder) — the real "board reachable" signal, since network boards report no serial.

@@ -586,6 +586,29 @@ export const MockOrchestratorService: OrchestratorService = {
       retry: 0,
     });
   },
+  async restartApp(
+    id: string,
+    handlers: EventSourceHandlers,
+    _abortController?: AbortController,
+  ): Promise<void> {
+    const app = mockApps.find((a) => a.id === id);
+    if (!app) return;
+
+    await new Promise((r) => setTimeout(r, 200));
+
+    handlers?.onmessage?.({
+      data: JSON.stringify({ message: `Reloading "${app.name}"` }),
+      event: 'message',
+      id: '',
+      retry: 0,
+    });
+    handlers?.onmessage?.({
+      data: JSON.stringify({ name: '', progress: 100 }),
+      event: 'progress',
+      id: '',
+      retry: 0,
+    });
+  },
   async getAppLogs(
     id: string,
     handlers: EventSourceHandlers,
@@ -828,8 +851,17 @@ export const MockOrchestratorService: OrchestratorService = {
     return newBrickId;
   },
 
-  async getBricks(): Promise<BrickListItem[]> {
-    return mockBricks;
+  async getBricks(params?: { query?: string }): Promise<BrickListItem[]> {
+    const words = params?.query?.toLowerCase().split(/\s+/).filter(Boolean);
+    if (!words?.length) {
+      return mockBricks;
+    }
+    return mockBricks.filter((brick) => {
+      const text = [brick.id, brick.name, brick.author, brick.description]
+        .join(' ')
+        .toLowerCase();
+      return words.every((word) => text.includes(word));
+    });
   },
 
   async getExamples(): Promise<ExampleCatalogResult> {
@@ -1005,7 +1037,7 @@ export const MockOrchestratorService: OrchestratorService = {
   },
 
   readReleaseManifest() {
-    return Promise.resolve({ name: 'Release', created_at: '' });
+    return Promise.resolve({ name: 'Release', icon: '', created_at: '' });
   },
 
   readReleaseArchive() {
@@ -1057,6 +1089,34 @@ export const MockOrchestratorService: OrchestratorService = {
   },
 
   downloadAIModel() {
+    return Promise.resolve();
+  },
+
+  isBrickVersionsAvailable() {
+    return false;
+  },
+
+  getBrickReleases() {
+    return Promise.resolve([]);
+  },
+
+  installBrickVersion() {
+    return Promise.resolve();
+  },
+
+  uninstallBrickVersion() {
+    return Promise.resolve();
+  },
+
+  uninstallBrick() {
+    return Promise.resolve({ failed: [] });
+  },
+
+  getAppBrickVersion() {
+    return Promise.resolve({ mode: 'latest' as const });
+  },
+
+  setAppBrickVersion() {
     return Promise.resolve();
   },
 };

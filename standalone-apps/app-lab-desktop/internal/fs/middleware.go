@@ -38,7 +38,7 @@ func (m *fileContentAssetMiddleware) ServeHTTP(w http.ResponseWriter, r *http.Re
 	ctx := m.ctxHolder.Get()
 	p := strings.TrimPrefix(r.URL.Path, pathPrefix)
 	dir, file := splitAssetPath(p)
-	runtime.LogInfof(ctx, "Serving asset %s", file)
+	runtime.LogDebugf(ctx, "Serving asset %s", file)
 	f, err := m.getAsset(dir, file)
 
 	if err != nil {

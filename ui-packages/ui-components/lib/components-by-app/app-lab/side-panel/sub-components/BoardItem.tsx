@@ -1,11 +1,12 @@
 import { IconNavigationMenuMoreHorizontal } from '@cloud-editor-mono/images/assets/icons';
-import { useState } from 'react';
+import { ReactElement, useState } from 'react';
 
 import { useI18n } from '../../../../i18n/useI18n';
 import { XXSmall, XXXSmall } from '../../../../typography';
 // direct file import (not the board-section barrel) to avoid pulling in
 // BoardSection's own dialogs/serial-monitor dependency graph at module load
 import { BoardSwitcher } from '../../board-section/sub-components/board-selection/BoardSwitcher';
+import { MenuButton } from '../../essential/menu';
 import { useTooltip } from '../../essential/tooltip';
 import { Board } from '../../setup';
 import BoardIcon from '../../setup/sub-components/BoardIcon';
@@ -22,7 +23,7 @@ export const BoardItem = ({
   board,
   boards,
   onSelectBoard,
-}: BoardItemProps): JSX.Element => {
+}: BoardItemProps): ReactElement => {
   const { formatMessage } = useI18n();
 
   const [isSwitcherOpen, setIsSwitcherOpen] = useState(false);
@@ -30,22 +31,11 @@ export const BoardItem = ({
   const { props: nameTooltipProps, renderTooltip: renderNameTooltip } =
     useTooltip({ content: board?.name });
 
-  const {
-    props: switcherTooltipProps,
-    renderTooltip: renderSwitcherTooltip,
-    setShowTooltip: setShowSwitcherTooltip,
-  } = useTooltip({
-    content: formatMessage(messages.boardSwitcherTooltip),
-  });
-
   return (
     <div className={styles['board-item']}>
       <button
         className={styles['board-info']}
-        onClick={(): void => {
-          setIsSwitcherOpen(true);
-          setShowSwitcherTooltip(false);
-        }}
+        onClick={(): void => setIsSwitcherOpen(true)}
       >
         <span className={styles['thumbnail']}>
           {board ? <BoardIcon board={board} /> : null}
@@ -67,29 +57,19 @@ export const BoardItem = ({
         </span>
       </button>
       {/* opens the exact same board-list panel the footer uses; only this trigger button differs */}
-      <div
-        className={styles['switcher-tooltip-trigger']}
-        {...switcherTooltipProps}
+      <BoardSwitcher
+        boards={boards}
+        selectedBoard={board}
+        selectBoard={onSelectBoard}
+        isOpen={isSwitcherOpen}
+        onOpenChange={setIsSwitcherOpen}
       >
-        <BoardSwitcher
-          boards={boards}
-          selectedBoard={board}
-          selectBoard={onSelectBoard}
-          useStaticPosition={false}
-          buttonChildren={<IconNavigationMenuMoreHorizontal />}
-          isOpen={isSwitcherOpen}
-          onOpenChange={(isOpen): void => {
-            setIsSwitcherOpen(isOpen);
-            setShowSwitcherTooltip(false);
-          }}
-          classes={{
-            dropdownMenuButtonWrapper: styles['dropdown-menu-button-wrapper'],
-            dropdownMenuButton: styles['dropdown-menu-button'],
-            dropdownMenuButtonOpen: styles['dropdown-menu-button-open'],
-          }}
+        <MenuButton
+          Icon={IconNavigationMenuMoreHorizontal}
+          label={formatMessage(messages.boardSwitcherTooltip)}
+          classes={{ button: styles['switch-button'] }}
         />
-        {!isSwitcherOpen && renderSwitcherTooltip()}
-      </div>
+      </BoardSwitcher>
     </div>
   );
 };

@@ -3,7 +3,7 @@ import {
   RbacValue,
 } from '@cloud-editor-mono/ui-components/lib/rbac/rbac.type';
 import { renderHook } from '@testing-library/react';
-import { ReactNode } from 'react';
+import { ReactElement, ReactNode } from 'react';
 import { describe, expect, it } from 'vitest';
 
 import { AuthContext, AuthContextValue } from '../auth/authContext';
@@ -15,7 +15,7 @@ type AuthValue = Partial<
 >;
 
 function wrapperWithAuth(value: AuthValue) {
-  return function Wrapper({ children }: { children: ReactNode }): JSX.Element {
+  return function Wrapper({ children }: { children: ReactNode }): ReactElement {
     return (
       <AuthContext.Provider
         value={{

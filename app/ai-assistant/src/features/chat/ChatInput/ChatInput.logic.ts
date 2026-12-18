@@ -1,77 +1,19 @@
+import type { NullableRef } from '@cloud-editor-mono/ui-components/lib/common/react';
 import { useEffect, useRef, useState } from 'react';
 
 import { AgentMode, AgentModel } from '../../../services';
-
-// ACP advertises only aliases; the resolved version is in the option description ("Version · tagline").
-// Show "name — version" — cut at the first " · "-style separator (glyph-agnostic: any " <punct> ").
-// OpenCode names a model after its provider too ("GitHub Copilot/GPT-5"); the menu groups by provider instead.
-export const modelLabel = (model: AgentModel): string => {
-  const name = model.id.includes('/')
-    ? model.name.slice(model.name.indexOf('/') + 1)
-    : model.name;
-  const version = model.description?.split(/\s[^\w\s]+\s/)[0]?.trim();
-  return version ? `${name} — ${version}` : name;
-};
+import {
+  type ModelMenuItem,
+  type ModelMenuLabels,
+  modelMenuItems,
+  SEARCH_MIN_MODELS,
+} from './utils/modelMenu';
 
 // OpenCode names its modes in lower case ("build", "plan"); Claude's are already capitalised.
 export const modeLabel = (mode: AgentMode): string =>
   mode.name.charAt(0).toUpperCase() + mode.name.slice(1);
 
 export type OpenPicker = 'mode' | 'model' | null;
-
-export interface ModelGroup {
-  providerId: string;
-  // The provider's name from the credentials, else the one in front of its model names, else its id.
-  label: string;
-  models: AgentModel[];
-}
-
-export interface ModelMenu {
-  // One per connected provider, in the order the engine lists their models.
-  groups: ModelGroup[];
-  // Free models on the first level: all of them, when no provider is connected.
-  freeModels: AgentModel[];
-  // Free models behind "Other models": all of them, when a provider is connected.
-  otherModels: AgentModel[];
-}
-
-// The engine's model ids are "provider/model".
-const providerOf = (model: AgentModel): string => model.id.split('/')[0];
-
-// The provider as the engine names it in front of the model ("Google/Nano Banana 2"), until the credentials name it.
-const providerInName = (model: AgentModel): string | undefined => {
-  const slash = model.name.indexOf('/');
-  return slash > 0 ? model.name.slice(0, slash) : undefined;
-};
-
-export const modelMenu = (
-  models: AgentModel[],
-  providerNames: Record<string, string>,
-): ModelMenu => {
-  const groups: ModelGroup[] = [];
-  const free: AgentModel[] = [];
-  for (const model of models) {
-    if (model.free) {
-      free.push(model);
-      continue;
-    }
-    const providerId = providerOf(model);
-    const group = groups.find((g) => g.providerId === providerId);
-    if (group) {
-      group.models.push(model);
-    } else {
-      groups.push({
-        providerId,
-        label: providerNames[providerId] ?? providerInName(model) ?? providerId,
-        models: [model],
-      });
-    }
-  }
-
-  return groups.length > 0
-    ? { groups, freeModels: [], otherModels: free }
-    : { groups, freeModels: free, otherModels: [] };
-};
 
 interface ChatInputLogicParams {
   // False until the chat can take a prompt; sending would be a no-op, so Enter must keep the draft.
@@ -82,6 +24,9 @@ interface ChatInputLogicParams {
   onSend: (text: string) => void;
   models: AgentModel[];
   currentModelId?: string;
+  // Given, the model menu groups the models by provider.
+  providerNames?: Record<string, string>;
+  modelMenuLabels: ModelMenuLabels;
   modes: AgentMode[];
   currentModeId?: string;
 }
@@ -96,7 +41,13 @@ export interface ChatInputLogic {
   otherModelsOpen: boolean;
   toggleOtherModels: VoidFunction;
   closeOtherModels: VoidFunction;
-  inputRef: React.RefObject<HTMLTextAreaElement>;
+  // The text in the model menu's search field.
+  modelQuery: string;
+  setModelQuery: (value: string) => void;
+  modelSearchable: boolean;
+  modelItems: ModelMenuItem[];
+  otherModels: AgentModel[];
+  inputRef: NullableRef<HTMLTextAreaElement>;
   onComposerKeyDown: (e: React.KeyboardEvent<HTMLTextAreaElement>) => void;
   submit: VoidFunction;
   canSend: boolean;
@@ -110,12 +61,15 @@ export const useChatInputLogic = ({
   onSend,
   models,
   currentModelId,
+  providerNames,
+  modelMenuLabels,
   modes,
   currentModeId,
 }: ChatInputLogicParams): ChatInputLogic => {
   const [draft, setDraft] = useState('');
   const [openPicker, setOpenPicker] = useState<OpenPicker>(null);
   const [otherModelsOpen, setOtherModelsOpen] = useState(false);
+  const [modelQuery, setModelQuery] = useState('');
   const inputRef = useRef<HTMLTextAreaElement>(null);
 
   // Unless something new was typed meanwhile, which must not be overwritten.
@@ -180,13 +134,20 @@ export const useChatInputLogic = ({
   const togglePicker = (picker: 'mode' | 'model'): void => {
     setOpenPicker((prev) => (prev === picker ? null : picker));
     setOtherModelsOpen(false);
+    setModelQuery('');
   };
   const closePicker = (): void => {
     setOpenPicker(null);
     setOtherModelsOpen(false);
+    setModelQuery('');
   };
   const toggleOtherModels = (): void => setOtherModelsOpen((open) => !open);
   const closeOtherModels = (): void => setOtherModelsOpen(false);
+  // Searching hides Other models: left open, it would come back with the focus when the field is cleared.
+  const searchModels = (value: string): void => {
+    setModelQuery(value);
+    setOtherModelsOpen(false);
+  };
 
   const selectedMode =
     modes.find((mode) => mode.id === currentModeId) ?? modes[0];
@@ -198,6 +159,13 @@ export const useChatInputLogic = ({
           id: currentModelId,
           name: currentModelId,
         };
+  const { items: modelItems, otherModels } = modelMenuItems({
+    models,
+    providerNames,
+    query: modelQuery,
+    otherModelsOpen,
+    labels: modelMenuLabels,
+  });
 
   return {
     draft,
@@ -208,6 +176,11 @@ export const useChatInputLogic = ({
     otherModelsOpen,
     toggleOtherModels,
     closeOtherModels,
+    modelQuery,
+    setModelQuery: searchModels,
+    modelSearchable: models.length >= SEARCH_MIN_MODELS,
+    modelItems,
+    otherModels,
     inputRef,
     onComposerKeyDown,
     submit,

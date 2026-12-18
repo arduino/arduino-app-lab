@@ -271,12 +271,14 @@ func (a *App) boardConn() remote.RemoteConn {
 	return a.selectedBoard.Conn
 }
 
-// setSelectedBoard installs the board selectBoard just connected. Paired with boardSnapshot: the agent's copy
-// and this write take the same lock.
-func (a *App) setSelectedBoard(b *board.Board) {
+// setSelectedBoard installs the board selectBoard just connected, and returns the replaced board detached for the
+// caller to close. Paired with boardSnapshot: the agent's copy and this write take the same lock.
+func (a *App) setSelectedBoard(b *board.Board) *board.Board {
 	a.boardMu.Lock()
 	defer a.boardMu.Unlock()
+	prev := a.selectedBoard.Detach()
 	*a.selectedBoard = *b
+	return prev
 }
 
 // execOnBoard runs a shell command on the board. Its only auto-approved caller is carrier_status, with a constant

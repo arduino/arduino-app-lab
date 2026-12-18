@@ -13,6 +13,8 @@ import { messages } from './messages';
 
 export type FlashBoardDialogLogic = () => {
   open: boolean;
+  // False when the update is mandatory: the user cannot postpone it.
+  canSkip: boolean;
   confirmAction: () => void;
   onOpenChange: (open: boolean) => void;
   openFlasherTutorial: () => void;
@@ -25,7 +27,8 @@ export const FlashBoardDialog: React.FC<FlashBoardDialogProps> = ({
 }: FlashBoardDialogProps) => {
   const { formatMessage } = useI18n();
 
-  const { open, onOpenChange, confirmAction, openFlasherTutorial } = logic();
+  const { open, canSkip, onOpenChange, confirmAction, openFlasherTutorial } =
+    logic();
 
   return (
     <AppLabDialog
@@ -36,13 +39,15 @@ export const FlashBoardDialog: React.FC<FlashBoardDialogProps> = ({
       onSubmit={confirmAction}
       footer={
         <>
-          <Button
-            variant={ButtonVariant.Secondary}
-            onClick={(): void => onOpenChange(false)}
-            uppercase={false}
-          >
-            {formatMessage(messages.skipButton)}
-          </Button>
+          {canSkip && (
+            <Button
+              variant={ButtonVariant.Secondary}
+              onClick={(): void => onOpenChange(false)}
+              uppercase={false}
+            >
+              {formatMessage(messages.skipButton)}
+            </Button>
+          )}
           <Button
             variant={ButtonVariant.Primary}
             uppercase={false}

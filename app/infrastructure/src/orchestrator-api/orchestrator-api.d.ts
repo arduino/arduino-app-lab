@@ -5,30 +5,60 @@
 
 export interface paths {
   '/v1/apps': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
     /**
      * Get a list of installed apps/examples
      * @description Returns a list of all apps, and example present. It is also possible to apply different filters.
      */
     get: operations['getApps'];
+    put?: never;
     /**
      * Creates a new app
      * @description Creates a new app in the default app location.
      */
     post: operations['createApp'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
   };
   [path: `/v1/apps/${string}/bricks`]: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
     /**
      * Get brick instances for an app
      * @description Get the list of brick instances for a specific app.
      */
     get: operations['getAppBrickInstances'];
+    put?: never;
     /**
      * Create a new local brick for an app
      * @description Create a new local brick for an app.
      */
     post: operations['createAppLocalBrick'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
   };
   [path: `/v1/apps/${string}/bricks/${string}`]: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
     /**
      * Get a specific brick instance by ID
      * @description Get a specific brick instance for an app by its ID.
@@ -36,219 +66,564 @@ export interface paths {
     get: operations['getAppBrickInstanceByBrickID'];
     /**
      * Upsert a brick instance for an app
-     * @description Upsert a brick instance for an app. If the instance does not exist, it will be created. If it exists, it will be updated.
+     * @description Upsert a brick instance for an app. If the instance does not exist, it will be created. If it exists, it will be updated. A third-party brick can be pinned to a version. If it is not installed in that version, or in any version when it is not pinned, it is added without being looked up in the bricks index, and the start of the app installs it: until then, its variables and model cannot be set.
      */
     put: operations['upsertAppBrickInstance'];
+    post?: never;
     /**
      * Delete a brick instance for an app
      * @description Delete a brick instance for an app. It will remove the brick instance from the app.
      */
     delete: operations['deleteAppBrickInstance'];
+    options?: never;
+    head?: never;
     /**
      * Update a brick instance for an app
-     * @description Update a brick instance for an app. It update/add only the provided fields.
+     * @description Update a brick instance for an app. It update/add only the provided fields. The version of the brick cannot be updated.
      */
     patch: operations['updateAppBrickInstance'];
+    trace?: never;
   };
   [path: `/v1/apps/${string}/bricks/${string}/rename`]: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
     /**
      * Rename a local brick
      * @description Rename a local brick. Changes the brick's ID and folder name derived from the new name. Only local bricks can be renamed.
      */
     post: operations['renameAppLocalBrick'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
   };
   [path: `/v1/apps/${string}/build`]: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
     /**
      * Build an app into a release archive
-     * @description Build the application into a release archive: the python environment is built and the compose files are resolved for the target board, so that installing it generates nothing. The gzipped release archive is streamed back as the response body for the client to save; build progress is reported on the app build events stream.
+     * @description Build the application into a release archive: the app built for one board, with the compiled sketch, the python environment and the compose files. The response stays open while the build runs: its last part is the release archive, or the build error. Progress is reported in the response and on the app build events stream.
      */
     post: operations['buildApp'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
   };
   [path: `/v1/apps/${string}/exposed-ports`]: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
     /**
      * Get app exposed ports
      * @description Return all ports exposed by the given app.
      */
     get: operations['getAppPorts'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
   };
   [path: `/v1/apps/${string}/sketch/libraries`]: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
     /**
      * Lists the libraries used in the App' sketch.
      * @description Lists the libraries used in the App' sketch.
      */
     get: operations['appSketchListLibraries'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
   };
   [path: `/v1/apps/${string}/sketch/libraries/${string}`]: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
     /**
      * Adds a library to the App' sketch.
      * @description Adds a library to the App' sketch. The library will be added to the sketch project file. The dependencies of the library may be optionally added as well.
      */
     put: operations['appSketchAddLibrary'];
+    post?: never;
     /**
      * Removes a library from the App' sketch.
      * @description Removes a library from the App' sketch. The library will be removed from the sketch project file.
      */
     delete: operations['appSketchRemoveLibrary'];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
   };
   [path: `/v1/apps/${string}`]: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
     /**
      * Get app/example detail
      * @description Return all the detail for the given app
      */
     get: operations['getAppDetails'];
+    put?: never;
+    post?: never;
     /**
      * delete the app
      * @description Remove the given app and all the resources it created
      */
     delete: operations['deleteApp'];
+    options?: never;
+    head?: never;
     /**
      * Update App Details
      * @description Edit the given application. Is it possible to modify the default status, to add/remove/update bricks and bricks variables.
      */
     patch: operations['editApp'];
+    trace?: never;
   };
   [path: `/v1/apps/${string}/clone`]: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
     /**
-     * Creates a new app, from another app or example identified by ID.
-     * @description Clone an existing app or example, in a new one. It is possible to specify the new name and icon.
+     * Creates a new app, from another app, example or App Release identified by ID.
+     * @description Clone an existing app, example or App Release, in a new one. It is possible to specify the new name and icon.
      */
     post: operations['cloneApp'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
   };
   [path: `/v1/apps/${string}/events`]: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
     /**
      * Get application events
      * @description Returns events for a specific app
      */
     get: operations['getAppEvents'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
   };
   [path: `/v1/apps/${string}/export`]: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
     /**
      * Exports an app as ZIP
      * @description Exports the application folder structure as a ZIP file.
      */
     get: operations['exportApp'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
   };
   [path: `/v1/apps/${string}/logs`]: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
     /**
      * Get the logs of a running app
      * @description Obtain a ServerSentEvent stream of logs. It is possible to apply different filters.
      */
     get: operations['getAppLogs'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
   };
   [path: `/v1/apps/${string}/prepare`]: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
     /**
      * Prepares an installed release app
      * @description Downloads the containers and models an already installed release needs to run, without starting it.
      */
     put: operations['prepareAppRelease'];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  [path: `/v1/apps/${string}/restart`]: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Restart an existing app/example
+     * @description Restarts the application: stops it if it is running, then starts it again. If the app is not running, it is simply started. Fails if another app is running. The restart leverages Docker Compose and the Python launcher to perform a fast restart.
+     */
+    post: operations['restartApp'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
   };
   [path: `/v1/apps/${string}/start`]: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
     /**
      * Start an existing app/example
      * @description Start the application and handles all the operation to start any dependecies. If the app contains a sketch it also flash it in the micro.
      */
     post: operations['startApp'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
   };
   [path: `/v1/apps/${string}/stop`]: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
     /**
      * Stop an existing app/example
      * @description Stop the application and all it's dependecies. If the app contains a sketch it also remove it from the micro.
      */
     post: operations['stopApp'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
   };
   '/v1/apps/build/events': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
     /**
      * Stream every app's build events
      * @description Stream the progress of every build of every app as Server-Sent Events. Each event carries the 'build_id' it belongs to, so a client can filter the stream down to a single build it triggered.
      */
     get: operations['buildAppEvents'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
   };
   '/v1/apps/events': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
     /**
      * Get application events
      * @description A stream of Server-Sent Events (SSE) that notifies the apps status.
-     * The client will receive events formatted as follows:
+     *     The client will receive events formatted as follows:
      *
-     * **Event 'app'**:
-     * Contains a JSON object with an informational message.
-     * 'event: app'
-     * 'data: {"id":"dXNlcjpleGFtcG","name":"example-app-for-status-events","description":"My app description","icon":"💻","status":"running","example":false,"default":false}'
+     *     **Event 'app'**:
+     *     Contains a JSON object with an informational message.
+     *     'event: app'
+     *     'data: {"id":"dXNlcjpleGFtcG","name":"example-app-for-status-events","description":"My app description","icon":"💻","status":"running","example":false,"default":false}'
      *
-     * **Event 'error'**:
-     * Contains a JSON object with the details of an error.
-     * 'event: error'
-     * 'data: {"code":"INTERNAL_SERVER_ERROR","message":"An error occurred during operation"}'
+     *     **Event 'error'**:
+     *     Contains a JSON object with the details of an error.
+     *     'event: error'
+     *     'data: {"code":"INTERNAL_SERVER_ERROR","message":"An error occurred during operation"}'
      */
     get: operations['getAppsEvents'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
   };
   '/v1/apps/import': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
     /**
      * Imports an app from ZIP
      * @description Imports a new application from a ZIP file. The system extracts the archive, validates the app.yaml manifest, sanitizes the name, and returns the ID in Base64.
      */
     post: operations['importApp'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
   };
   '/v1/apps/install': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
     /**
      * Installs an app from a release archive
-     * @description Installs a release archive as a new app in the releases dir. The release is read only and is named after the release, date included. If prepare is true, it also downloads the containers and models the release needs to run.
+     * @description Installs a release archive as a new app in the releases dir. The release must be built for this board, and it is read only. If prepare is true, it also downloads the containers and models the release needs to run.
      */
     put: operations['installApp'];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
   };
   '/v1/bricks': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
     /**
      * Get a list of available bricks
-     * @description Returns all the existing bricks. Bricks that are ready to use are marked as installed.
+     * @description Returns the built-in bricks and the bricks of the bricks index, one entry per brick. The bricks of the index list their versions that support the board, from the newest, marking the installed ones.
      */
     get: operations['getBricks'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
   };
   [path: `/v1/bricks/${string}`]: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
     /**
      * Detail of a brick
      * @description Returns a detailed list of property associated to the given brick.
      */
     get: operations['getBrickDetails'];
+    /**
+     * Install a third-party brick
+     * @description Install a third-party brick from the bricks index, with the container images it needs. The progress is a stream of Server-Sent Events.
+     *
+     *     The bricks index is updated first when it is missing, broken or older than one hour. If the update fails, the saved index is used and the stream starts with a warning; without a saved index the request fails with 503.
+     *
+     *     A brick or version not in the index returns 404. A version that does not support the board returns 400. Without a version, the latest version is installed, and the request returns 400 if it does not support the board, even when an older version does.
+     *
+     *     The request is idempotent: a version already installed is not downloaded again, and the stream sends "done" immediately.
+     */
+    put: operations['installBrick'];
+    post?: never;
+    /**
+     * Uninstall a third-party brick
+     * @description Uninstall a third-party brick, and remove the container images that only the uninstalled versions use.
+     *
+     *     A built-in brick returns 400. A brick, or a version, that is not installed returns 404.
+     *
+     *     A version used by a running app is not uninstalled, and the request returns 409. Without a version, one version in use blocks the whole uninstall: nothing is removed. Stop the app first, or uninstall the other versions one at a time.
+     *
+     *     A failure returns 500, and the versions field lists the versions removed before the failure: they are no longer on the board.
+     */
+    delete: operations['uninstallBrick'];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
   };
   '/v1/config': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
     /**
      * returns application configuration
      * @description returns information about current directory configuration used by the app
      */
     get: operations['getConfig'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
   };
   '/v1/examples': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
     /**
      * returns the example structure
      * @description returns the example structure for rendering
      */
     get: operations['getExamples'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
   };
   '/v1/libraries': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
     /**
      * Search Arduino libraries
      * @description Search for Arduino libraries in the registry with various filters.
      */
     get: operations['listLibraries'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
   };
   '/v1/models': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
     /**
      * Get a list of available AI models
      * @description Returns the list of AI models available in the system. It is possible to filter the models by bricks.
      */
     get: operations['getAIModels'];
+    put?: never;
     /**
      * Download a LLamaCPP model from Hugging Face
      * @description Download an LLamaCPP AI model from a Hugging Face link. The progress is a stream of Server-Sent Events.
      *
-     * "model_url" is the URL of the model file on Hugging Face. It selects one file at one commit. For a vision model, "mmproj_url" is the URL of the projection file. Only llama.cpp models are supported: the file must be a GGUF file, and it goes in the llamacpp models directory.
+     *     "model_url" is the URL of the model file on Hugging Face. It selects one file at one commit. For a vision model, "mmproj_url" is the URL of the projection file. Only llama.cpp models are supported: the file must be a GGUF file, and it goes in the llamacpp models directory.
      *
-     * The downloader makes the id from the file that it writes, and reports it in the "done" event. If the internal model list declares that file, the answer is the declared model.
+     *     The downloader makes the id from the file that it writes, and reports it in the "done" event. If the internal model list declares that file, the answer is the declared model.
      *
-     * Hugging Face reads the URL at the download only, so a bad URL is an error event. The request is idempotent: the handler does not transfer a file that is on disk again.
+     *     Hugging Face reads the URL at the download only, so a bad URL is an error event. The request is idempotent: the handler does not transfer a file that is on disk again.
      */
     post: operations['downloadModel'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
   };
   [path: `/v1/models/${string}`]: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
     /**
      * Get AI model details
      * @description Returns the details of a specific AI model.
@@ -258,32 +633,69 @@ export interface paths {
      * Install an AI model from the internal model list
      * @description Install an AI model from the internal model list. The progress is a stream of Server-Sent Events.
      *
-     * The path takes a model ID from the internal model list. An invalid model ID returns 404.
+     *     The path takes a model ID from the internal model list. An invalid model ID returns 404.
      *
-     * The request is idempotent: the handler does not transfer a model that is on disk again. A declaration with no handler installs the model itself, and the stream sends "done" immediately.
+     *     The request is idempotent: the handler does not transfer a model that is on disk again. A declaration with no handler installs the model itself, and the stream sends "done" immediately.
      */
     put: operations['installModel'];
+    post?: never;
     /**
      * Delete an AI model
      * @description Deletes a specific AI model. By default, fails if referenced by apps unless force=true is provided.
      */
     delete: operations['deleteAIModel'];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
   };
   [path: `/v1/models/ei/projects/${number}`]: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
     /**
      * Download and install a custom Edge Impulse AI model
      * @description Download and install a custom Edge Impulse AI model using the provided project API key.
      */
     put: operations['installEIModel'];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
   };
   '/v1/properties': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
     /**
      * Get system properties
      * @description Return the list of system properties.
      */
     get: operations['GetPropertyKeys'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
   };
   [path: `/v1/properties/${string}`]: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
     /**
      * Get property by key
      * @description Return a single property by the provided key.
@@ -294,51 +706,119 @@ export interface paths {
      * @description Update or create a new property.
      */
     put: operations['UpdateProperty'];
+    post?: never;
     /**
      * Delete property by key
      * @description Delete the property by the provided key.
      */
     delete: operations['DeleteProperty'];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
   };
   '/v1/system/resources': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
     /**
      * Get system resources usage
      * @description Returns the system resources usage, such as memory, disk and CPU.
      */
     get: operations['getSystemResources'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
   };
   '/v1/system/update/apply': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
     /**
      * Start the upgrade process in background
      * @description Start the upgrade process.
      */
     put: operations['applyUpdate'];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
   };
   '/v1/system/update/check': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
     /**
      * Get the packages that requires an upgrade
      * @description Returns the details of packages to be upgraded.
      */
     get: operations['checkUpdate'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
   };
   '/v1/system/update/events': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
     /**
      * SSE stream of the update process
      * @description Returns the events of current update process.
      */
     get: operations['eventsUpdate'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
   };
   '/v1/version': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
     /**
      * application version
      * @description returns the application current version
      */
     get: operations['getVersions'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
   };
 }
-
 export type webhooks = Record<string, never>;
-
 export interface components {
   schemas: {
     AIModel: {
@@ -372,16 +852,22 @@ export interface components {
       category?: string;
       compatible_models?: components['schemas']['AIModel'][] | null;
       config_variables?: components['schemas']['BrickConfigVariable'][];
+      description?: string;
       id?: string;
+      license?: string;
       model?: string;
       name?: string;
+      namespace?: string;
       readme?: string;
+      repo_url?: string;
       require_model?: boolean;
+      source?: components['schemas']['BrickSource'];
       status?: string;
       /** @description Deprecated: use config_variables instead. This field is kept for backward compatibility. */
       variables?: {
         [key: string]: string;
       };
+      version?: string;
     };
     AppBrickInstanceListItem: {
       author?: string;
@@ -392,15 +878,21 @@ export interface components {
        */
       compatible_models?: components['schemas']['AIModel'][] | null;
       config_variables?: components['schemas']['BrickConfigVariable'][];
+      description?: string;
       id?: string;
+      license?: string;
       model?: string;
       name?: string;
+      namespace?: string;
+      repo_url?: string;
       require_model?: boolean;
+      source?: components['schemas']['BrickSource'];
       status?: string;
       /** @description Deprecated: use config_variables instead. This field is kept for backward compatibility. */
       variables?: {
         [key: string]: string;
       };
+      version?: string;
     };
     AppBrickInstancesResult: {
       bricks?: components['schemas']['AppBrickInstanceListItem'][] | null;
@@ -410,16 +902,25 @@ export interface components {
       id: string;
       name: string;
       require_model?: boolean;
+      source?: components['schemas']['BrickSource'];
+      status: string;
+      version?: string;
     };
     AppDetailedInfo: {
       bricks?: components['schemas']['AppDetailedBrick'][];
+      /** Format: date-time */
+      created_at?: string | null;
       default?: boolean;
       description?: string;
       example?: boolean;
       icon?: string;
       id: string;
       name: string;
+      notes?: string;
       path?: string;
+      release?: boolean;
+      release_id?: string;
+      release_label?: string;
       status: components['schemas']['Status'];
     };
     AppInfo: {
@@ -475,6 +976,11 @@ export interface components {
       variables?: {
         [key: string]: string;
       };
+      /**
+       * @description The version a third-party brick is pinned to, empty to unpin it. Omitted, the version of the brick in the app is kept. Only for the creation of a brick instance: an update cannot change it.
+       * @example 1.2.0
+       */
+      version?: string | null;
     };
     BrickDetailsResult: {
       ai_frameworks_compatibility?: string[];
@@ -486,15 +992,21 @@ export interface components {
       config_variables?: components['schemas']['BrickConfigVariable'][] | null;
       description?: string;
       id?: string;
+      license?: string;
       name?: string;
+      namespace?: string;
+      orphan?: boolean;
       readme?: string;
+      readme_url?: string;
+      repo_url?: string;
       require_model?: boolean;
-      status?: string;
+      source?: components['schemas']['BrickSource'];
       used_by_apps?: components['schemas']['AppReference'][] | null;
       /** @description Deprecated: use config_variables instead. This field is kept for backward compatibility. */
       variables?: {
         [key: string]: components['schemas']['BrickVariable'];
       };
+      versions?: components['schemas']['BrickVersion'][];
     };
     BrickExamples: {
       brick?: string;
@@ -506,17 +1018,60 @@ export interface components {
       category?: string;
       description?: string;
       id?: string;
+      license?: string;
       name?: string;
+      namespace?: string;
+      orphan?: boolean;
+      repo_url?: string;
       require_model?: boolean;
-      status?: string;
+      source?: components['schemas']['BrickSource'];
+      versions?: components['schemas']['BrickVersion'][];
     };
     BrickListResult: {
       bricks?: components['schemas']['BrickListItem'][] | null;
+    };
+    /**
+     * @description Where the brick comes from: "builtin" ships with the cli, "local" is a brick of the app, "index" is from the remote bricks index.
+     * @enum {string}
+     */
+    BrickSource: 'builtin' | 'local' | 'index';
+    BrickUninstallErrorResponse: {
+      details?: string;
+      /**
+       * @description The versions uninstalled before the failure.
+       * @example [
+       *       "1.0.0"
+       *     ]
+       */
+      versions: string[] | null;
+    };
+    BrickUninstallResponse: {
+      /**
+       * @description The id of the uninstalled brick.
+       * @example acme:camera
+       */
+      id: string;
+      /**
+       * @description The uninstalled versions.
+       * @example [
+       *       "1.0.0",
+       *       "1.1.0"
+       *     ]
+       */
+      versions: string[] | null;
+      /** @description The container images of the brick that could not be removed, and why. The brick is uninstalled anyway. */
+      warnings: string[] | null;
     };
     BrickVariable: {
       default_value?: string;
       description?: string;
       required?: boolean;
+    };
+    BrickVersion: {
+      installed?: boolean;
+      orphan?: boolean;
+      size?: number;
+      version?: string;
     };
     BrokenAppInfo: {
       error?: string;
@@ -732,55 +1287,141 @@ export interface components {
   responses: {
     /** @description Bad Request */
     BadRequest: {
+      headers: {
+        [name: string]: unknown;
+      };
       content: {
+        /**
+         * @example {
+         *       "details": "The request is invalid or missing required parameters."
+         *     }
+         */
         'application/json': components['schemas']['ErrorResponse'];
       };
     };
     /** @description Conflict */
     Conflict: {
+      headers: {
+        [name: string]: unknown;
+      };
       content: {
+        /**
+         * @example {
+         *       "details": "There is a conflict with an existing resource."
+         *     }
+         */
         'application/json': components['schemas']['ErrorResponse'];
       };
     };
     /** @description Forbidden */
     Forbidden: {
+      headers: {
+        [name: string]: unknown;
+      };
       content: {
+        /**
+         * @example {
+         *       "details": "You do not have permission to access this resource."
+         *     }
+         */
         'application/json': components['schemas']['ErrorResponse'];
       };
     };
     /** @description Insufficient Storage */
     InsufficientStorage: {
+      headers: {
+        [name: string]: unknown;
+      };
       content: {
+        /**
+         * @example {
+         *       "details": "Insufficient storage to complete the request."
+         *     }
+         */
         'application/json': components['schemas']['ErrorResponse'];
       };
     };
     /** @description Internal Server Error */
     InternalServerError: {
+      headers: {
+        [name: string]: unknown;
+      };
       content: {
+        /**
+         * @example {
+         *       "details": "An unexpected error occurred."
+         *     }
+         */
         'application/json': components['schemas']['ErrorResponse'];
       };
     };
     /** @description No Content */
     NoContent: {
+      headers: {
+        [name: string]: unknown;
+      };
       content: {
+        /**
+         * @example {
+         *       "details": "No content to return."
+         *     }
+         */
         'application/json': components['schemas']['ErrorResponse'];
       };
     };
     /** @description Not Found */
     NotFound: {
+      headers: {
+        [name: string]: unknown;
+      };
       content: {
+        /**
+         * @example {
+         *       "details": "The requested resource was not found."
+         *     }
+         */
         'application/json': components['schemas']['ErrorResponse'];
       };
     };
     /** @description Precondition Failed */
     PreconditionFailed: {
+      headers: {
+        [name: string]: unknown;
+      };
       content: {
+        /**
+         * @example {
+         *       "details": "The request is invalid."
+         *     }
+         */
+        'application/json': components['schemas']['ErrorResponse'];
+      };
+    };
+    /** @description Service Unavailable */
+    ServiceUnavailable: {
+      headers: {
+        [name: string]: unknown;
+      };
+      content: {
+        /**
+         * @example {
+         *       "details": "A resource the request needs is not available."
+         *     }
+         */
         'application/json': components['schemas']['ErrorResponse'];
       };
     };
     /** @description Unauthorized */
     Unauthorized: {
+      headers: {
+        [name: string]: unknown;
+      };
       content: {
+        /**
+         * @example {
+         *       "details": "Unauthorized access to the resource."
+         *     }
+         */
         'application/json': components['schemas']['ErrorResponse'];
       };
     };
@@ -790,16 +1431,8 @@ export interface components {
   headers: never;
   pathItems: never;
 }
-
 export type $defs = Record<string, never>;
-
-export type external = Record<string, never>;
-
 export interface operations {
-  /**
-   * Get a list of installed apps/examples
-   * @description Returns a list of all apps, and example present. It is also possible to apply different filters.
-   */
   getApps: {
     parameters: {
       query?: {
@@ -808,10 +1441,17 @@ export interface operations {
         /** @description Filters applications by status */
         status?: components['schemas']['Status'];
       };
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
+    requestBody?: never;
     responses: {
       /** @description Successful response */
       200: {
+        headers: {
+          [name: string]: unknown;
+        };
         content: {
           'application/json': components['schemas']['AppListResponse'];
         };
@@ -819,16 +1459,15 @@ export interface operations {
       500: components['responses']['InternalServerError'];
     };
   };
-  /**
-   * Creates a new app
-   * @description Creates a new app in the default app location.
-   */
   createApp: {
     parameters: {
       query?: {
         /** @description If true, the app will not be created with the sketch part. */
         'skip-sketch'?: boolean;
       };
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
     requestBody?: {
       content: {
@@ -838,6 +1477,9 @@ export interface operations {
     responses: {
       /** @description Successful response */
       201: {
+        headers: {
+          [name: string]: unknown;
+        };
         content: {
           'application/json': components['schemas']['CreateAppResponse'];
         };
@@ -847,20 +1489,23 @@ export interface operations {
       500: components['responses']['InternalServerError'];
     };
   };
-  /**
-   * Get brick instances for an app
-   * @description Get the list of brick instances for a specific app.
-   */
   getAppBrickInstances: {
     parameters: {
+      query?: never;
+      header?: never;
       path: {
         /** @description application identifier. */
         appID: string;
       };
+      cookie?: never;
     };
+    requestBody?: never;
     responses: {
       /** @description Successful response */
       200: {
+        headers: {
+          [name: string]: unknown;
+        };
         content: {
           'application/json': components['schemas']['AppBrickInstancesResult'];
         };
@@ -869,16 +1514,15 @@ export interface operations {
       500: components['responses']['InternalServerError'];
     };
   };
-  /**
-   * Create a new local brick for an app
-   * @description Create a new local brick for an app.
-   */
   createAppLocalBrick: {
     parameters: {
+      query?: never;
+      header?: never;
       path: {
         /** @description application identifier. */
         appID: string;
       };
+      cookie?: never;
     };
     requestBody?: {
       content: {
@@ -888,6 +1532,9 @@ export interface operations {
     responses: {
       /** @description Successful response */
       201: {
+        headers: {
+          [name: string]: unknown;
+        };
         content: {
           'application/json': components['schemas']['AppLocalBrickCreateResponse'];
         };
@@ -898,22 +1545,25 @@ export interface operations {
       500: components['responses']['InternalServerError'];
     };
   };
-  /**
-   * Get a specific brick instance by ID
-   * @description Get a specific brick instance for an app by its ID.
-   */
   getAppBrickInstanceByBrickID: {
     parameters: {
+      query?: never;
+      header?: never;
       path: {
         /** @description application identifier. */
         appID: string;
         /** @description brick identifier. */
         brickID: string;
       };
+      cookie?: never;
     };
+    requestBody?: never;
     responses: {
       /** @description Successful response */
       200: {
+        headers: {
+          [name: string]: unknown;
+        };
         content: {
           'application/json': components['schemas']['AppBrickInstanceDetails'];
         };
@@ -923,18 +1573,17 @@ export interface operations {
       500: components['responses']['InternalServerError'];
     };
   };
-  /**
-   * Upsert a brick instance for an app
-   * @description Upsert a brick instance for an app. If the instance does not exist, it will be created. If it exists, it will be updated.
-   */
   upsertAppBrickInstance: {
     parameters: {
+      query?: never;
+      header?: never;
       path: {
         /** @description application identifier. */
         appID: string;
         /** @description brick identifier. */
         brickID: string;
       };
+      cookie?: never;
     };
     requestBody?: {
       content: {
@@ -944,48 +1593,53 @@ export interface operations {
     responses: {
       /** @description Successful response */
       200: {
-        content: never;
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
       };
       400: components['responses']['BadRequest'];
       412: components['responses']['PreconditionFailed'];
       500: components['responses']['InternalServerError'];
     };
   };
-  /**
-   * Delete a brick instance for an app
-   * @description Delete a brick instance for an app. It will remove the brick instance from the app.
-   */
   deleteAppBrickInstance: {
     parameters: {
+      query?: never;
+      header?: never;
       path: {
         /** @description application identifier. */
         appID: string;
         /** @description brick identifier. */
         brickID: string;
       };
+      cookie?: never;
     };
+    requestBody?: never;
     responses: {
       /** @description Successful response */
       200: {
-        content: never;
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
       };
       400: components['responses']['BadRequest'];
       412: components['responses']['PreconditionFailed'];
       500: components['responses']['InternalServerError'];
     };
   };
-  /**
-   * Update a brick instance for an app
-   * @description Update a brick instance for an app. It update/add only the provided fields.
-   */
   updateAppBrickInstance: {
     parameters: {
+      query?: never;
+      header?: never;
       path: {
         /** @description application identifier. */
         appID: string;
         /** @description brick identifier. */
         brickID: string;
       };
+      cookie?: never;
     };
     requestBody?: {
       content: {
@@ -995,25 +1649,27 @@ export interface operations {
     responses: {
       /** @description Successful response */
       200: {
-        content: never;
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
       };
       400: components['responses']['BadRequest'];
       412: components['responses']['PreconditionFailed'];
       500: components['responses']['InternalServerError'];
     };
   };
-  /**
-   * Rename a local brick
-   * @description Rename a local brick. Changes the brick's ID and folder name derived from the new name. Only local bricks can be renamed.
-   */
   renameAppLocalBrick: {
     parameters: {
+      query?: never;
+      header?: never;
       path: {
         /** @description application identifier. */
         appID: string;
         /** @description brick identifier. */
         brickID: string;
       };
+      cookie?: never;
     };
     requestBody?: {
       content: {
@@ -1023,6 +1679,9 @@ export interface operations {
     responses: {
       /** @description Successful response */
       200: {
+        headers: {
+          [name: string]: unknown;
+        };
         content: {
           'application/json': components['schemas']['LocalBrickRenameResult'];
         };
@@ -1034,16 +1693,15 @@ export interface operations {
       500: components['responses']['InternalServerError'];
     };
   };
-  /**
-   * Build an app into a release archive
-   * @description Build the application into a release archive: the python environment is built and the compose files are resolved for the target board, so that installing it generates nothing. The gzipped release archive is streamed back as the response body for the client to save; build progress is reported on the app build events stream.
-   */
   buildApp: {
     parameters: {
+      query?: never;
+      header?: never;
       path: {
         /** @description application identifier. */
         appID: string;
       };
+      cookie?: never;
     };
     requestBody?: {
       content: {
@@ -1062,10 +1720,32 @@ export interface operations {
       };
     };
     responses: {
-      /** @description The gzipped release archive, streamed for the client to save. */
+      /**
+       * @description A multipart response, open while the build runs.
+       *
+       *     **Heartbeat parts** ('Content-Type: text/plain'):
+       *     Empty, sent every 15 seconds to keep the connection alive.
+       *
+       *     **Progress parts** ('Content-Type: application/json'), with the same 'event' names as the build events stream:
+       *     '{"event":"progress","name":"python environment","progress":20}'
+       *     '{"event":"message","message":"building the python environment"}'
+       *
+       *     **Last part**, one of:
+       *     - 'Content-Type: application/gzip': the release archive.
+       *     - 'Content-Type: application/json': the build failed.
+       *     '{"event":"error","code":"INTERNAL_SERVER_ERROR","details":"An error occurred during operation"}'
+       *
+       *     The status is always 200 once the build has started.
+       *     A response without the closing boundary is incomplete: discard the archive.
+       *
+       *     Requests rejected before the build starts return a regular 400, 412 or 500.
+       */
       200: {
+        headers: {
+          [name: string]: unknown;
+        };
         content: {
-          'application/gzip': string;
+          'multipart/mixed': string;
         };
       };
       400: components['responses']['BadRequest'];
@@ -1073,20 +1753,23 @@ export interface operations {
       500: components['responses']['InternalServerError'];
     };
   };
-  /**
-   * Get app exposed ports
-   * @description Return all ports exposed by the given app.
-   */
   getAppPorts: {
     parameters: {
+      query?: never;
+      header?: never;
       path: {
         /** @description application identifier. */
         appID: string;
       };
+      cookie?: never;
     };
+    requestBody?: never;
     responses: {
       /** @description Successful response */
       200: {
+        headers: {
+          [name: string]: unknown;
+        };
         content: {
           'application/json': components['schemas']['AppPortResponse'];
         };
@@ -1095,20 +1778,23 @@ export interface operations {
       500: components['responses']['InternalServerError'];
     };
   };
-  /**
-   * Lists the libraries used in the App' sketch.
-   * @description Lists the libraries used in the App' sketch.
-   */
   appSketchListLibraries: {
     parameters: {
+      query?: never;
+      header?: never;
       path: {
         /** @description application identifier. */
         appID: string;
       };
+      cookie?: never;
     };
+    requestBody?: never;
     responses: {
       /** @description Successful response */
       200: {
+        headers: {
+          [name: string]: unknown;
+        };
         content: {
           'application/json': components['schemas']['SketchListLibraryResponse'];
         };
@@ -1118,26 +1804,28 @@ export interface operations {
       500: components['responses']['InternalServerError'];
     };
   };
-  /**
-   * Adds a library to the App' sketch.
-   * @description Adds a library to the App' sketch. The library will be added to the sketch project file. The dependencies of the library may be optionally added as well.
-   */
   appSketchAddLibrary: {
     parameters: {
       query?: {
         /** @description if set to "true", the library's dependencies will be added as well. */
         add_deps?: boolean;
       };
+      header?: never;
       path: {
         /** @description application identifier. */
         appID: string;
         /** @description library reference ("LibraryName" or "LibraryName@Version"). */
         libRef: string;
       };
+      cookie?: never;
     };
+    requestBody?: never;
     responses: {
       /** @description Successful response */
       200: {
+        headers: {
+          [name: string]: unknown;
+        };
         content: {
           'application/json': components['schemas']['SketchAddLibraryResponse'];
         };
@@ -1147,26 +1835,28 @@ export interface operations {
       500: components['responses']['InternalServerError'];
     };
   };
-  /**
-   * Removes a library from the App' sketch.
-   * @description Removes a library from the App' sketch. The library will be removed from the sketch project file.
-   */
   appSketchRemoveLibrary: {
     parameters: {
       query?: {
         /** @description if set to "true", the library's dependencies will be removed as well if not needed anymore. */
         remove_deps?: boolean;
       };
+      header?: never;
       path: {
         /** @description application identifier. */
         appID: string;
         /** @description library reference ("LibraryName" or "LibraryName@Version"). */
         libRef: string;
       };
+      cookie?: never;
     };
+    requestBody?: never;
     responses: {
       /** @description Successful response */
       200: {
+        headers: {
+          [name: string]: unknown;
+        };
         content: {
           'application/json': components['schemas']['SketchRemoveLibraryResponse'];
         };
@@ -1176,20 +1866,23 @@ export interface operations {
       500: components['responses']['InternalServerError'];
     };
   };
-  /**
-   * Get app/example detail
-   * @description Return all the detail for the given app
-   */
   getAppDetails: {
     parameters: {
+      query?: never;
+      header?: never;
       path: {
         /** @description application identifier. */
         id: string;
       };
+      cookie?: never;
     };
+    requestBody?: never;
     responses: {
       /** @description Successful response */
       200: {
+        headers: {
+          [name: string]: unknown;
+        };
         content: {
           'application/json': components['schemas']['AppDetailedInfo'];
         };
@@ -1198,37 +1891,39 @@ export interface operations {
       500: components['responses']['InternalServerError'];
     };
   };
-  /**
-   * delete the app
-   * @description Remove the given app and all the resources it created
-   */
   deleteApp: {
     parameters: {
+      query?: never;
+      header?: never;
       path: {
         /** @description application identifier. */
         id: string;
       };
+      cookie?: never;
     };
+    requestBody?: never;
     responses: {
       /** @description Successful response */
       200: {
-        content: never;
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
       };
       400: components['responses']['BadRequest'];
       412: components['responses']['PreconditionFailed'];
       500: components['responses']['InternalServerError'];
     };
   };
-  /**
-   * Update App Details
-   * @description Edit the given application. Is it possible to modify the default status, to add/remove/update bricks and bricks variables.
-   */
   editApp: {
     parameters: {
+      query?: never;
+      header?: never;
       path: {
         /** @description application identifier. */
         id: string;
       };
+      cookie?: never;
     };
     requestBody?: {
       content: {
@@ -1238,25 +1933,28 @@ export interface operations {
     responses: {
       /** @description Successful response */
       200: {
+        headers: {
+          [name: string]: unknown;
+        };
         content: {
           'application/json': components['schemas']['AppDetailedInfo'];
         };
       };
       400: components['responses']['BadRequest'];
+      409: components['responses']['Conflict'];
       412: components['responses']['PreconditionFailed'];
       500: components['responses']['InternalServerError'];
     };
   };
-  /**
-   * Creates a new app, from another app or example identified by ID.
-   * @description Clone an existing app or example, in a new one. It is possible to specify the new name and icon.
-   */
   cloneApp: {
     parameters: {
+      query?: never;
+      header?: never;
       path: {
         /** @description application identifier. */
         id: string;
       };
+      cookie?: never;
     };
     requestBody?: {
       content: {
@@ -1266,6 +1964,9 @@ export interface operations {
     responses: {
       /** @description Successful response */
       201: {
+        headers: {
+          [name: string]: unknown;
+        };
         content: {
           'application/json': components['schemas']['CloneAppResponse'];
         };
@@ -1277,20 +1978,23 @@ export interface operations {
       500: components['responses']['InternalServerError'];
     };
   };
-  /**
-   * Get application events
-   * @description Returns events for a specific app
-   */
   getAppEvents: {
     parameters: {
+      query?: never;
+      header?: never;
       path: {
         /** @description application identifier. */
         id: string;
       };
+      cookie?: never;
     };
+    requestBody?: never;
     responses: {
       /** @description OK */
       200: {
+        headers: {
+          [name: string]: unknown;
+        };
         content: {
           'text/event-stream': string;
         };
@@ -1298,24 +2002,26 @@ export interface operations {
       500: components['responses']['InternalServerError'];
     };
   };
-  /**
-   * Exports an app as ZIP
-   * @description Exports the application folder structure as a ZIP file.
-   */
   exportApp: {
     parameters: {
       query?: {
         /** @description If true, the exported archive will include the 'data' directory. Default is false. */
         include_data?: boolean;
       };
+      header?: never;
       path: {
         /** @description application identifier. */
         id: string;
       };
+      cookie?: never;
     };
+    requestBody?: never;
     responses: {
       /** @description The ZIP archive containing the application structure. */
       200: {
+        headers: {
+          [name: string]: unknown;
+        };
         content: {
           'application/zip': string;
         };
@@ -1325,10 +2031,6 @@ export interface operations {
       500: components['responses']['InternalServerError'];
     };
   };
-  /**
-   * Get the logs of a running app
-   * @description Obtain a ServerSentEvent stream of logs. It is possible to apply different filters.
-   */
   getAppLogs: {
     parameters: {
       query?: {
@@ -1336,14 +2038,20 @@ export interface operations {
         tail?: number;
         nofollow?: boolean;
       };
+      header?: never;
       path: {
         /** @description application identifier. */
         id: string;
       };
+      cookie?: never;
     };
+    requestBody?: never;
     responses: {
       /** @description OK */
       200: {
+        headers: {
+          [name: string]: unknown;
+        };
         content: {
           'text/event-stream': components['schemas']['ResponseLogs'];
         };
@@ -1353,43 +2061,48 @@ export interface operations {
       500: components['responses']['InternalServerError'];
     };
   };
-  /**
-   * Prepares an installed release app
-   * @description Downloads the containers and models an already installed release needs to run, without starting it.
-   */
   prepareAppRelease: {
     parameters: {
+      query?: never;
+      header?: never;
       path: {
         /** @description application identifier. */
         id: string;
       };
+      cookie?: never;
     };
+    requestBody?: never;
     responses: {
       /**
        * @description A stream of Server-Sent Events (SSE) that notifies the progress.
-       * The client will receive events formatted as follows:
+       *     The client will receive events formatted as follows:
        *
-       * **Event 'progress'**:
-       * Contains a JSON object with the percentage of completion.
-       * 'event: progress'
-       * 'data: {"name":"containers","progress":25}'
+       *     **Event 'progress'**:
+       *     Contains a JSON object with the percentage of completion.
+       *     'event: progress'
+       *     'data: {"name":"containers","progress":25}'
+       *     A model download also carries its bytes, named after the model.
+       *     'data: {"name":"yolox-object-detection","progress":60,"current":1048576,"total":4194304}'
        *
-       * **Event 'message'**:
-       * Contains a JSON object with an informational message.
-       * 'event: message'
-       * 'data: {"message":"downloading..."}'
+       *     **Event 'message'**:
+       *     Contains a JSON object with an informational message.
+       *     'event: message'
+       *     'data: {"message":"downloading..."}'
        *
-       * **Event 'done'**:
-       * Contains a JSON object with the prepared app.
-       * 'event: done'
-       * 'data: {"id":"dXNlcjpteS1yZWxlYXNl","name":"my-release","release":"my-release-20270101","target":"unoq"}'
+       *     **Event 'done'**:
+       *     Contains a JSON object with the prepared app.
+       *     'event: done'
+       *     'data: {"id":"dXNlcjpteS1yZWxlYXNl","name":"my-release","release":"my-release-20270101","target":"unoq"}'
        *
-       * **Event 'error'**:
-       * Contains a JSON object with the details of an error.
-       * 'event: error'
-       * 'data: {"code":"INTERNAL_SERVER_ERROR","message":"An error occurred during operation"}'
+       *     **Event 'error'**:
+       *     Contains a JSON object with the details of an error.
+       *     'event: error'
+       *     'data: {"code":"INTERNAL_SERVER_ERROR","message":"An error occurred during operation"}'
        */
       200: {
+        headers: {
+          [name: string]: unknown;
+        };
         content: {
           'text/event-stream': string;
         };
@@ -1399,42 +2112,102 @@ export interface operations {
       500: components['responses']['InternalServerError'];
     };
   };
-  /**
-   * Start an existing app/example
-   * @description Start the application and handles all the operation to start any dependecies. If the app contains a sketch it also flash it in the micro.
-   */
+  restartApp: {
+    parameters: {
+      query?: {
+        /** @description Return a verbose output. Default is false. */
+        verbose?: boolean;
+        /** @description Always stop and start the app, also when a fast restart in place is possible. Default is false. */
+        force?: boolean;
+      };
+      header?: never;
+      path: {
+        /** @description application identifier. */
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /**
+       * @description A stream of Server-Sent Events (SSE) that notifies the progress.
+       *     The client will receive events formatted as follows:
+       *
+       *     **Event 'progress'**:
+       *     Contains a JSON object with the percentage of completion.
+       *     'event: progress'
+       *     'data: {"progress":0.25}'
+       *
+       *     **Event 'message'**:
+       *     Contains a JSON object with an informational message.
+       *     'event: message'
+       *     'data: {"message":"Starting container..."}'
+       *
+       *     **Event 'error'**:
+       *     Contains a JSON object with the details of an error.
+       *     'event: error'
+       *     'data: {"code":"INTERNAL_SERVER_ERROR","message":"An error occurred during operation"}'
+       *
+       *     When the containers or models the start needs are not on the board, the error code
+       *     is 'not_prepared'.
+       *     'data: {"code":"not_prepared","message":"the app is not prepared: the container \"...\" is not on the board"}'
+       */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'text/event-stream': string;
+        };
+      };
+      412: components['responses']['PreconditionFailed'];
+      500: components['responses']['InternalServerError'];
+    };
+  };
   startApp: {
     parameters: {
       query?: {
         /** @description Return a verbose output. Default is false. */
         verbose?: boolean;
       };
+      header?: never;
       path: {
         /** @description application identifier. */
         id: string;
       };
+      cookie?: never;
     };
+    requestBody?: never;
     responses: {
       /**
        * @description A stream of Server-Sent Events (SSE) that notifies the progress.
-       * The client will receive events formatted as follows:
+       *     The client will receive events formatted as follows:
        *
-       * **Event 'progress'**:
-       * Contains a JSON object with the percentage of completion.
-       * 'event: progress'
-       * 'data: {"progress":0.25}'
+       *     **Event 'progress'**:
+       *     Contains a JSON object with the percentage of completion.
+       *     'event: progress'
+       *     'data: {"progress":0.25}'
        *
-       * **Event 'message'**:
-       * Contains a JSON object with an informational message.
-       * 'event: message'
-       * 'data: {"message":"Starting container..."}'
+       *     **Event 'message'**:
+       *     Contains a JSON object with an informational message.
+       *     'event: message'
+       *     'data: {"message":"Starting container..."}'
        *
-       * **Event 'error'**:
-       * Contains a JSON object with the details of an error.
-       * 'event: error'
-       * 'data: {"code":"INTERNAL_SERVER_ERROR","message":"An error occurred during operation"}'
+       *     **Event 'error'**:
+       *     Contains a JSON object with the details of an error.
+       *     'event: error'
+       *     'data: {"code":"INTERNAL_SERVER_ERROR","message":"An error occurred during operation"}'
+       *
+       *     When the containers or models a start needs are not on the board, the error code
+       *     is 'not_prepared'. An app installed from a release is made ready with a prepare
+       *     (PUT /v1/apps/{appID}/prepare); otherwise the missing model must be installed
+       *     before the app is started again.
+       *     'data: {"code":"not_prepared","message":"the app is not prepared: the container \"...\" is not on the board"}'
        */
       200: {
+        headers: {
+          [name: string]: unknown;
+        };
         content: {
           'text/event-stream': string;
         };
@@ -1443,38 +2216,41 @@ export interface operations {
       500: components['responses']['InternalServerError'];
     };
   };
-  /**
-   * Stop an existing app/example
-   * @description Stop the application and all it's dependecies. If the app contains a sketch it also remove it from the micro.
-   */
   stopApp: {
     parameters: {
+      query?: never;
+      header?: never;
       path: {
         /** @description application identifier. */
         id: string;
       };
+      cookie?: never;
     };
+    requestBody?: never;
     responses: {
       /**
        * @description A stream of Server-Sent Events (SSE) that notifies the progress.
-       * The client will receive events formatted as follows:
+       *     The client will receive events formatted as follows:
        *
-       * **Event 'progress'**:
-       * Contains a JSON object with the percentage of completion.
-       * 'event: progress'
-       * 'data: {"progress":0.25}'
+       *     **Event 'progress'**:
+       *     Contains a JSON object with the percentage of completion.
+       *     'event: progress'
+       *     'data: {"progress":0.25}'
        *
-       * **Event 'message'**:
-       * Contains a JSON object with an informational message.
-       * 'event: message'
-       * 'data: {"message":"Stopping container..."}'
+       *     **Event 'message'**:
+       *     Contains a JSON object with an informational message.
+       *     'event: message'
+       *     'data: {"message":"Stopping container..."}'
        *
-       * **Event 'error'**:
-       * Contains a JSON object with the details of an error.
-       * 'event: error'
-       * 'data: {"code":"INTERNAL_SERVER_ERROR","message":"An error occurred during operation"}'
+       *     **Event 'error'**:
+       *     Contains a JSON object with the details of an error.
+       *     'event: error'
+       *     'data: {"code":"INTERNAL_SERVER_ERROR","message":"An error occurred during operation"}'
        */
       200: {
+        headers: {
+          [name: string]: unknown;
+        };
         content: {
           'text/event-stream': string;
         };
@@ -1483,38 +2259,44 @@ export interface operations {
       500: components['responses']['InternalServerError'];
     };
   };
-  /**
-   * Stream every app's build events
-   * @description Stream the progress of every build of every app as Server-Sent Events. Each event carries the 'build_id' it belongs to, so a client can filter the stream down to a single build it triggered.
-   */
   buildAppEvents: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
     responses: {
       /**
        * @description A stream of Server-Sent Events (SSE) that notifies the progress of every build of every app.
-       * Each event carries the 'build_id' it belongs to, so the client can filter by build.
-       * The client will receive events formatted as follows:
+       *     Each event carries the 'build_id' it belongs to, so the client can filter by build.
+       *     The client will receive events formatted as follows:
        *
-       * **Event 'progress'**:
-       * Contains a JSON object with the percentage of completion.
-       * 'event: progress'
-       * 'data: {"build_id":"abc","name":"python environment","progress":0.25}'
+       *     **Event 'progress'**:
+       *     Contains a JSON object with the percentage of completion.
+       *     'event: progress'
+       *     'data: {"build_id":"abc","name":"python environment","progress":0.25}'
        *
-       * **Event 'message'**:
-       * Contains a JSON object with an informational message.
-       * 'event: message'
-       * 'data: {"build_id":"abc","message":"building the python environment..."}'
+       *     **Event 'message'**:
+       *     Contains a JSON object with an informational message.
+       *     'event: message'
+       *     'data: {"build_id":"abc","message":"building the python environment..."}'
        *
-       * **Event 'done'**:
-       * Contains a JSON object with the built release facts.
-       * 'event: done'
-       * 'data: {"build_id":"abc","name":"user:my-app","target":"unoq"}'
+       *     **Event 'done'**:
+       *     Contains a JSON object with the built release facts.
+       *     'event: done'
+       *     'data: {"build_id":"abc","name":"user:my-app","target":"unoq"}'
        *
-       * **Event 'error'**:
-       * Contains a JSON object with the details of an error.
-       * 'event: error'
-       * 'data: {"build_id":"abc","code":"INTERNAL_SERVER_ERROR","message":"An error occurred during operation"}'
+       *     **Event 'error'**:
+       *     Contains a JSON object with the details of an error.
+       *     'event: error'
+       *     'data: {"build_id":"abc","code":"INTERNAL_SERVER_ERROR","message":"An error occurred during operation"}'
        */
       200: {
+        headers: {
+          [name: string]: unknown;
+        };
         content: {
           'text/event-stream': string;
         };
@@ -1522,25 +2304,20 @@ export interface operations {
       500: components['responses']['InternalServerError'];
     };
   };
-  /**
-   * Get application events
-   * @description A stream of Server-Sent Events (SSE) that notifies the apps status.
-   * The client will receive events formatted as follows:
-   *
-   * **Event 'app'**:
-   * Contains a JSON object with an informational message.
-   * 'event: app'
-   * 'data: {"id":"dXNlcjpleGFtcG","name":"example-app-for-status-events","description":"My app description","icon":"💻","status":"running","example":false,"default":false}'
-   *
-   * **Event 'error'**:
-   * Contains a JSON object with the details of an error.
-   * 'event: error'
-   * 'data: {"code":"INTERNAL_SERVER_ERROR","message":"An error occurred during operation"}'
-   */
   getAppsEvents: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
     responses: {
       /** @description OK */
       200: {
+        headers: {
+          [name: string]: unknown;
+        };
         content: {
           'text/event-stream': string;
         };
@@ -1548,16 +2325,15 @@ export interface operations {
       500: components['responses']['InternalServerError'];
     };
   };
-  /**
-   * Imports an app from ZIP
-   * @description Imports a new application from a ZIP file. The system extracts the archive, validates the app.yaml manifest, sanitizes the name, and returns the ID in Base64.
-   */
   importApp: {
     parameters: {
       query?: {
         /** @description The ZIP archive. Must contain app.yaml (with a valid 'name') and python/main.py. The app folder name will be calculated from the app name. */
         file?: string;
       };
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
     requestBody?: {
       content: {
@@ -1573,6 +2349,9 @@ export interface operations {
     responses: {
       /** @description Application imported successfully. */
       201: {
+        headers: {
+          [name: string]: unknown;
+        };
         content: {
           'application/json': {
             /** @description The Base64 encoded identifier of the imported application. */
@@ -1585,10 +2364,6 @@ export interface operations {
       500: components['responses']['InternalServerError'];
     };
   };
-  /**
-   * Installs an app from a release archive
-   * @description Installs a release archive as a new app in the releases dir. The release is read only and is named after the release, date included. If prepare is true, it also downloads the containers and models the release needs to run.
-   */
   installApp: {
     parameters: {
       query?: {
@@ -1597,6 +2372,9 @@ export interface operations {
         /** @description After the install, download the containers and models the release needs to run. Any value other than the literal string 'true' (including an empty value or omitting the parameter) is treated as false. */
         prepare?: boolean;
       };
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
     requestBody?: {
       content: {
@@ -1612,29 +2390,34 @@ export interface operations {
     responses: {
       /**
        * @description A stream of Server-Sent Events (SSE) that notifies the progress.
-       * The client will receive events formatted as follows:
+       *     The client will receive events formatted as follows:
        *
-       * **Event 'progress'**:
-       * Contains a JSON object with the percentage of completion.
-       * 'event: progress'
-       * 'data: {"name":"containers","progress":25}'
+       *     **Event 'progress'**:
+       *     Contains a JSON object with the percentage of completion.
+       *     'event: progress'
+       *     'data: {"name":"containers","progress":25}'
+       *     A model download also carries its bytes, named after the model.
+       *     'data: {"name":"yolox-object-detection","progress":60,"current":1048576,"total":4194304}'
        *
-       * **Event 'message'**:
-       * Contains a JSON object with an informational message.
-       * 'event: message'
-       * 'data: {"message":"downloading..."}'
+       *     **Event 'message'**:
+       *     Contains a JSON object with an informational message.
+       *     'event: message'
+       *     'data: {"message":"downloading..."}'
        *
-       * **Event 'done'**:
-       * Contains a JSON object with the installed app.
-       * 'event: done'
-       * 'data: {"id":"dXNlcjpteS1yZWxlYXNl","name":"my-release","release":"my-release-20270101","target":"unoq"}'
+       *     **Event 'done'**:
+       *     Contains a JSON object with the installed app.
+       *     'event: done'
+       *     'data: {"id":"dXNlcjpteS1yZWxlYXNl","name":"my-release","release":"my-release-20270101","target":"unoq"}'
        *
-       * **Event 'error'**:
-       * Contains a JSON object with the details of an error.
-       * 'event: error'
-       * 'data: {"code":"INTERNAL_SERVER_ERROR","message":"An error occurred during operation"}'
+       *     **Event 'error'**:
+       *     Contains a JSON object with the details of an error.
+       *     'event: error'
+       *     'data: {"code":"INTERNAL_SERVER_ERROR","message":"An error occurred during operation"}'
        */
       200: {
+        headers: {
+          [name: string]: unknown;
+        };
         content: {
           'text/event-stream': string;
         };
@@ -1643,14 +2426,23 @@ export interface operations {
       500: components['responses']['InternalServerError'];
     };
   };
-  /**
-   * Get a list of available bricks
-   * @description Returns all the existing bricks. Bricks that are ready to use are marked as installed.
-   */
   getBricks: {
+    parameters: {
+      query?: {
+        /** @description Return only the bricks that contain every word of the query, ignoring case. */
+        query?: string;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
     responses: {
       /** @description Successful response */
       200: {
+        headers: {
+          [name: string]: unknown;
+        };
         content: {
           'application/json': components['schemas']['BrickListResult'];
         };
@@ -1658,20 +2450,23 @@ export interface operations {
       500: components['responses']['InternalServerError'];
     };
   };
-  /**
-   * Detail of a brick
-   * @description Returns a detailed list of property associated to the given brick.
-   */
   getBrickDetails: {
     parameters: {
+      query?: never;
+      header?: never;
       path: {
         /** @description brick identifier. */
         id: string;
       };
+      cookie?: never;
     };
+    requestBody?: never;
     responses: {
       /** @description Successful response */
       200: {
+        headers: {
+          [name: string]: unknown;
+        };
         content: {
           'application/json': components['schemas']['BrickDetailsResult'];
         };
@@ -1681,14 +2476,117 @@ export interface operations {
       500: components['responses']['InternalServerError'];
     };
   };
-  /**
-   * returns application configuration
-   * @description returns information about current directory configuration used by the app
-   */
+  installBrick: {
+    parameters: {
+      query?: {
+        /** @description The version to install. Without it, the latest version is installed. It must support the board. */
+        version?: string;
+      };
+      header?: never;
+      path: {
+        /** @description The id of a third-party brick in the bricks index, in the form NAMESPACE:NAME. */
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /**
+       * @description A stream of Server-Sent Events (SSE) reporting the install.
+       *
+       *     **Event 'message'**:
+       *     A line of information: a warning when the bricks index cannot be updated and the saved one is
+       *     used, and the lines of the pull of the container images of the brick.
+       *     'event: message'
+       *     'data: {"message":"Pulling container image ghcr.io/acme/camera:1.0.0 ..."}'
+       *
+       *     **Event 'progress'**:
+       *     The progress of the download of the brick, named after the brick and its version, then of the
+       *     pull of its container images, named after the image being pulled.
+       *     'event: progress'
+       *     'data: {"name":"acme:camera@1.0.0","current":524288,"total":1048576,"progress":50}'
+       *     'data: {"name":"Pulling image 1/1 (ghcr.io/acme/camera)","current":75876627,"total":105454144,"progress":71.95}'
+       *
+       *     **Event 'done'**:
+       *     The installed brick and version. "already_installed" is true when the version was installed
+       *     already and nothing was done.
+       *     'event: done'
+       *     'data: {"id":"acme:camera","version":"1.0.0","already_installed":false}'
+       *
+       *     **Event 'error'**:
+       *     Contains a JSON object with the details of an error. The 200 status is sent with the stream, so
+       *     every later failure is an error event. A disk with no free space for the brick or its images has
+       *     the code 'insufficient_storage'.
+       *     'event: error'
+       *     'data: {"code":"INTERNAL_SERVER_ERROR","message":"An error occurred during operation"}'
+       *     'data: {"code":"insufficient_storage","message":"downloading brick acme:camera@1.0.0: not enough disk space to install the brick: 1048576 bytes needed, 524288 bytes free"}'
+       */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'text/event-stream': string;
+        };
+      };
+      400: components['responses']['BadRequest'];
+      404: components['responses']['NotFound'];
+      500: components['responses']['InternalServerError'];
+      503: components['responses']['ServiceUnavailable'];
+    };
+  };
+  uninstallBrick: {
+    parameters: {
+      query?: {
+        /** @description The version to uninstall. Without it, every installed version is uninstalled. */
+        version?: string;
+      };
+      header?: never;
+      path: {
+        /** @description The id of an installed third-party brick, in the form NAMESPACE:NAME. */
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The brick is uninstalled */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['BrickUninstallResponse'];
+        };
+      };
+      400: components['responses']['BadRequest'];
+      404: components['responses']['NotFound'];
+      409: components['responses']['Conflict'];
+      /** @description The uninstall failed, possibly after some versions were removed */
+      500: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['BrickUninstallErrorResponse'];
+        };
+      };
+    };
+  };
   getConfig: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
     responses: {
       /** @description Successful response */
       200: {
+        headers: {
+          [name: string]: unknown;
+        };
         content: {
           'application/json': components['schemas']['ConfigResponse'];
         };
@@ -1696,14 +2594,20 @@ export interface operations {
       500: components['responses']['InternalServerError'];
     };
   };
-  /**
-   * returns the example structure
-   * @description returns the example structure for rendering
-   */
   getExamples: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
     responses: {
       /** @description Successful response */
       200: {
+        headers: {
+          [name: string]: unknown;
+        };
         content: {
           'application/json': components['schemas']['ExampleResponse'];
         };
@@ -1711,10 +2615,6 @@ export interface operations {
       500: components['responses']['InternalServerError'];
     };
   };
-  /**
-   * Search Arduino libraries
-   * @description Search for Arduino libraries in the registry with various filters.
-   */
   listLibraries: {
     parameters: {
       query?: {
@@ -1737,10 +2637,17 @@ export interface operations {
         /** @description Number of results per page */
         limit?: number;
       };
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
+    requestBody?: never;
     responses: {
       /** @description Successful response with library search results */
       200: {
+        headers: {
+          [name: string]: unknown;
+        };
         content: {
           'application/json': components['schemas']['LibraryListResponse'];
         };
@@ -1749,20 +2656,23 @@ export interface operations {
       500: components['responses']['InternalServerError'];
     };
   };
-  /**
-   * Get a list of available AI models
-   * @description Returns the list of AI models available in the system. It is possible to filter the models by bricks.
-   */
   getAIModels: {
     parameters: {
       query?: {
         /** @description Filter models by bricks. If not specified, all models are returned. */
         bricks?: string;
       };
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
+    requestBody?: never;
     responses: {
       /** @description Successful response */
       200: {
+        headers: {
+          [name: string]: unknown;
+        };
         content: {
           'application/json': components['schemas']['AIModelsListResult'];
         };
@@ -1770,17 +2680,13 @@ export interface operations {
       500: components['responses']['InternalServerError'];
     };
   };
-  /**
-   * Download a LLamaCPP model from Hugging Face
-   * @description Download an LLamaCPP AI model from a Hugging Face link. The progress is a stream of Server-Sent Events.
-   *
-   * "model_url" is the URL of the model file on Hugging Face. It selects one file at one commit. For a vision model, "mmproj_url" is the URL of the projection file. Only llama.cpp models are supported: the file must be a GGUF file, and it goes in the llamacpp models directory.
-   *
-   * The downloader makes the id from the file that it writes, and reports it in the "done" event. If the internal model list declares that file, the answer is the declared model.
-   *
-   * Hugging Face reads the URL at the download only, so a bad URL is an error event. The request is idempotent: the handler does not transfer a file that is on disk again.
-   */
   downloadModel: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
     requestBody?: {
       content: {
         'application/json': components['schemas']['DownloadModelRequest'];
@@ -1790,33 +2696,35 @@ export interface operations {
       /**
        * @description A stream of Server-Sent Events (SSE) reporting the download.
        *
-       * **Event 'message'**:
-       * A line of progress information from the handler.
-       * 'event: message'
-       * 'data: {"message":"Downloading to: /models/llamacpp/unsloth/SmolLM2-135M-Instruct-GGUF"}'
+       *     **Event 'message'**:
+       *     A line of progress information from the handler.
+       *     'event: message'
+       *     'data: {"message":"Downloading to: /models/llamacpp/unsloth/SmolLM2-135M-Instruct-GGUF"}'
        *
-       * **Event 'progress'**:
-       * The bytes transferred for the file in download. "name" is the file name, not the model id. A
-       * vision model reports the model file and the projection file under their own names.
-       * 'event: progress'
-       * 'data: {"name":"SmolLM2-135M-Instruct-Q4_K_M.gguf","current":75876627,"total":105454144,"progress":71.95}'
+       *     **Event 'progress'**:
+       *     The bytes transferred for the file in download. "name" is the file name, not the model id. A
+       *     vision model reports the model file and the projection file under their own names.
+       *     'event: progress'
+       *     'data: {"name":"SmolLM2-135M-Instruct-Q4_K_M.gguf","current":75876627,"total":105454144,"progress":71.95}'
        *
-       * **Event 'done'**:
-       * The installed model. A declared model has the values from its own entry. For a download, the
-       * downloader makes the id from the file that arrives, and adds the repository name. The caller
-       * does not know that id before this event.
-       * 'event: done'
-       * 'data: {"id":"bGxhbWFjcHA6dW5zbG90aC9TbW9sTE0yLTEzNU0tSW5zdHJ1Y3QtR0dVRi9TbW9sTE0yLTEzNU0tSW5zdHJ1Y3QtUTRfS19N","id_decoded":"llamacpp:unsloth/SmolLM2-135M-Instruct-GGUF/SmolLM2-135M-Instruct-Q4_K_M","name":"unsloth/SmolLM2-135M-Instruct-GGUF/SmolLM2-135M-Instruct-Q4_K_M","status":"installed"}'
+       *     **Event 'done'**:
+       *     The installed model. A declared model has the values from its own entry. For a download, the
+       *     downloader makes the id from the file that arrives, and adds the repository name. The caller
+       *     does not know that id before this event.
+       *     'event: done'
+       *     'data: {"id":"bGxhbWFjcHA6dW5zbG90aC9TbW9sTE0yLTEzNU0tSW5zdHJ1Y3QtR0dVRi9TbW9sTE0yLTEzNU0tSW5zdHJ1Y3QtUTRfS19N","id_decoded":"llamacpp:unsloth/SmolLM2-135M-Instruct-GGUF/SmolLM2-135M-Instruct-Q4_K_M","name":"unsloth/SmolLM2-135M-Instruct-GGUF/SmolLM2-135M-Instruct-Q4_K_M","status":"installed"}'
        *
-       * **Event 'error'**:
-       * Contains a JSON object with the details of an error. The 200 status is sent with the stream, so
-       * every later failure is an error event. A models directory with no free space has the code
-       * 'insufficient_storage'.
-       * 'event: error'
-       * 'data: {"code":"INTERNAL_SERVER_ERROR","message":"An error occurred during operation"}'
-       * 'data: {"code":"insufficient_storage","message":"insufficient disk space to install model"}'
+       *     **Event 'error'**:
+       *     Contains a JSON object with the details of an error. The 200 status is sent with the stream, so
+       *     every later failure is an error event.
+       *     'event: error'
+       *     'data: {"code":"model_not_found","message":"Hugging Face model repository unsloth/nope does not exist, or is not public."}'
+       *     'data: {"code":"insufficient_storage","message":"insufficient storage to install model: model needs 34820885376 bytes, 3690143744 bytes free"}'
        */
       200: {
+        headers: {
+          [name: string]: unknown;
+        };
         content: {
           'text/event-stream': string;
         };
@@ -1825,20 +2733,23 @@ export interface operations {
       500: components['responses']['InternalServerError'];
     };
   };
-  /**
-   * Get AI model details
-   * @description Returns the details of a specific AI model.
-   */
   getAIModelDetails: {
     parameters: {
+      query?: never;
+      header?: never;
       path: {
         /** @description AI model identifier. */
         id: string;
       };
+      cookie?: never;
     };
+    requestBody?: never;
     responses: {
       /** @description Successful response */
       200: {
+        headers: {
+          [name: string]: unknown;
+        };
         content: {
           'application/json': components['schemas']['AIModelItem'];
         };
@@ -1848,50 +2759,49 @@ export interface operations {
       500: components['responses']['InternalServerError'];
     };
   };
-  /**
-   * Install an AI model from the internal model list
-   * @description Install an AI model from the internal model list. The progress is a stream of Server-Sent Events.
-   *
-   * The path takes a model ID from the internal model list. An invalid model ID returns 404.
-   *
-   * The request is idempotent: the handler does not transfer a model that is on disk again. A declaration with no handler installs the model itself, and the stream sends "done" immediately.
-   */
   installModel: {
     parameters: {
+      query?: never;
+      header?: never;
       path: {
         /** @description The id of a model in the internal model list. */
         id: string;
       };
+      cookie?: never;
     };
+    requestBody?: never;
     responses: {
       /**
        * @description A stream of Server-Sent Events (SSE) reporting the download.
        *
-       * **Event 'message'**:
-       * A line of progress information from the handler.
-       * 'event: message'
-       * 'data: {"message":"Downloading to: /models/llamacpp/unsloth/SmolLM2-135M-Instruct-GGUF"}'
+       *     **Event 'message'**:
+       *     A line of progress information from the handler.
+       *     'event: message'
+       *     'data: {"message":"Downloading to: /models/llamacpp/unsloth/SmolLM2-135M-Instruct-GGUF"}'
        *
-       * **Event 'progress'**:
-       * The bytes transferred for the file in download. "name" is the file name, not the model id. A
-       * vision model reports the model file and the projection file under their own names.
-       * 'event: progress'
-       * 'data: {"name":"SmolLM2-135M-Instruct-Q4_K_M.gguf","current":75876627,"total":105454144,"progress":71.95}'
+       *     **Event 'progress'**:
+       *     The bytes transferred for the file in download. "name" is the file name, not the model id. A
+       *     vision model reports the model file and the projection file under their own names.
+       *     'event: progress'
+       *     'data: {"name":"SmolLM2-135M-Instruct-Q4_K_M.gguf","current":75876627,"total":105454144,"progress":71.95}'
        *
-       * **Event 'done'**:
-       * The installed model, with the values from its entry in the internal model list.
-       * 'event: done'
-       * 'data: {"id":"bGxhbWFjcHA6dW5zbG90aC9TbW9sTE0yLTEzNU0tSW5zdHJ1Y3QtR0dVRi9TbW9sTE0yLTEzNU0tSW5zdHJ1Y3QtUTRfS19N","id_decoded":"llamacpp:unsloth/SmolLM2-135M-Instruct-GGUF/SmolLM2-135M-Instruct-Q4_K_M","name":"unsloth/SmolLM2-135M-Instruct-GGUF/SmolLM2-135M-Instruct-Q4_K_M","status":"installed"}'
+       *     **Event 'done'**:
+       *     The installed model, with the values from its entry in the internal model list.
+       *     'event: done'
+       *     'data: {"id":"bGxhbWFjcHA6dW5zbG90aC9TbW9sTE0yLTEzNU0tSW5zdHJ1Y3QtR0dVRi9TbW9sTE0yLTEzNU0tSW5zdHJ1Y3QtUTRfS19N","id_decoded":"llamacpp:unsloth/SmolLM2-135M-Instruct-GGUF/SmolLM2-135M-Instruct-Q4_K_M","name":"unsloth/SmolLM2-135M-Instruct-GGUF/SmolLM2-135M-Instruct-Q4_K_M","status":"installed"}'
        *
-       * **Event 'error'**:
-       * Contains a JSON object with the details of an error. The 200 status is sent with the stream, so
-       * every later failure is an error event. A models directory with no free space has the code
-       * 'insufficient_storage'.
-       * 'event: error'
-       * 'data: {"code":"INTERNAL_SERVER_ERROR","message":"An error occurred during operation"}'
-       * 'data: {"code":"insufficient_storage","message":"insufficient disk space to install model"}'
+       *     **Event 'error'**:
+       *     Contains a JSON object with the details of an error. The 200 status is sent with the stream, so
+       *     every later failure is an error event. A models directory with no free space has the code
+       *     'insufficient_storage'.
+       *     'event: error'
+       *     'data: {"code":"INTERNAL_SERVER_ERROR","message":"An error occurred during operation"}'
+       *     'data: {"code":"insufficient_storage","message":"insufficient storage to install model: model needs 34820885376 bytes, 3690143744 bytes free"}'
        */
       200: {
+        headers: {
+          [name: string]: unknown;
+        };
         content: {
           'text/event-stream': string;
         };
@@ -1901,25 +2811,27 @@ export interface operations {
       500: components['responses']['InternalServerError'];
     };
   };
-  /**
-   * Delete an AI model
-   * @description Deletes a specific AI model. By default, fails if referenced by apps unless force=true is provided.
-   */
   deleteAIModel: {
     parameters: {
       query?: {
         /** @description If true, deletes the model even if referenced by apps. */
         force?: boolean;
       };
+      header?: never;
       path: {
         /** @description AI model identifier. */
         id: string;
       };
+      cookie?: never;
     };
+    requestBody?: never;
     responses: {
       /** @description AI model successfully deleted */
       204: {
-        content: never;
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
       };
       400: components['responses']['BadRequest'];
       404: components['responses']['NotFound'];
@@ -1927,12 +2839,9 @@ export interface operations {
       500: components['responses']['InternalServerError'];
     };
   };
-  /**
-   * Download and install a custom Edge Impulse AI model
-   * @description Download and install a custom Edge Impulse AI model using the provided project API key.
-   */
   installEIModel: {
     parameters: {
+      query?: never;
       header: {
         /** @description Edge Impulse project API key */
         'x-api-key': string;
@@ -1941,6 +2850,7 @@ export interface operations {
         /** @description Edge Impulse project ID */
         projectID: number;
       };
+      cookie?: never;
     };
     requestBody?: {
       content: {
@@ -1956,6 +2866,9 @@ export interface operations {
     responses: {
       /** @description Successful response */
       200: {
+        headers: {
+          [name: string]: unknown;
+        };
         content: {
           'application/json': components['schemas']['AIModelItem'];
         };
@@ -1967,14 +2880,20 @@ export interface operations {
       507: components['responses']['InsufficientStorage'];
     };
   };
-  /**
-   * Get system properties
-   * @description Return the list of system properties.
-   */
   GetPropertyKeys: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
     responses: {
       /** @description Successful response */
       200: {
+        headers: {
+          [name: string]: unknown;
+        };
         content: {
           'application/json': components['schemas']['PropertyKeysResponse'];
         };
@@ -1982,20 +2901,23 @@ export interface operations {
       500: components['responses']['InternalServerError'];
     };
   };
-  /**
-   * Get property by key
-   * @description Return a single property by the provided key.
-   */
   GetProperty: {
     parameters: {
+      query?: never;
+      header?: never;
       path: {
         /** @description property key. */
         key: string;
       };
+      cookie?: never;
     };
+    requestBody?: never;
     responses: {
       /** @description Successful response */
       200: {
+        headers: {
+          [name: string]: unknown;
+        };
         content: {
           'application/octet-stream': string;
         };
@@ -2005,16 +2927,15 @@ export interface operations {
       500: components['responses']['InternalServerError'];
     };
   };
-  /**
-   * Upsert property
-   * @description Update or create a new property.
-   */
   UpdateProperty: {
     parameters: {
+      query?: never;
+      header?: never;
       path: {
         /** @description property key. */
         key: string;
       };
+      cookie?: never;
     };
     requestBody?: {
       content: {
@@ -2024,6 +2945,9 @@ export interface operations {
     responses: {
       /** @description Successful response */
       200: {
+        headers: {
+          [name: string]: unknown;
+        };
         content: {
           'application/octet-stream': string;
         };
@@ -2033,20 +2957,23 @@ export interface operations {
       500: components['responses']['InternalServerError'];
     };
   };
-  /**
-   * Delete property by key
-   * @description Delete the property by the provided key.
-   */
   DeleteProperty: {
     parameters: {
+      query?: never;
+      header?: never;
       path: {
         /** @description property key. */
         key: string;
       };
+      cookie?: never;
     };
+    requestBody?: never;
     responses: {
       /** @description Successful response */
       204: {
+        headers: {
+          [name: string]: unknown;
+        };
         content: {
           'application/json': string;
         };
@@ -2056,37 +2983,43 @@ export interface operations {
       500: components['responses']['InternalServerError'];
     };
   };
-  /**
-   * Get system resources usage
-   * @description Returns the system resources usage, such as memory, disk and CPU.
-   */
   getSystemResources: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
     responses: {
       /**
        * @description A stream of Server-Sent Events (SSE) that notifies the stats.
-       * The client will receive events formatted as follows:
+       *     The client will receive events formatted as follows:
        *
-       * **Event 'cpu'**:
-       * Contains a JSON object with the CPU information.
-       * 'event: stats'
-       * 'data: {"used_percent": 0.25}'
+       *     **Event 'cpu'**:
+       *     Contains a JSON object with the CPU information.
+       *     'event: stats'
+       *     'data: {"used_percent": 0.25}'
        *
-       * **Event 'mem'**:
-       * Contains a JSON object with the memory information.
-       * 'event: mem'
-       * 'data: {"used": 1024, "total": 2048}'
+       *     **Event 'mem'**:
+       *     Contains a JSON object with the memory information.
+       *     'event: mem'
+       *     'data: {"used": 1024, "total": 2048}'
        *
-       * **Event 'disk'**:
-       * Contains a JSON object with the disk information.
-       * 'event: disk'
-       * 'data: {"path":"/", "used": 512, "total": 1024}'
+       *     **Event 'disk'**:
+       *     Contains a JSON object with the disk information.
+       *     'event: disk'
+       *     'data: {"path":"/", "used": 512, "total": 1024}'
        *
-       * **Event 'error'**:
-       * Contains a JSON object with the details of an error.
-       * 'event: error'
-       * 'data: {"code":"INTERNAL_SERVER_ERROR","message":"An error occurred during operation"}'
+       *     **Event 'error'**:
+       *     Contains a JSON object with the details of an error.
+       *     'event: error'
+       *     'data: {"code":"INTERNAL_SERVER_ERROR","message":"An error occurred during operation"}'
        */
       200: {
+        headers: {
+          [name: string]: unknown;
+        };
         content: {
           'text/event-stream': string;
         };
@@ -2094,41 +3027,47 @@ export interface operations {
       500: components['responses']['InternalServerError'];
     };
   };
-  /**
-   * Start the upgrade process in background
-   * @description Start the upgrade process.
-   */
   applyUpdate: {
     parameters: {
       query?: {
         /** @description If true, upgrade only the Arduino packages that require an upgrade. Default is false. */
         'only-arduino'?: boolean;
       };
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
+    requestBody?: never;
     responses: {
       /** @description Successful response */
       200: {
-        content: never;
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
       };
       204: components['responses']['NoContent'];
       409: components['responses']['Conflict'];
       500: components['responses']['InternalServerError'];
     };
   };
-  /**
-   * Get the packages that requires an upgrade
-   * @description Returns the details of packages to be upgraded.
-   */
   checkUpdate: {
     parameters: {
       query?: {
         /** @description If true, check only for Arduino packages that require an upgrade. Default is false. */
         'only-arduino'?: boolean;
       };
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
+    requestBody?: never;
     responses: {
       /** @description Successful response */
       200: {
+        headers: {
+          [name: string]: unknown;
+        };
         content: {
           'application/json': components['schemas']['UpdateCheckResult'];
         };
@@ -2138,53 +3077,59 @@ export interface operations {
       500: components['responses']['InternalServerError'];
     };
   };
-  /**
-   * SSE stream of the update process
-   * @description Returns the events of current update process.
-   */
   eventsUpdate: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
     responses: {
       /**
        * @description A stream of Server-Sent Events (SSE) that notifies the progress of the update process.
-       * The 'done' and 'restarting' events are the only terminal event: an 'error' reports a step that failed but does
-       * not end the operation, so the client should collect the errors received during the stream and
-       * present a final summary once 'done' arrives.
-       * The client will receive events formatted as follows:
+       *     The 'done' and 'restarting' events are the only terminal event: an 'error' reports a step that failed but does
+       *     not end the operation, so the client should collect the errors received during the stream and
+       *     present a final summary once 'done' arrives.
+       *     The client will receive events formatted as follows:
        *
-       * **Event 'log'**:
-       * Contains a log message of the apt upgrade command.
-       * 'event: log'
-       * 'data: "updating package: 0.25"'
+       *     **Event 'log'**:
+       *     Contains a log message of the apt upgrade command.
+       *     'event: log'
+       *     'data: "updating package: 0.25"'
        *
-       * **Event 'starting'**:
-       * Contains a string with the message that a step of the upgrade process is starting.
-       * 'event: starting'
-       * 'data: Upgrade is starting'
+       *     **Event 'starting'**:
+       *     Contains a string with the message that a step of the upgrade process is starting.
+       *     'event: starting'
+       *     'data: Upgrade is starting'
        *
-       * **Event 'progress'**:
-       * Contains a JSON object with the overall completion percentage of the update process,
-       * from 0 to 100, and the step it is currently executing.
-       * 'event: progress'
-       * 'data: {"step":"docker images download","progress":44}'
+       *     **Event 'progress'**:
+       *     Contains a JSON object with the overall completion percentage of the update process,
+       *     from 0 to 100, and the step it is currently executing.
+       *     'event: progress'
+       *     'data: {"step":"docker images download","progress":44}'
        *
-       * **Event 'restarting'**:
-       * Contains a string with the message that the upgrade is completed and the system is restarting.
-       * 'event: restarting'
-       * 'data: Upgrade completed. Restarting'
+       *     **Event 'restarting'**:
+       *     Contains a string with the message that the upgrade is completed and the system is restarting.
+       *     'event: restarting'
+       *     'data: Upgrade completed. Restarting'
        *
-       * **Event 'error'**:
-       * Contains a JSON object with the details of a step that failed. It does not end the operation:
-       * the upgrade continues and 'done' is emitted anyway.
-       * 'event: error'
-       * 'data: {"code":"internal_service_err","message":"An error occurred during operation"}'
+       *     **Event 'error'**:
+       *     Contains a JSON object with the details of a step that failed. It does not end the operation:
+       *     the upgrade continues and 'done' is emitted anyway.
+       *     'event: error'
+       *     'data: {"code":"internal_service_err","message":"An error occurred during operation"}'
        *
-       * **Event 'done'**:
-       * Contains a string with the message that the update process is complete. It is emitted last,
-       * also when 'error' events were received.
-       * 'event: done'
-       * 'data: Update completed'
+       *     **Event 'done'**:
+       *     Contains a string with the message that the update process is complete. It is emitted last,
+       *     also when 'error' events were received.
+       *     'event: done'
+       *     'data: Update completed'
        */
       200: {
+        headers: {
+          [name: string]: unknown;
+        };
         content: {
           'text/event-stream': string;
         };
@@ -2192,14 +3137,20 @@ export interface operations {
       500: components['responses']['InternalServerError'];
     };
   };
-  /**
-   * application version
-   * @description returns the application current version
-   */
   getVersions: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
     responses: {
       /** @description Successful response */
       200: {
+        headers: {
+          [name: string]: unknown;
+        };
         content: {
           'application/json': components['schemas']['VersionResponse'];
         };

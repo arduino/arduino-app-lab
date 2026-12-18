@@ -38,6 +38,7 @@ type UseAppFilesReturn = {
   appDirListed: boolean;
   appDirFailed: boolean;
   listFailure?: ListFailure;
+  expandedDirs: string[];
   expandDir: (relDir: string) => void;
   collapseDir: (relDir: string) => void;
   revealPath: (path: string) => void;
@@ -64,6 +65,7 @@ export function useAppFiles({
     fileTree,
     rootFailed: appDirFailed,
     listFailure,
+    expandedDirs,
     expandDir,
     collapseDir,
     revealPath,
@@ -114,6 +116,7 @@ export function useAppFiles({
     appDirListed: !!fileTree,
     appDirFailed,
     listFailure,
+    expandedDirs,
     expandDir,
     collapseDir,
     revealPath,

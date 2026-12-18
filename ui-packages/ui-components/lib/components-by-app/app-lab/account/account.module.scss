@@ -72,32 +72,6 @@
     flex-direction: column;
     gap: 24px;
     width: 450px;
-
-    .divider {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-
-      .divider-line {
-        flex: 1;
-        height: 1px;
-        background: var(--border-default, #434f54);
-      }
-    }
-
-    .create-account {
-      display: flex;
-      align-items: center;
-      gap: 4px;
-
-      button {
-        padding: 0;
-      }
-    }
-
-    .error {
-      color: #ff8878;
-    }
   }
 }
 
@@ -139,46 +113,8 @@
       }
     }
 
-    .dropdown-button-wrapper {
-      width: 48px;
-      height: 48px;
-      opacity: 1;
-
-      .dropdown-button {
-        width: 48px;
-        height: 48px;
-
-        svg {
-          rotate: 90deg;
-
-          path {
-            fill: #ffffff;
-          }
-        }
-      }
-
-      .dropdown-button-menu {
-        margin-top: 12px;
-        right: -48px;
-        width: 230px;
-
-        .dropdown-button-menu-item {
-          span {
-            display: flex;
-            gap: 8px;
-            color: #ff8878;
-
-            svg {
-              width: 20px;
-              height: 20px;
-
-              path {
-                fill: #ff8878;
-              }
-            }
-          }
-        }
-      }
+    .logout-menu-button svg {
+      rotate: 90deg;
     }
   }
 }

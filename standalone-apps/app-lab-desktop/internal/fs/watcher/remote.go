@@ -83,11 +83,11 @@ func (m *WatchManager) reconcileRemote() {
 // cancelled goroutine and needs no board tooling.
 func (m *WatchManager) probeRemoteMode(conn remote.RemoteConn) remoteMode {
 	if !remoteHasCmd(m.ctx, conn, "inotifywait") {
-		runtime.LogInfof(m.ctx, "[watcher] inotifywait not found on board; using polling")
+		runtime.LogWarningf(m.ctx, "[watcher] inotifywait not found on board; using polling")
 		return remoteModePolling
 	}
 	if !remoteHasCmd(m.ctx, conn, "pkill") {
-		runtime.LogInfof(m.ctx, "[watcher] pkill not found on board; using polling (inotifywait cannot be torn down cleanly)")
+		runtime.LogWarningf(m.ctx, "[watcher] pkill not found on board; using polling (inotifywait cannot be torn down cleanly)")
 		return remoteModePolling
 	}
 	runtime.LogInfof(m.ctx, "[watcher] using inotifywait for remote watches")

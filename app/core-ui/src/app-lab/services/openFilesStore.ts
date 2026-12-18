@@ -13,9 +13,36 @@ const EXAMPLE_SUFFIX = '-example';
 export const entryKeyForApp = (appId: string, serial?: string): string =>
   serial ? `${appId}-${serial}` : appId;
 
+const withoutBrickTab = (
+  pane: OpenFilesStorePanelState,
+): OpenFilesStorePanelState => {
+  const { brickTabByFileId: _dropped, ...rest } = pane;
+  return rest;
+};
+
+const withoutBrickTabs = (store: OpenFilesStore): OpenFilesStore =>
+  Object.fromEntries(
+    Object.entries(store).map(([key, item]) => [
+      key,
+      item.panes
+        ? {
+            ...item,
+            panes: {
+              A: withoutBrickTab(item.panes.A),
+              B: item.panes.B && withoutBrickTab(item.panes.B),
+            },
+          }
+        : item,
+    ]),
+  );
+
 // One queue for every access: patches and prunes can't clobber each other, and a read sees every write queued before it.
-let queue: Promise<unknown> = Promise.resolve();
+// The Brick detail tab is kept for one launch only, so the first access of a launch drops the tabs the previous launch saved.
+let queue: Promise<unknown> | undefined;
 const enqueue = <T>(task: () => Promise<T>): Promise<T> => {
+  queue ??= IDB.update<OpenFilesStore>(OPEN_FILES_KEY, (prev) =>
+    withoutBrickTabs(prev ?? {}),
+  );
   const result = queue.then(task, task);
   queue = result.then(
     () => undefined,

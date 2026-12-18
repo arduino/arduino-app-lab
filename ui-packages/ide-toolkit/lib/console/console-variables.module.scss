@@ -1,0 +1,5 @@
+// The Console's default height leaves room for the Cloud Editor serial monitor's
+// toolbar and actions; hosts with another layout set the height through `classes`.
+$paddingLeft: 20px;
+$toolbarHeight: 66px;
+$actionsHeight: 70px;

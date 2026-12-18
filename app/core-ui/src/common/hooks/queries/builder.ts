@@ -362,7 +362,7 @@ const useCreateCompilation: UseCreateCompilation = function () {
 
   const [isPending, setIsPending] = useState(false);
 
-  const abortControllerCreate = useRef<AbortController>();
+  const abortControllerCreate = useRef<AbortController | undefined>(undefined);
 
   const queryClient = useQueryClient();
 
@@ -499,7 +499,9 @@ export const useCompilationStream: UseCompilationStream =
 
     const [builderError, setBuilderError] = useState<string>();
 
-    const abortControllerStream = useRef<AbortController>();
+    const abortControllerStream = useRef<AbortController | undefined>(
+      undefined,
+    );
 
     const {
       createdSketchCompilation,
@@ -795,7 +797,9 @@ export const useCompileComputeAndUploadQueries: UseCompileComputeAndUploadQuerie
     // One compute + upload per `compileComputeAndUpload` call. The query's
     // `data` is stable across renders and refetches, so the payload object
     // it was started for is the marker, not the data.
-    const uploadStartedForPayload = useRef<CompileComputeAndUploadPayload>();
+    const uploadStartedForPayload = useRef<
+      CompileComputeAndUploadPayload | undefined
+    >(undefined);
 
     useEffect(() => {
       if (
@@ -1385,20 +1389,17 @@ export const useRetrieveExampleFileContents: UseRetrieveExampleFileContents =
     // marker: a refetch that returns equal content keeps the `data` reference.
     const deliveredFetches = useRef(new Map<string, number>());
 
+    // `exampleFiles` may be a new empty array on every render, so an
+    // unchanged state must keep its reference or this effect re-runs for ever.
     useEffect(() => {
-      if (exampleFiles === undefined) {
-        setExampleFileContents({
-          contents: [],
-          isComplete: false,
-        });
-      }
+      if (exampleFiles !== undefined && exampleFiles.length > 0) return;
 
-      if (exampleFiles?.length === 0) {
-        setExampleFileContents({
-          contents: [],
-          isComplete: true,
-        });
-      }
+      const isComplete = exampleFiles !== undefined;
+      setExampleFileContents((prev) =>
+        prev.contents.length === 0 && prev.isComplete === isComplete
+          ? prev
+          : { contents: [], isComplete },
+      );
     }, [exampleFiles]);
 
     const {
@@ -1697,7 +1698,7 @@ export const useCachedSketchCompilation: UseGetCreatedSketchCompilation =
 
     // One resume per stored compilation id. The query data keeps its
     // reference across renders, so the id is the marker.
-    const resumedCompilationId = useRef<string>();
+    const resumedCompilationId = useRef<string | undefined>(undefined);
 
     useEffect(() => {
       if (!cachedCompilation || !compilationId) {

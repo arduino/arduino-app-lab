@@ -7,7 +7,7 @@ export const useFooterNotificationsLogic =
   (): FooterNotificationsContextValue => {
     const [notifications, setNotifications] = useState<Notification[]>([]);
     const [newNotifications, setNewNotifications] = useState<number>(0);
-    const lastNotificationLabelRef = useRef<string>();
+    const lastNotificationLabelRef = useRef<string | undefined>(undefined);
 
     const setNotification = useCallback((notification: Notification): void => {
       // Defensive de-dupe: ignore a notification identical to the one just

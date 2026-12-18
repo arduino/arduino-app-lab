@@ -1,9 +1,9 @@
 ---
 name: jszip
-version: 3.10.1
+version: 3.10.2
 type: npm
 summary: Create, read and edit .zip files with JavaScript http://stuartk.com/jszip
-homepage: 
+homepage:
 license: mit
 licenses:
 - sources: LICENSE.markdown

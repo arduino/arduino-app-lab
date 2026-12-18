@@ -514,4 +514,17 @@ export const MockArduinoAppFilesService: ArduinoAppFilesService = {
   async watchAppsDir() {},
   async unwatchAppsDir() {},
   async unwatchAll() {},
+
+  async searchInApp() {
+    return { files: [], total: 0, truncated: false };
+  },
+  async cancelSearch() {},
+  async replaceInApp(edits) {
+    return edits.map(({ path, replacements, content = '' }) => ({
+      path,
+      previous: content,
+      replaced: replacements.length,
+      content,
+    }));
+  },
 };

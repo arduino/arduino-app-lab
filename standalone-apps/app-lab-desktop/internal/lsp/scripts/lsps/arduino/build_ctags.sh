@@ -39,7 +39,6 @@ build_ctags() {
     fi
 
     if check_version "$TARGET_FOLDER" "arduino/ctags" "$CTAGS_VERSION"; then
-        warn "ctags ${CTAGS_VERSION} already exists for ${TARGET_FOLDER}, skipping..."
         return 0
     fi
 
@@ -70,7 +69,7 @@ build_ctags() {
     # shellcheck disable=SC2064
     trap "rm -rf '${work_dir}'" RETURN
 
-    info "Cloning arduino/ctags @ ${CTAGS_COMMIT}..."
+    mark_work
     if ! git -C "$work_dir" clone --quiet "$CTAGS_REPO" src; then
         error "Failed to clone ${CTAGS_REPO}"
         return 1
@@ -91,7 +90,6 @@ build_ctags() {
     # only when the host locale is UTF-8 — as it is on GitHub's macOS runners and
     # not in every local shell, which is exactly how this passed locally and broke
     # in CI.
-    info "Patching the __unused__ macro clash with the macOS SDK..."
     if ! ( cd "${work_dir}/src" && LC_ALL=C find . -maxdepth 1 \( -name "*.c" -o -name "*.h" \) \
             -exec sed -i '' 's/__unused__/CTAGS_UNUSED/g' {} + ); then
         error "Failed to patch the __unused__ macro"
@@ -108,7 +106,6 @@ build_ctags() {
         return 1
     fi
 
-    info "Building ctags ${CTAGS_VERSION} for ${TARGET_FOLDER}..."
     if ! ( cd "${work_dir}/src" \
             && ./configure --host=aarch64-apple-darwin CFLAGS="-arch arm64 -O2" > configure.log 2>&1 \
             && make -j"$(sysctl -n hw.ncpu)" > build.log 2>&1 ); then
@@ -133,7 +130,6 @@ build_ctags() {
     chmod 0755 "${ctags_dir}/ctags"
 
     save_version "$TARGET_FOLDER" "arduino/ctags" "$CTAGS_VERSION"
-    info "Built ctags ${CTAGS_VERSION} for ${TARGET_FOLDER}"
 }
 
 build_ctags || exit 1

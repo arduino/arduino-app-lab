@@ -1,6 +1,5 @@
 import { ArrowUpRight } from '@cloud-editor-mono/images/assets/icons';
 import { useNavigate } from '@tanstack/react-router';
-import clsx from 'clsx';
 
 import { useI18n } from '../../../../../../../i18n/useI18n';
 import { XXSmall } from '../../../../../../../typography';
@@ -20,7 +19,6 @@ export interface BrickExampleSnippetProps {
   exampleId: string;
   content: string;
   onOpenExternalLink?: (url: string) => void;
-  hideHeader?: boolean;
   isCurrentExample?: boolean;
 }
 
@@ -29,7 +27,6 @@ export const BrickExampleSnippet: React.FC<BrickExampleSnippetProps> = ({
   exampleId,
   content,
   onOpenExternalLink,
-  hideHeader = false,
   isCurrentExample = false,
 }: BrickExampleSnippetProps) => {
   const { formatMessage } = useI18n();
@@ -39,32 +36,28 @@ export const BrickExampleSnippet: React.FC<BrickExampleSnippetProps> = ({
     useTooltip({ content: title });
 
   return (
-    <div
-      className={clsx(styles['snippet'], !hideHeader && styles['with-header'])}
-    >
-      {!hideHeader && (
-        <div className={styles['header']}>
-          <div {...titleTooltipProps} className={styles['title-wrapper']}>
-            <XXSmall bold className={styles['title']}>
-              {title}
-            </XXSmall>
-            {renderTitleTooltip()}
-          </div>
-          {!isCurrentExample && (
-            <Button
-              variant={ButtonVariant.Tertiary}
-              appearance={ButtonAppearance.Action}
-              size={ButtonSize.XXSmall}
-              Icon={ArrowUpRight}
-              onClick={(): void => {
-                void navigate({ to: `/examples/${exampleId}` });
-              }}
-            >
-              {formatMessage(messages.seeExample)}
-            </Button>
-          )}
+    <div className={styles['snippet']}>
+      <div className={styles['header']}>
+        <div {...titleTooltipProps} className={styles['title-wrapper']}>
+          <XXSmall bold className={styles['title']}>
+            {title}
+          </XXSmall>
+          {renderTitleTooltip()}
         </div>
-      )}
+        {!isCurrentExample && (
+          <Button
+            variant={ButtonVariant.Tertiary}
+            appearance={ButtonAppearance.Action}
+            size={ButtonSize.XXSmall}
+            Icon={ArrowUpRight}
+            onClick={(): void => {
+              void navigate({ to: `/examples/${exampleId}` });
+            }}
+          >
+            {formatMessage(messages.seeExample)}
+          </Button>
+        )}
+      </div>
       <MarkdownReader
         content={content}
         onOpenExternalLink={onOpenExternalLink}

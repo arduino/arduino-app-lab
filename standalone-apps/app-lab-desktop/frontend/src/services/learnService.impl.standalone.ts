@@ -16,7 +16,7 @@ export const getLearnList: LearnService['getLearnList'] = async function () {
     ...item,
     icon: item.icon as LearnListItem['icon'],
     category: item.category as LearnListItem['category'],
-    lastRevision: new Date(item.lastRevision),
+    lastRevision: item.lastRevision ? new Date(item.lastRevision) : undefined,
   }));
 };
 
@@ -26,7 +26,9 @@ export const getLearnResource: LearnService['getLearnResource'] =
     return {
       ...learnResource,
       icon: learnResource.icon as LearnResource['icon'],
-      lastRevision: new Date(learnResource.lastRevision),
+      lastRevision: learnResource.lastRevision
+        ? new Date(learnResource.lastRevision)
+        : undefined,
     };
   };
 

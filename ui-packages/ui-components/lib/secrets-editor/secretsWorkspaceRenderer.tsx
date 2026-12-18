@@ -1,7 +1,7 @@
 import {
   PaneContentContext,
   PaneContentRenderer,
-} from '@cloud-editor-mono/ide-workbench/lib/editor-panel/paneContentRenderer';
+} from '@cloud-editor-mono/ide-toolkit/lib/editor-panel/paneContentRenderer';
 
 import SecretsEditor from './SecretsEditor';
 import { SecretsEditorLogic } from './secretsEditor.type';

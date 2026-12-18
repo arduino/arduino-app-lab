@@ -11,6 +11,9 @@ export type RuntimeActionsLogic = () => {
   stopApp: (appId: string, appStatus: AppStatus) => void;
   isBannerEnabled?: boolean;
   showStop?: boolean;
+  reload?: {
+    onReload: () => void;
+  };
 };
 
 export interface RuntimeActionsProps {
@@ -29,4 +32,5 @@ export enum Action {
   Run = 'run',
   Stop = 'stop',
   Logs = 'logs',
+  Reload = 'reload',
 }

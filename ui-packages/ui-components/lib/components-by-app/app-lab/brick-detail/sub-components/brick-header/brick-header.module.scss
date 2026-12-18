@@ -1,16 +1,36 @@
 .header {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 12px;
   align-self: stretch;
   padding-right: 16px;
+
+  .identity {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-width: 0;
+  }
+
+  .title-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 28px;
+    min-width: 0;
+  }
 
   .title {
     font-weight: 700;
     color: var(--text-default);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 
-  .spacer {
-    flex-grow: 1;
+  // 4px each side of the label.
+  .deprecated-badge {
+    flex-shrink: 0;
+    padding: 2px 4px;
   }
 }

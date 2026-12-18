@@ -1,0 +1,100 @@
+.panel {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  background: var(--component-bg-below-2);
+}
+
+.search {
+  flex: none;
+  padding: 8px;
+}
+
+.content {
+  flex: 1;
+  min-height: 0;
+  // The lists have no right padding: the 16px scrollbar is the space on the
+  // right, also when the list is too short to scroll. WebKitGTK ignores
+  // scrollbar-gutter: stable, so the scrollbar is always on instead.
+  overflow-y: scroll;
+}
+
+.section-title {
+  display: flex;
+  margin: 0;
+  padding: 8px 8px 0;
+  color: var(--text-subtle);
+}
+
+.catalogue-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  min-height: 100%;
+  padding: 0 16px;
+  text-align: center;
+  color: var(--text-subtle);
+  word-break: break-word;
+
+  svg {
+    width: 24px;
+    height: 24px;
+    flex: none;
+    color: var(--icon-inverted-subtle);
+  }
+}
+
+.catalogue-skeletons {
+  display: flex;
+  flex-direction: column;
+  align-self: stretch;
+  // .state pads its content by 8px; the rows start at the list's edge, as the
+  // catalogue rows they stand in for do.
+  margin: -8px -8px 0;
+  padding: 0 0 0 8px;
+}
+// Same box as a catalogue row: 74px high, 8px padding, bars centred.
+.catalogue-skeleton {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 8px;
+  height: 74px;
+  padding: 8px;
+
+  > span {
+    display: block;
+
+    > * {
+      background-color: var(--component-bg-flexible);
+    }
+  }
+}
+// The bars are 140, 236 and 88px wide in a 268px wide row content box;
+// the ratios keep that proportion when the sidebar is wider.
+.skeleton-name {
+  width: calc(140 / 268 * 100%);
+  height: 12px;
+}
+.skeleton-description {
+  width: calc(236 / 268 * 100%);
+  height: 10px;
+}
+.skeleton-meta {
+  width: calc(88 / 268 * 100%);
+  height: 8px;
+}
+
+.state {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 8px;
+}

@@ -1,0 +1,37 @@
+.root {
+  width: 720px;
+  max-width: calc(100vw - 32px);
+
+  .content {
+    min-width: 0;
+    width: 100%;
+    max-width: 100%;
+  }
+}
+
+.body {
+  align-items: center;
+  gap: 16px;
+
+  &-icon {
+    width: 56px;
+    height: 56px;
+    color: var(--icon-accent);
+
+    &-destructive {
+      color: var(--feedback-error-default);
+    }
+  }
+
+  &-title {
+    text-align: center;
+    font-weight: 700 !important;
+    overflow-wrap: anywhere;
+  }
+
+  &-description {
+    width: 100%;
+    text-align: center;
+    overflow-wrap: anywhere;
+  }
+}

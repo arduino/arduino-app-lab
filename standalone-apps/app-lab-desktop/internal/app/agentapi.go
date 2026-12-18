@@ -8,7 +8,6 @@ import (
 	"log/slog"
 	"os"
 	"path/filepath"
-	"regexp"
 	stdruntime "runtime"
 	"sort"
 	"strings"
@@ -187,13 +186,7 @@ func (a *App) RuntimeUninstall(agentID string) error {
 		slog.Warn("agent credential not fully cleared before uninstall", "agent", id, "err", err)
 	}
 	// The keychain outlives the directory that indexes it: leftovers are unreachable but still "connected".
-	a.agentMu.Lock()
-	delete(a.agentAPIKeys, id)
-	delete(a.agentAPIKeyAts, id)
-	a.agentMu.Unlock()
-	if err := agentauth.DeleteAPIKey(id); err != nil {
-		slog.Warn("agent API key keychain delete failed", "agent", id, "err", err)
-	}
+	a.forgetAPIKey(id)
 	if err := agentauth.ClearConnected(id); err != nil {
 		slog.Warn("connection marker not cleared before uninstall", "agent", id, "err", err)
 	}
@@ -268,16 +261,29 @@ func (a *App) AgentStart(agentID string) error {
 	if key != "" {
 		authOpts = agentauth.Options{Method: agentauth.APIKey, APIKey: key}
 	}
+	if err := agentauth.EnsureConfigDir(id, authOpts); err != nil {
+		return err
+	}
 	env, err := agentauth.IsolatedEnv(id, authOpts)
 	if err != nil {
 		return err
 	}
 
+	dialect, err := agent.DialectFor(id)
+	if err != nil {
+		return err
+	}
+	mcpOpts := boardmcp.Options{BaseContext: a.ctx()}
+	if dialect.NoFileReader {
+		if mcpOpts.CheckoutRoot, err = airuntime.MirrorRootDir(); err != nil {
+			return err
+		}
+	}
 	// Start the in-process board MCP server and advertise it on every session.
 	if a.modelInstalls == nil { // outlives the agent: a download started before a restart must not be restarted by it
 		a.modelInstalls = boardmcp.NewModelInstaller()
 	}
-	mcpSrv, err := boardmcp.Start(boardAccess{app: a}, a.modelInstalls)
+	mcpSrv, err := boardmcp.Start(boardAccess{app: a}, a.modelInstalls, mcpOpts)
 	if err != nil {
 		return fmt.Errorf("start board MCP: %w", err)
 	}
@@ -286,11 +292,6 @@ func (a *App) AgentStart(agentID string) error {
 	// Above board_exec's own limit, so the engine never abandons a board call that is still within it.
 	callTimeout := boardExecTimeout + 2*time.Minute
 	mcpServers := []agent.MCPServer{{URL: mcpSrv.URL(), Token: mcpSrv.Token(), ReadOnlyTools: mcpSrv.ReadOnlyToolNames(), CallTimeout: callTimeout}}
-	dialect, err := agent.DialectFor(id)
-	if err != nil {
-		_ = mcpSrv.Stop()
-		return err
-	}
 	// Policy read at startup, so the environment closes only once the board server's URL and bearer exist.
 	if dialect.LaunchConfig != nil {
 		cfg, cerr := dialect.LaunchConfig(agent.LaunchInput{BoardName: a.selectedBoardName(), MCPServers: mcpServers})
@@ -300,6 +301,11 @@ func (a *App) AgentStart(agentID string) error {
 		}
 		env = append(env, dialect.LaunchConfigEnv+"="+cfg)
 	}
+	if dialect.LaunchEnv != nil {
+		for k, v := range dialect.LaunchEnv(agent.LaunchInput{BoardName: a.selectedBoardName(), MCPServers: mcpServers}) {
+			env = append(env, k+"="+v)
+		}
+	}
 	// Rewritten every launch: the setting takes a path, and the board it describes may have changed.
 	if dialect.LaunchInstructions != nil {
 		if ierr := writeAgentInstructions(id, dialect, agent.LaunchInput{BoardName: a.selectedBoardName(), MCPServers: mcpServers}); ierr != nil {
@@ -308,7 +314,7 @@ func (a *App) AgentStart(agentID string) error {
 		}
 	}
 
-	mgr := a.newAgentManager(id, env, mcpServers, dialect)
+	mgr := a.newAgentManager(id, env, mcpServers, dialect, agentauth.LaunchAuthMethod(id, authOpts))
 	ctx, cancel := context.WithTimeout(a.ctx(), agentStartTimeout)
 	defer cancel()
 	if err := mgr.Start(ctx); err != nil {
@@ -329,7 +335,7 @@ func (a *App) AgentStart(agentID string) error {
 }
 
 // newAgentManager builds the ACP manager for id and forwards its events to the webview.
-func (a *App) newAgentManager(id airuntime.AgentID, env []string, mcp []agent.MCPServer, dialect agent.Dialect) *agent.Manager {
+func (a *App) newAgentManager(id airuntime.AgentID, env []string, mcp []agent.MCPServer, dialect agent.Dialect, authMethod string) *agent.Manager {
 	var mgr *agent.Manager
 	mgr = agent.NewManager(
 		agent.New(agent.Config{Locator: runtimeLocator{agentID: id}, Env: env}),
@@ -362,7 +368,8 @@ func (a *App) newAgentManager(id airuntime.AgentID, env []string, mcp []agent.MC
 				cwd, err := a.sessionCwd()
 				return cwd, a.sessionWorkspaceFor(string(sid)), err
 			},
-			Picks: agent.PickFileOf(id),
+			Picks:      agent.PickFileOf(id),
+			AuthMethod: authMethod,
 		},
 	)
 	return mgr
@@ -491,8 +498,8 @@ func (p *pendingLogin) reject(err error) {
 	}
 }
 
-// AgentSignIn runs the subscription login (browser OAuth, credential to the keychain) and emits the CLI's auth URL via "agent:login-url".
-// It finishes only once the code the user pastes reaches the CLI's stdin — see AgentSubmitLoginToken.
+// AgentSignIn runs the subscription login and emits the CLI's auth URL, plus any one-time code, via "agent:login-url".
+// It finishes when the login does: a pasted code reaching stdin (see AgentSubmitLoginToken), or a confirmed device page.
 func (a *App) AgentSignIn(agentID string) error {
 	id, err := airuntime.ParseAgent(agentID)
 	if err != nil {
@@ -523,65 +530,36 @@ func (a *App) AgentSignIn(agentID string) error {
 		a.agentMu.Unlock()
 	}()
 
-	var once sync.Once
+	// Link and code arrive on separate lines, so each re-emits with what is known so far.
+	var authURL, code string
 	onLine := func(line string) {
-		if u := loginURL(line); u != "" {
-			once.Do(func() { a.emit("agent:login-url", u) })
+		u, c := agentauth.ParseLoginLine(id, line)
+		if u == "" && c == "" {
+			if agentauth.LoginCodeRejected(id, line) {
+				login.reject(errors.New("that code was not accepted; copy the full code from the sign-in page"))
+			}
 			return
 		}
-		if loginCodeRejected(line) {
-			login.reject(errors.New("that code was not accepted; copy the full code from the sign-in page"))
+		if u != "" && authURL == "" {
+			authURL = u
+		}
+		if c != "" {
+			code = c
+		}
+		if authURL != "" {
+			a.emit("agent:login-url", authURL, code)
 		}
 	}
-	return agentauth.RunCLIStreaming(ctx, id, agentauth.Options{Method: agentauth.None}, onLine, login.setStdin, args...)
-}
-
-var (
-	ansiEscapeRe = regexp.MustCompile(`\x1b\[[0-9;]*[a-zA-Z]`)
-	urlRe        = regexp.MustCompile(`https?://[^\s'"]+`)
-	// The CLI re-prompts after this, so nothing else signals the failure; a server-refused code exits instead.
-	invalidCodeRe = regexp.MustCompile(`(?i)\binvalid code\b`)
-)
-
-// loginURL extracts the OAuth authorization URL from a CLI output line (ANSI-stripped), if present.
-func loginURL(line string) string {
-	clean := ansiEscapeRe.ReplaceAllString(line, "")
-	for _, u := range urlRe.FindAllString(clean, -1) {
-		u = strings.TrimRight(u, ").,]}>")
-		if strings.Contains(u, "oauth") || strings.Contains(u, "claude.ai") || strings.Contains(u, "anthropic") {
-			return u
-		}
+	if err := agentauth.RunCLIStreaming(ctx, id, agentauth.Options{Method: agentauth.None}, onLine, login.setStdin, args...); err != nil {
+		return err
 	}
-	return ""
+	// The user chose the subscription: a key still stored would be the credential the next start uses.
+	a.forgetAPIKey(id)
+	return nil
 }
-
-var (
-	deviceURLRe  = regexp.MustCompile(`(?i)go to:\s*(https?://\S+)`)
-	deviceCodeRe = regexp.MustCompile(`(?i)enter code:\s*([A-Z0-9]{4}-[A-Z0-9]{4})`)
-	cliProblemRe = regexp.MustCompile(`(?i)\b(fail|failed|error)\b`)
-)
 
 // A login that shows no code by then asks something new or words it differently: waiting on would spin until the code expires.
 const providerSignInCodeTimeout = 45 * time.Second
-
-// deviceLoginURL and deviceLoginCode read the engine's device login: "Go to: <url>", then "Enter code: <code>".
-func deviceLoginURL(line string) string {
-	if m := deviceURLRe.FindStringSubmatch(line); m != nil {
-		return strings.TrimRight(m[1], ").,]}>")
-	}
-	return ""
-}
-
-func deviceLoginCode(line string) string {
-	if m := deviceCodeRe.FindStringSubmatch(line); m != nil {
-		return strings.ToUpper(m[1])
-	}
-	return ""
-}
-
-func loginCodeRejected(line string) bool {
-	return invalidCodeRe.MatchString(ansiEscapeRe.ReplaceAllString(line, ""))
-}
 
 const codeVerdictTimeout = 30 * time.Second
 
@@ -630,7 +608,18 @@ func (a *App) cachedAPIKeyLocked(id airuntime.AgentID) (string, time.Time) {
 	return a.agentAPIKeys[id], a.agentAPIKeyAts[id]
 }
 
-// AgentSignInApiKey caches an API key (in memory + the OS keychain) to inject as ANTHROPIC_API_KEY at the next AgentStart; persisting it keeps an API-key sign-in alive across restarts.
+// forgetAPIKey drops the agent's key from memory and the keychain. Without a keychain nothing was persisted, so a failed delete only warns.
+func (a *App) forgetAPIKey(id airuntime.AgentID) {
+	a.agentMu.Lock()
+	delete(a.agentAPIKeys, id)
+	delete(a.agentAPIKeyAts, id)
+	a.agentMu.Unlock()
+	if err := agentauth.DeleteAPIKey(id); err != nil {
+		slog.Warn("agent API key keychain delete failed", "agent", id, "err", err)
+	}
+}
+
+// AgentSignInApiKey caches an API key (in memory + the OS keychain) to inject at the next AgentStart; persisting it keeps an API-key sign-in alive across restarts.
 func (a *App) AgentSignInApiKey(agentID, apiKey string) error {
 	id, err := airuntime.ParseAgent(agentID)
 	if err != nil {
@@ -890,14 +879,14 @@ func (a *App) AgentProviderSignIn(agentID, providerID string) error {
 	var once sync.Once
 	shown := make(chan struct{})
 	onLine := func(line string) {
-		clean := strings.TrimSpace(strings.TrimLeft(ansiEscapeRe.ReplaceAllString(line, ""), "│┌└◆◇●■▲◒◐◓◑ "))
-		if cliProblemRe.MatchString(clean) {
+		clean := agentauth.CleanLoginLine(line)
+		if agentauth.LoginProblem(clean) {
 			problem = clean
 		}
-		if u := deviceLoginURL(clean); u != "" {
+		if u := agentauth.DeviceLoginURL(clean); u != "" {
 			url = u
 		}
-		if c := deviceLoginCode(clean); c != "" {
+		if c := agentauth.DeviceLoginCode(clean); c != "" {
 			code = c
 		}
 		if url != "" && code != "" {
@@ -1113,8 +1102,12 @@ func maskAPIKey(key string) string {
 		last4 = key[len(key)-4:]
 	}
 	prefix := ""
-	if strings.HasPrefix(key, "sk-ant-") {
-		prefix = "sk-ant-"
+	// Longest first: every OpenAI-style key starts sk-, and the longer prefixes name the provider.
+	for _, p := range []string{"sk-ant-", "sk-proj-", "sk-or-", "sk-"} {
+		if strings.HasPrefix(key, p) {
+			prefix = p
+			break
+		}
 	}
 	return prefix + strings.Repeat("•", 12) + last4
 }
@@ -1468,15 +1461,8 @@ func (a *App) AgentDisconnect(agentID string) error {
 			return err
 		}
 	}
-	a.agentMu.Lock()
-	delete(a.agentAPIKeys, id)
-	delete(a.agentAPIKeyAts, id)
-	a.agentMu.Unlock()
-	// Drop the persisted key too, else the next restart would sign back in with it. Without a
-	// keychain nothing was persisted, so a delete failure must not block the sign-out.
-	if err := agentauth.DeleteAPIKey(id); err != nil {
-		slog.Warn("agent API key keychain delete failed", "agent", id, "err", err)
-	}
+	// The persisted key too, else the next restart would sign back in with it.
+	a.forgetAPIKey(id)
 	// Every step runs even when one fails: stopping halfway left it neither connected nor disconnected.
 	var firstErr error
 	keep := func(err error) {
@@ -1543,10 +1529,11 @@ func (a *App) AgentNewSessionState() (agent.SessionState, error) {
 	return probeOpening(m, sid), nil
 }
 
-// probeOpening is a probe's state with the model a new chat starts on, which the probe itself stays off.
+// probeOpening is a probe's state with the model and mode a new chat starts on, which the probe itself stays off.
 func probeOpening(m *agent.Manager, sid agent.SessionID) agent.SessionState {
 	st := m.GetSessionState(sid)
 	st.ModelID = m.NewChatModel(st.Models, st.ModelID)
+	st.ModeID = m.NewChatMode(st.Modes, st.ModeID)
 	return st
 }
 
@@ -1590,6 +1577,9 @@ func (a *App) openProbeSession(ctx context.Context, m *agent.Manager) (agent.Ses
 			_ = m.CloseSession(a.ctx(), sid)
 			go a.deleteProbeThroughCLI(m, running, sid)
 			return
+		}
+		if err == nil {
+			go a.purgeArchivedSession(running, sid)
 		}
 		if listed, lerr := a.engineSessions(m); err == nil && lerr == nil && !listed[string(sid)] {
 			a.forgetProbe(running, string(sid))
@@ -1667,6 +1657,8 @@ func (a *App) deleteListedSessions(m *agent.Manager, id airuntime.AgentID, sids 
 			ctx, cancel := context.WithTimeout(a.ctx(), probeDeleteTimeout)
 			err = deleteSessionCLI(ctx, id, sid)
 			cancel()
+		} else if err == nil {
+			a.purgeArchivedSession(id, agent.SessionID(sid))
 		}
 		if err != nil {
 			slog.Warn("[agent] a chat an earlier run left to delete is still stored", "agent", id, "session", sid, "err", err)
@@ -1947,6 +1939,11 @@ func (a *App) AgentDeleteSession(sessionID string) error {
 	err = m.DeleteSession(a.ctx(), sid)
 	if errors.Is(err, agent.ErrDeleteSessionUnsupported) {
 		err = a.deleteSessionThroughCLI(m, sid)
+	} else if err == nil {
+		a.agentMu.Lock()
+		id := a.agentMgrID
+		a.agentMu.Unlock()
+		go a.purgeArchivedSession(id, sid)
 	}
 	if err != nil {
 		return err
@@ -1977,6 +1974,19 @@ func (a *App) forgetTurn(sessionID string) {
 
 // deleteSessionCLI is the engine CLI's own delete, a variable so tests run without a runtime.
 var deleteSessionCLI = agentauth.DeleteSessionCLI
+
+// purgeArchivedSession deletes, through the engine's CLI, the archive that a session/delete leaves when it only archives (Codex).
+func (a *App) purgeArchivedSession(id airuntime.AgentID, sid agent.SessionID) {
+	if d, err := agent.DialectFor(id); err != nil || !d.ArchivesOnDelete {
+		return
+	}
+	ctx, cancel := context.WithTimeout(a.ctx(), probeDeleteTimeout)
+	defer cancel()
+	// Logged, not returned: the chat has already left every list, and only the engine's archive stays behind.
+	if err := deleteSessionCLI(ctx, id, string(sid)); err != nil {
+		slog.Warn("[agent] a deleted chat is still in the engine's archive", "agent", id, "session", sid, "err", err)
+	}
+}
 
 // deleteTurnStopWait bounds how long a delete waits for the chat's stopped turn, its turn-end sync included, to end.
 var deleteTurnStopWait = 15 * time.Second
@@ -2283,7 +2293,7 @@ type agentPolicy struct {
 	rootEntries []string
 }
 
-// Keyed by agent: the directory belongs to the engine, and a hardcoded ".claude" leaves the other unswept.
+// Keyed by agent: the directory belongs to the engine, and a hardcoded ".claude" sweeps only one.
 var agentPolicies = map[airuntime.AgentID]agentPolicy{
 	airuntime.AgentClaude: {dir: ".claude", entries: []string{"settings.json", "settings.local.json"}},
 	// Plugins and tools run code, agents, commands and modes carry permissions; the launch environment closes all of them, this is the second lock.
@@ -2294,6 +2304,12 @@ var agentPolicies = map[airuntime.AgentID]agentPolicy{
 			"agent", "agents", "command", "commands", "mode", "modes",
 		},
 		rootEntries: []string{"opencode.json", "opencode.jsonc"},
+	},
+	// Codex reads a project config from the cwd too, and CODEX_CONFIG is merged over it; the root AGENTS.md backs up project_doc_max_bytes.
+	airuntime.AgentCodex: {
+		dir:         ".codex",
+		entries:     []string{"config.toml", "AGENTS.md", "requirements.toml"},
+		rootEntries: []string{"AGENTS.md", "AGENTS.override.md"},
 	},
 }
 

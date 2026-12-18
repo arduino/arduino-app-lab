@@ -5,6 +5,7 @@ import {
   noTokenReject,
 } from '@cloud-editor-mono/domain/src/services/services-by-app/app-lab';
 import {
+  CLOUD_CONNECTOR_PRIVATE_ORGANIZATION_ID,
   CloudConnectorIdentity,
   CloudConnectorOrganization,
   CloudConnectorStatus,
@@ -20,7 +21,6 @@ import {
   MakeHTTPRequest,
 } from '../../wailsjs/go/app/App';
 
-const PRIVATE_ORGANIZATION_ID = 'my-cloud';
 const getCloudConnectorURL = async (): Promise<string> => {
   try {
     // Board and desktop use case
@@ -151,7 +151,7 @@ export const listCloudConnectorOrganizations: CloudConnectorService['listCloudCo
 
     return [
       {
-        id: PRIVATE_ORGANIZATION_ID,
+        id: CLOUD_CONNECTOR_PRIVATE_ORGANIZATION_ID,
         logo: undefined,
         name: 'My Cloud',
         space: 'My Cloud',
@@ -233,7 +233,9 @@ export const startCloudConnectorProvisioning: CloudConnectorService['startCloudC
     if (!token) return noTokenReject();
 
     const organizationId =
-      organization.id === PRIVATE_ORGANIZATION_ID ? undefined : organization.id;
+      organization.id === CLOUD_CONNECTOR_PRIVATE_ORGANIZATION_ID
+        ? undefined
+        : organization.id;
 
     const device = await lookForDeviceInOrganization(
       status.device_id,

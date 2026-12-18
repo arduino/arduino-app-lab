@@ -1,6 +1,3 @@
-@use "@cloud-editor-mono/ui-components/public/shared.module.scss";
-@use "../../../images/public/css-images.module.scss";
-
 .serial-monitor-wrapper {
     width: 100%;
     height: 100%;
@@ -9,22 +6,3 @@
     background-color: var(--editor-background);
 }
 
-.serial-monitor-contents-message-sent {
-    color: var(--accent-default, #00979d);
-
-    // Masked rather than inserted as content: the glyph is a single-colour data URI, so only a mask can tint it with the accent colour.
-    &::before {
-        content: "";
-        display: inline-block;
-        width: 12px;
-        height: 10px;
-        margin-right: 6px;
-        background-color: currentColor;
-        mask-image: url("#{css-images.$monitorInputIconData}");
-        mask-repeat: no-repeat;
-        mask-position: center;
-        -webkit-mask-image: url("#{css-images.$monitorInputIconData}");
-        -webkit-mask-repeat: no-repeat;
-        -webkit-mask-position: center;
-    }
-}

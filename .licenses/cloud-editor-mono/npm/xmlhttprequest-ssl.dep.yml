@@ -1,9 +1,9 @@
 ---
 name: xmlhttprequest-ssl
-version: 1.6.3
+version: 2.1.2
 type: npm
 summary: XMLHttpRequest for Node
-homepage: 
+homepage:
 license: mit
 licenses:
 - sources: LICENSE

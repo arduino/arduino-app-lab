@@ -23,6 +23,7 @@ export interface WireToolCall {
   kind?: string;
   status?: string;
   input?: unknown;
+  paths?: string[];
   output?: string;
   outsideWorkspace?: boolean;
   outsideApp?: string;
@@ -153,6 +154,7 @@ const toToolCall = (tc: WireToolCall): ToolCall => ({
   kind: tc.kind ?? '',
   status: toToolStatus(tc.status),
   ...(tc.input !== undefined ? { input: tc.input } : {}),
+  ...(tc.paths?.length ? { paths: tc.paths } : {}),
   ...(tc.output !== undefined ? { output: tc.output } : {}),
   ...(tc.outsideWorkspace ? { outsideWorkspace: true } : {}),
   ...(tc.outsideApp ? { outsideApp: tc.outsideApp } : {}),

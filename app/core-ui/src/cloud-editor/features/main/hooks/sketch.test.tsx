@@ -5,6 +5,7 @@ import { useMatch, useSearch } from '@tanstack/react-location';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, renderHook, waitFor } from '@testing-library/react';
 import * as IDB from 'idb-keyval';
+import { ReactElement } from 'react';
 import { BehaviorSubject } from 'rxjs';
 
 import { OPEN_FILES_KEY, useFiles } from '../../../../common/hooks/files';
@@ -177,7 +178,7 @@ describe('useFiles', () => {
     children,
   }: {
     children: React.ReactNode;
-  }): JSX.Element => (
+  }): ReactElement => (
     <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
   );
   let props: Parameters<typeof useFiles>[0];

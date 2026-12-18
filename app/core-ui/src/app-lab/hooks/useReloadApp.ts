@@ -42,7 +42,7 @@ export const useReloadApp: UseReloadApp = ({
   const [isInitialLoad, setIsInitialLoad] = useState(true);
   const [boardJustChanged, setBoardJustChanged] = useState(false);
   const hasNavigatedToSavedAppRef = useRef(false);
-  const previousBoardSerialRef = useRef<string | undefined>();
+  const previousBoardSerialRef = useRef<string | undefined>(undefined);
 
   const {
     lastAppInfo,

@@ -1,6 +1,6 @@
 ---
 name: "@codemirror/autocomplete"
-version: 6.20.3
+version: 6.20.4
 type: npm
 summary: Autocompletion for the CodeMirror code editor
 homepage:

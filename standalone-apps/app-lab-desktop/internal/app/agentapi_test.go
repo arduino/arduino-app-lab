@@ -1001,6 +1001,22 @@ func TestUninstallClearsOnlyTheNamedAgentsCredentials(t *testing.T) {
 	}
 }
 
+// The masked key is what crosses to the frontend, so the prefix has to survive for every engine's key.
+func TestTheMaskedKeyKeepsTheProvidersPrefix(t *testing.T) {
+	for key, want := range map[string]string{
+		"sk-ant-api03-abcdefghijkl3f7a":  "sk-ant-" + strings.Repeat("\u2022", 12) + "3f7a",
+		"sk-proj-abcdefghijklmnop9b2c":   "sk-proj-" + strings.Repeat("\u2022", 12) + "9b2c",
+		"sk-or-v1-abcdefghijklmnop5d6e":  "sk-or-" + strings.Repeat("\u2022", 12) + "5d6e",
+		"sk-abcdefghijklmnopqrstuv1234":  "sk-" + strings.Repeat("\u2022", 12) + "1234",
+		"gsk_abcdefghijklmnopqrstuvwxyz": strings.Repeat("\u2022", 12) + "wxyz",
+		"tiny":                           strings.Repeat("\u2022", 12) + "tiny",
+	} {
+		if got := maskAPIKey(key); got != want {
+			t.Errorf("maskAPIKey(%q) = %q, want %q", key, got, want)
+		}
+	}
+}
+
 // The id has to follow the switch, or coming back is read as "already there" and the flush is skipped.
 func TestSwitchingBackStillFlushesTheWorkspace(t *testing.T) {
 	a := testApp(t)
@@ -1642,6 +1658,64 @@ func TestDisconnectClearsOnlyTheNamedAgentsProviderKeys(t *testing.T) {
 	}
 }
 
+// A stored key is what the next start signs in with, so a ChatGPT sign-in must drop it, and only a finished one.
+func TestASubscriptionSignInDropsTheStoredAPIKey(t *testing.T) {
+	a := testApp(t)
+	runtimeDir, err := airuntime.RuntimeDir(airuntime.AgentCodex)
+	if err != nil {
+		t.Fatal(err)
+	}
+	cli := filepath.Join(runtimeDir, "node_modules", ".bin", "codex")
+	if err := os.MkdirAll(filepath.Dir(cli), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	fakeLogin := func(exit int) {
+		if err := os.WriteFile(cli, []byte(fmt.Sprintf("#!/bin/sh\nexit %d\n", exit)), 0o755); err != nil {
+			t.Fatal(err)
+		}
+	}
+	const codexKey = "sk-test-not-a-real-key"
+	a.agentAPIKeys[airuntime.AgentCodex] = codexKey
+	if err := agentauth.StoreAPIKey(airuntime.AgentCodex, codexKey); err != nil {
+		t.Fatal(err)
+	}
+	if err := agentauth.StoreAPIKey(airuntime.AgentClaude, "sk-ant-test-not-a-real-key"); err != nil {
+		t.Fatal(err)
+	}
+
+	fakeLogin(1)
+	if err := a.AgentSignIn(string(airuntime.AgentCodex)); err == nil {
+		t.Fatal("a failed login reported success")
+	}
+	if key, _ := a.cachedAPIKey(airuntime.AgentCodex); key != codexKey {
+		t.Error("a failed sign-in dropped the key in use")
+	}
+	if key, _ := agentauth.ReadAPIKey(airuntime.AgentCodex); key != codexKey {
+		t.Error("a failed sign-in dropped the stored key")
+	}
+
+	fakeLogin(0)
+	if err := a.AgentSignIn(string(airuntime.AgentCodex)); err != nil {
+		t.Fatalf("AgentSignIn: %v", err)
+	}
+	if key, _ := a.cachedAPIKey(airuntime.AgentCodex); key != "" {
+		t.Error("the key survived in memory; the next start would sign in with it")
+	}
+	if key, _ := agentauth.ReadAPIKey(airuntime.AgentCodex); key != "" {
+		t.Error("the key survived in the keychain; the next start would sign in with it")
+	}
+	status, err := a.AgentAuthStatus(string(airuntime.AgentCodex))
+	if err != nil {
+		t.Fatalf("AgentAuthStatus: %v", err)
+	}
+	if status.Method == "api_key" {
+		t.Errorf("status = %+v, still the API key after a ChatGPT sign-in", status)
+	}
+	if key, _ := agentauth.ReadAPIKey(airuntime.AgentClaude); key == "" {
+		t.Error("signing in one agent dropped the other's key")
+	}
+}
+
 // The engine prints its device login behind box-drawing characters and colour codes.
 func TestTheDeviceLoginIsReadFromTheEnginesOutput(t *testing.T) {
 	var url, code string
@@ -1652,11 +1726,11 @@ func TestTheDeviceLoginIsReadFromTheEnginesOutput(t *testing.T) {
 		"●  Enter code: 1A2B-C3D4",
 		"◒  Waiting for authorization...",
 	} {
-		clean := ansiEscapeRe.ReplaceAllString(line, "")
-		if u := deviceLoginURL(clean); u != "" {
+		clean := agentauth.CleanLoginLine(line)
+		if u := agentauth.DeviceLoginURL(clean); u != "" {
 			url = u
 		}
-		if c := deviceLoginCode(clean); c != "" {
+		if c := agentauth.DeviceLoginCode(clean); c != "" {
 			code = c
 		}
 	}
@@ -1958,6 +2032,55 @@ func TestAChatClosingStoredAgainIsDeletedAgain(t *testing.T) {
 	f.mu.Unlock()
 	if deletes != 2 || listed {
 		t.Errorf("CLI deletes = %d, still listed = %v; want the chat the close stored again deleted again", deletes, listed)
+	}
+}
+
+// Codex's session/delete only archives the chat, so its CLI deletes the archive while the delete returns; an engine whose delete deletes runs no CLI.
+func TestADeleteThatOnlyArchivesIsFinishedByTheEnginesCLI(t *testing.T) {
+	a := testApp(t)
+	agentStoreDirs(t)
+	f := &engineFake{listed: map[string]bool{"s1": true, "s2": true}, deletes: true}
+	startEngineFake(t, a, f)
+	cli := make(chan string, 2)
+	release := make(chan struct{})
+	stubDeleteCLI(t, func(_ context.Context, id airuntime.AgentID, sid string) error {
+		<-release
+		cli <- string(id) + ":" + sid
+		return nil
+	})
+	if err := a.AgentDeleteSession("s1"); err != nil {
+		t.Fatalf("delete: %v", err)
+	}
+	a.agentMgrID = airuntime.AgentCodex
+	deleted := make(chan error, 1)
+	go func() { deleted <- a.AgentDeleteSession("s2") }()
+	select {
+	case err := <-deleted:
+		if err != nil {
+			t.Fatalf("delete: %v", err)
+		}
+	case <-time.After(2 * time.Second):
+		close(release)
+		t.Fatal("the delete waited for the engine's CLI")
+	}
+	close(release)
+	var got []string
+	timeout := time.After(5 * time.Second)
+	for !slices.Contains(got, "codex:s2") {
+		select {
+		case c := <-cli:
+			got = append(got, c)
+		case <-timeout:
+			t.Fatalf("CLI deletes = %v, want Codex's archive of s2 deleted", got)
+		}
+	}
+	select {
+	case c := <-cli:
+		got = append(got, c)
+	case <-time.After(50 * time.Millisecond):
+	}
+	if !slices.Equal(got, []string{"codex:s2"}) {
+		t.Errorf("CLI deletes = %v, want only Codex's archive of s2: an engine whose session/delete deletes runs no CLI", got)
 	}
 }
 

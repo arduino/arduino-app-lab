@@ -44,7 +44,7 @@ export const useCodeFormatter: UseCodeFormatter = function (
     fromAssist?: boolean,
   ) => void,
 ): ReturnType<UseCodeFormatter> {
-  const abortController = useRef<AbortController>();
+  const abortController = useRef<AbortController | undefined>(undefined);
 
   const {
     mutate: formatCode,

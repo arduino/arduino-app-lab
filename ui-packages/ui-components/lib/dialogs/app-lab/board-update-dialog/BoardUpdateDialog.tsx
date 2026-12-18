@@ -82,7 +82,11 @@ export const BoardUpdateDialog: React.FC<BoardUpdateDialogProps> = ({
     <AppLabDialog
       open={open}
       closeable={false}
-      disableAutoFocus
+      aria-label={formatMessage(
+        status === UpdaterStatus.Checking
+          ? messages.checkingForUpdates
+          : messages.title,
+      )}
       classes={{
         body: clsx(styles['dialog-body'], {
           [styles['checking']]: status === UpdaterStatus.Checking,

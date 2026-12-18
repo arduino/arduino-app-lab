@@ -69,6 +69,7 @@ const AGENTS: AgentDescriptor[] = [
     description: 'Use your Claude Pro/Max account or an Anthropic API key',
     provider: 'Anthropic',
     authMethods: ['subscription', 'api_key'],
+    pasteTokenFallback: true,
     apiKeyPrefix: 'sk-ant-',
     apiKeyUrl: 'https://platform.claude.com/login?returnTo=%2Fsettings%2Fkeys',
     preview: true,
@@ -91,11 +92,13 @@ const AGENTS: AgentDescriptor[] = [
   {
     id: 'codex',
     name: 'Codex',
-    description: 'Use your ChatGPT Plus/Pro account or an OpenAI API key',
+    description: 'Use your ChatGPT account or an OpenAI API key',
     provider: 'OpenAI',
+    // On a board the engine falls back to a device code, since the browser it opens would be the board's.
     authMethods: ['subscription', 'api_key'],
     apiKeyPrefix: 'sk-',
-    comingSoon: true,
+    apiKeyUrl: 'https://platform.openai.com/api-keys',
+    preview: true,
   },
 ];
 
@@ -237,7 +240,9 @@ export const onRestart: CodingAgentService['onRestart'] = (handler) =>
 
 // The subscription login CLI prints its OAuth URL; Go forwards the first one here.
 export const onLoginUrl: CodingAgentService['onLoginUrl'] = (handler) =>
-  EventsOn('agent:login-url', (url: string) => handler(url));
+  EventsOn('agent:login-url', (url: string, code?: string) =>
+    handler(url, code),
+  );
 
 // Go dropped a deleted app's grants and chats — from the delete dialog, or from the agent's own apps_delete.
 export const onWorkspaceAppForgotten: CodingAgentService['onWorkspaceAppForgotten'] =

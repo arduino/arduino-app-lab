@@ -1,5 +1,6 @@
 import { RbacCapability, RbacValue } from '@cloud-editor-mono/ui-components';
 import { render, screen } from '@testing-library/react';
+import { ReactElement } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 
 import Header from './Header';
@@ -20,12 +21,12 @@ vi.mock('@bcmi-labs/art-ui/components', () => {
     children,
   }: {
     children?: React.ReactNode;
-  }): JSX.Element => <>{children}</>;
+  }): ReactElement => <>{children}</>;
   const Element = ({
     children,
   }: {
     children?: React.ReactNode;
-  }): JSX.Element => <div>{children}</div>;
+  }): ReactElement => <div>{children}</div>;
   return {
     Breadcrumb: {
       Root: Passthrough,
@@ -34,7 +35,7 @@ vi.mock('@bcmi-labs/art-ui/components', () => {
     },
     DropdownMenu: {
       Root: Passthrough,
-      Trigger: (): JSX.Element => <button>menu</button>,
+      Trigger: (): ReactElement => <button>menu</button>,
       Content: Passthrough,
       Item: Element,
     },

@@ -1,5 +1,6 @@
 import { Error, Warning } from '@cloud-editor-mono/images/assets/icons';
 import clsx from 'clsx';
+import { ReactElement } from 'react';
 
 import { useI18n, XXSmall, XXXSmall } from '../../../shared';
 import { BoardResources } from '../../footer-bar';
@@ -19,7 +20,7 @@ export const DeviceStorage = ({
   boardResources,
   isVentunoQ,
   bytesToGiB,
-}: DeviceStorageProps): JSX.Element => {
+}: DeviceStorageProps): ReactElement => {
   const { formatMessage } = useI18n();
   const rootDiskUsed = boardResources?.rootDisk?.used ?? 0;
   const rootDiskTotal = boardResources?.rootDisk?.total ?? 0;

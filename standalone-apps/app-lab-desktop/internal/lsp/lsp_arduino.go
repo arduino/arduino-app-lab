@@ -67,7 +67,7 @@ func (h *LSPHandler) initArduinoCliConfig() error {
 
 func createArduinoCliConfig(arduinoCliPath, arduino15Path, arduinoCliConfigPath string) (bool, error) {
 	if _, err := os.Stat(arduinoCliConfigPath); err == nil {
-		slog.Info("arduino-cli config already exists, skipping initialization", "path", arduinoCliConfigPath)
+		slog.Debug("arduino-cli config already exists, skipping initialization", "path", arduinoCliConfigPath)
 		return false, nil
 	}
 
@@ -346,7 +346,7 @@ func (h *LSPHandler) InstallArduinoCliCore() error {
 
 	// get coreID from FQBN
 	if b := h.boardProvider(); b != nil && b.Info.FQBN != "" {
-		slog.Info("detecting core from board FQBN", "fqbn", b.Info.FQBN)
+		slog.Debug("detecting core from board FQBN", "fqbn", b.Info.FQBN)
 		parts := strings.Split(b.Info.FQBN, ":")
 		if len(parts) >= 2 {
 			coreID = parts[0] + ":" + parts[1]
@@ -422,7 +422,7 @@ func (h *LSPHandler) InstallArduinoCliCore() error {
 		h.refreshArduinoCliLibraryIndex(arduinoCliPath, arduinoCliConfigPath)
 		return installOrKeepArduinoCliCore(arduinoCliPath, arduinoCliConfigPath, spec, version)
 	}
-	slog.Info("core is up to date", "core", coreID, "version", version)
+	slog.Debug("core is up to date", "core", coreID, "version", version)
 	return nil
 }
 

@@ -100,7 +100,7 @@ func (h *LSPHandler) ensurePythonStubs() string {
 	versionDir := filepath.Join(root, version)
 	if stubsAreReady(versionDir) {
 		pruneStubsDirs(root, version)
-		runtime.LogInfof(ctx, "python stubs already present version=%s dir=%s", version, versionDir)
+		runtime.LogDebugf(ctx, "python stubs already present version=%s dir=%s", version, versionDir)
 		return versionDir
 	}
 
@@ -719,7 +719,7 @@ func (h *LSPHandler) initPyrightConfig(workspaceDir, stubsDir string) {
 	if err := os.WriteFile(configPath, data, 0o644); err != nil {
 		runtime.LogErrorf(ctx, "failed to write pyrightconfig.json %s: %v", configPath, err)
 	} else {
-		runtime.LogInfof(ctx, "wrote pyrightconfig.json path=%s pythonVersion=%s typeCheckingMode=%s", configPath, config["pythonVersion"], config["typeCheckingMode"])
+		runtime.LogDebugf(ctx, "wrote pyrightconfig.json path=%s pythonVersion=%s typeCheckingMode=%s", configPath, config["pythonVersion"], config["typeCheckingMode"])
 	}
 }
 

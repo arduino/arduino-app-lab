@@ -1,4 +1,5 @@
 import clsx from 'clsx';
+import { ReactElement } from 'react';
 
 import { useTooltip } from '../../../essential/tooltip';
 import styles from './board-hardware.module.scss';
@@ -15,7 +16,7 @@ export const BoardHardware = ({
   label,
   icon,
   warning = false,
-}: BoardHardwareProps): JSX.Element => {
+}: BoardHardwareProps): ReactElement => {
   const { props: tooltipProps, renderTooltip } = useTooltip({
     content: label,
     direction: 'up',

@@ -3,19 +3,20 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   AgentDescriptor,
   AgentId,
-  cancelInstall,
   checkForUpdate,
   install,
-  onProgress,
-  RuntimeProgress,
   RuntimeStatus,
   status,
   uninstall,
 } from '../../services';
-import { useAiAssistantStore } from '../../store';
-
-// Which long-running runtime op is in flight (drives the progress label).
-export type RuntimeOperation = 'install' | 'update' | 'uninstall';
+import {
+  cancelRuntimeOperation,
+  runRuntimeOperation,
+  RuntimeOperationKind,
+  RuntimeOperationState,
+  useAiAssistantStore,
+} from '../../store';
+import { useRuntimeErrorReport } from '../../utils';
 
 // How long the "Up to date" note stays before the Check-for-updates button
 // returns — long enough that it reads as a persistent state, not a toast.
@@ -26,10 +27,8 @@ export interface RuntimePanelLogic {
   statusById: Partial<Record<AgentId, RuntimeStatus>>;
   // Which agent's "Runtime & Packages" section is expanded, if any.
   expandedId?: AgentId;
-  // The single in-flight op (install/update/uninstall) and its target agent.
-  operation?: { agentId: AgentId; kind: RuntimeOperation };
-  // Progress of the running op, mirrored from onProgress.
-  progress?: RuntimeProgress;
+  // Each agent's in-flight op (install/update/uninstall) and its progress.
+  operationById: Partial<Record<AgentId, RuntimeOperationState>>;
   // Agent whose update check is in flight.
   checkingId?: AgentId;
   // Agent whose recent check found it already up to date (transient note).
@@ -61,20 +60,16 @@ export const useRuntimePanel = (
   onUninstalled: (agentId: AgentId) => void | Promise<void>,
 ): RuntimePanelLogic => {
   const setRuntimeInstalled = useAiAssistantStore((s) => s.setRuntimeInstalled);
+  const operationById = useAiAssistantStore((s) => s.runtimeOperations);
+  const reportError = useRuntimeErrorReport(onError);
 
   const [statusById, setStatusById] = useState<
     Partial<Record<AgentId, RuntimeStatus>>
   >({});
   const [expandedId, setExpandedId] = useState<AgentId>();
-  const [operation, setOperation] = useState<RuntimePanelLogic['operation']>();
-  const [progress, setProgress] = useState<RuntimeProgress>();
   const [checkingId, setCheckingId] = useState<AgentId>();
   const [upToDateId, setUpToDateId] = useState<AgentId>();
   const [confirmingUninstallId, setConfirmingUninstallId] = useState<AgentId>();
-
-  // Set right before we ask the service to cancel, so the op's rejection is
-  // recognised as a user cancel and swallowed rather than surfaced as an error.
-  const cancelledRef = useRef(false);
 
   const refresh = useCallback(
     async (agentId: AgentId): Promise<void> => {
@@ -95,22 +90,20 @@ export const useRuntimePanel = (
     agents.forEach((agent) => void refresh(agent.id));
   }, [agents, refresh]);
 
-  // From a ref because the subscription is made once: another agent's install drove this one bar.
-  const operationAgentRef = useRef<AgentId>();
-  operationAgentRef.current = operation?.agentId;
+  // Agents whose operation this panel runs: their action refreshes them, so the effect below skips them.
+  const startedHereRef = useRef(new Set<AgentId>());
+  // A panel mounted while another view's operation ran still needs the status it ends with.
+  const lastOperationsRef = useRef(operationById);
   useEffect(() => {
-    try {
-      return onProgress((event) => {
-        const mine = operationAgentRef.current;
-        if (event.agent && mine && event.agent !== mine) {
-          return;
-        }
-        setProgress(event);
-      });
-    } catch {
-      return undefined;
-    }
-  }, []);
+    const last = lastOperationsRef.current;
+    lastOperationsRef.current = operationById;
+    (Object.keys(last) as AgentId[])
+      .filter(
+        (agentId) =>
+          !operationById[agentId] && !startedHereRef.current.has(agentId),
+      )
+      .forEach((agentId) => void refresh(agentId));
+  }, [operationById, refresh]);
 
   const toggle = useCallback(
     (agentId: AgentId): void =>
@@ -123,31 +116,27 @@ export const useRuntimePanel = (
   const run = useCallback(
     async (
       agentId: AgentId,
-      kind: RuntimeOperation,
+      kind: RuntimeOperationKind,
       action: () => Promise<void>,
     ): Promise<boolean> => {
-      cancelledRef.current = false;
       // Any install/update/uninstall invalidates a previous "up to date"
       // confirmation for this agent.
       setUpToDateId((prev) => (prev === agentId ? undefined : prev));
-      setOperation({ agentId, kind });
-      setProgress(undefined);
       try {
-        await action();
-        await refresh(agentId);
-        return true;
+        // The refresh runs inside the operation, so the card never shows Install between the two.
+        return await runRuntimeOperation({ agentId, kind }, async () => {
+          startedHereRef.current.add(agentId);
+          await action();
+          await refresh(agentId);
+        });
       } catch (e) {
-        if (!cancelledRef.current) {
-          onError(errorText(e));
-        }
+        reportError(agentId, e);
         return false;
       } finally {
-        cancelledRef.current = false;
-        setOperation(undefined);
-        setProgress(undefined);
+        startedHereRef.current.delete(agentId);
       }
     },
-    [refresh, onError],
+    [refresh, reportError],
   );
 
   const installRuntime = useCallback(
@@ -211,22 +200,14 @@ export const useRuntimePanel = (
   );
 
   const cancelOperation = useCallback(
-    async (agentId: AgentId): Promise<void> => {
-      cancelledRef.current = true;
-      try {
-        await cancelInstall(agentId);
-      } catch {
-        // Best-effort: the op's own rejection path resets the running state.
-      }
-    },
+    (agentId: AgentId): Promise<void> => cancelRuntimeOperation(agentId),
     [],
   );
 
   return {
     statusById,
     expandedId,
-    operation,
-    progress,
+    operationById,
     checkingId,
     upToDateId,
     confirmingUninstallId,

@@ -50,7 +50,7 @@ func (m *WatchManager) runRemotePolling(ctx context.Context, conn remote.RemoteC
 	for root, s := range paths {
 		if s == surfaceApp {
 			if !treeWithinLimits(lister, root) {
-				runtime.LogInfof(m.ctx, "[watcher] app %q exceeds watch limits (>%d files or >%d dirs); not polling", root, maxWatchedFiles, maxRecursiveDirs)
+				runtime.LogWarningf(m.ctx, "[watcher] app %q exceeds watch limits (>%d files or >%d dirs); not polling", root, maxWatchedFiles, maxRecursiveDirs)
 				continue
 			}
 			appStates[root] = snapshot(root)

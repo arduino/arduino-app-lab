@@ -35,8 +35,7 @@ export const RuntimePanel: React.FC<RuntimePanelProps> = ({
   const {
     statusById,
     expandedId,
-    operation,
-    progress,
+    operationById,
     // checkingId,      // hidden with the "Check for updates" button
     // upToDateId,      // hidden with the "Check for updates" button
     // checkForUpdates, // hidden with the "Check for updates" button
@@ -51,7 +50,8 @@ export const RuntimePanel: React.FC<RuntimePanelProps> = ({
   const runtimeStatus = statusById[agent.id];
   const expanded = expandedId === agent.id;
   const confirmingUninstall = confirmingUninstallId === agent.id;
-  const activeOp = operation?.agentId === agent.id ? operation.kind : undefined;
+  const activeOp = operationById[agent.id]?.kind;
+  const progress = operationById[agent.id]?.progress;
   // const checking = checkingId === agent.id; // hidden with the "Check for updates" button
   // const upToDate = upToDateId === agent.id; // hidden with the "Check for updates" button
 

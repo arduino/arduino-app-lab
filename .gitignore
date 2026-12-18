@@ -30,7 +30,6 @@ vuln.json
 .env
 .figma.env
 .tool-versions
-mise.toml
 
 # TypeScript cache
 *.tsbuildinfo
@@ -38,14 +37,13 @@ mise.toml
 # Optional eslint cache
 .eslintcache
 
-# Direnv
+# Node and Yarn downloaded by the old direnv setup; delete the folder, then this entry
 __engines__
 
 # yarn
 .yarn/*
 !.yarn/patches
 !.yarn/plugins
-!.yarn/releases
 !.yarn/sdks
 !.yarn/versions
 

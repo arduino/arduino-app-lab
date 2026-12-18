@@ -5,6 +5,7 @@ import {
   screen,
   waitFor,
 } from '@testing-library/react';
+import { ReactElement } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { getAuthStatus, listSessions, start } from '../../services';
@@ -14,7 +15,7 @@ import { AgentPanelContainer } from './AgentPanelContainer';
 // ChatPanel is reused unchanged (out of scope here) and needs a full coding-agent-service DI setup
 // to mount; stub it so this file tests only the container's own branch/header/CTA behaviour.
 vi.mock('../chat/ChatPanel/ChatPanel', () => ({
-  ChatPanel: (): JSX.Element => <div data-testid="chat-panel" />,
+  ChatPanel: (): ReactElement => <div data-testid="chat-panel" />,
 }));
 
 // The mount-time auth refresh and history-list fetch (see agentPanelContainer.logic.ts) hit the

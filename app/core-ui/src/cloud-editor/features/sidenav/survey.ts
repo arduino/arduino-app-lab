@@ -1,5 +1,5 @@
 import { SurveyType } from '@cloud-editor-mono/ui-components';
-import { PressEvent } from '@react-aria/interactions';
+import { PressEvent } from 'react-aria';
 
 const createSurveyTriggerElement = (
   parent: Element,

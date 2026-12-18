@@ -24,7 +24,7 @@ func TestReleaseCSPPolicyDeniesScriptSinks(t *testing.T) {
 
 // connect-src is the one directive that can break the app rather than just
 // harden it: the orchestrator, the serial monitor socket, login, Edge Impulse,
-// the downloads bucket and Project Hub are all reached by the webview itself.
+// the downloads bucket, Project Hub and Brick READMEs on GitHub are all reached by the webview itself.
 func TestReleaseCSPPolicyKeepsReachableOriginsConnectable(t *testing.T) {
 	connectSrc := ""
 	for _, directive := range strings.Split(cspPolicy, "; ") {
@@ -45,6 +45,7 @@ func TestReleaseCSPPolicyKeepsReachableOriginsConnectable(t *testing.T) {
 		"https://studio.edgeimpulse.com",    // edge impulse api and oauth
 		"https://downloads.arduino.cc",      // startup message, release notes, mandatory updates
 		"https://projecthub-api.arduino.cc", // app publishing uploads the archive from the webview
+		"https://raw.githubusercontent.com", // README of a Brick that is not installed
 	} {
 		if !strings.Contains(connectSrc, source) {
 			t.Errorf("connect-src %q is missing %q", connectSrc, source)

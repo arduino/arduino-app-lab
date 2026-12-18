@@ -1,6 +1,6 @@
 import { Button, IconButton, ProgressBar } from '@bcmi-labs/art-ui/components';
 import { Config, setCSSVariable } from '@cloud-editor-mono/common';
-import { ViewInstances } from '@cloud-editor-mono/ide-workbench/lib/code-mirror/codeMirrorViewInstances';
+import { ViewInstances } from '@cloud-editor-mono/ide-toolkit/lib/code-mirror/codeMirrorViewInstances';
 import { Copy, Sparkle } from '@cloud-editor-mono/images/assets/icons';
 import { Plans, TransmissionTag } from '@cloud-editor-mono/infrastructure';
 import clsx from 'clsx';

@@ -1,0 +1,51 @@
+.bar {
+  box-sizing: border-box;
+  background: var(--component-bg-below-2);
+  display: flex;
+  // 52px of content in both states, so the buttons and the line to their
+  // right stay at the same x when the sidebar opens or collapses. Open, the
+  // bar's own border is the 53rd pixel. Collapsed, the panel is 52px wide and
+  // the layout's separator draws the line.
+  flex: 0 0 53px;
+  flex-direction: column;
+  align-items: center;
+  height: 100%;
+  padding: 8px 0;
+  border-right: 1px solid var(--border-inverted);
+
+  &.collapsed {
+    flex-basis: 52px;
+    border-right: none;
+  }
+}
+
+// The tertiary low-contrast button paints its hover background while
+// `aria-expanded` is true, which suits a menu trigger. This toggle keeps
+// `aria-expanded` for screen readers, but shows the background on hover only.
+.bar button.sidebar-toggle[aria-expanded='true']:not(:hover) {
+  background-color: unset;
+}
+
+.actions {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  margin-top: 20px;
+}
+
+// brick.svg pads its viewBox, so at the shared 16px the brick draws smaller
+// than the Files and Sketch libraries icons. 20px gives them the same size.
+.actions svg.bricks-icon {
+  width: 20px;
+  height: 20px;
+}
+
+.bar .actions button[aria-pressed='true'] {
+  background: var(--component-bg-above);
+
+  &:hover,
+  &:focus {
+    background: var(--component-bg-above);
+  }
+}

@@ -1,15 +1,17 @@
 import {
   Checkmark,
   ChevronRight,
+  Search,
 } from '@cloud-editor-mono/images/assets/icons';
+import type { NullableRef } from '@cloud-editor-mono/ui-components/lib/common/react';
 import { useTooltip } from '@cloud-editor-mono/ui-components/lib/components-by-app/app-lab';
 import clsx from 'clsx';
-import { Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { Fragment } from 'react';
 import { createPortal } from 'react-dom';
 
-import { usePickerDismiss } from '../../utils';
+import { usePickerLogic, usePickerSubmenuLogic } from './Picker.logic';
 import styles from './picker.module.scss';
-import { submenuPosition } from './submenuPosition';
+import { onArrowKeys } from './utils/pickerFocus';
 
 export { default as pickerStyles } from './picker.module.scss';
 
@@ -37,7 +39,7 @@ export interface PickerSubmenuAnchor {
   menu: HTMLElement;
   row: HTMLElement;
   // Set on the second level, so a click in it does not dismiss the Picker.
-  submenuRef: React.RefObject<HTMLUListElement>;
+  submenuRef: NullableRef<HTMLUListElement>;
 }
 
 export interface PickerProps<T extends { id: string }> {
@@ -67,46 +69,15 @@ export interface PickerProps<T extends { id: string }> {
   // The second level of the option marked `expanded`. Rendered in a portal: a narrow host, such as
   // the docked side panel, would clip it.
   renderSubmenu?: (anchor: PickerSubmenuAnchor) => React.ReactNode;
+  // A field above the options. The caller filters `items` by its value.
+  search?: PickerSearch;
 }
 
-// The option buttons of a list, in order: group labels and dividers take no focus.
-const optionButtons = (list: HTMLElement): HTMLButtonElement[] =>
-  Array.from(
-    list.querySelectorAll<HTMLButtonElement>('li[role="option"] button'),
-  );
-
-// Arrow keys walk a list's options, wrapping at either end.
-const moveFocus = (list: HTMLElement, step: 1 | -1): void => {
-  const buttons = optionButtons(list);
-  if (buttons.length === 0) {
-    return;
-  }
-  const at = buttons.indexOf(document.activeElement as HTMLButtonElement);
-  const next =
-    at === -1
-      ? step === 1
-        ? 0
-        : buttons.length - 1
-      : (at + step + buttons.length) % buttons.length;
-  buttons[next].focus();
-};
-
-// Into a list: on its selected option, else on its first.
-const focusInto = (list: HTMLElement): void => {
-  const selected = list.querySelector<HTMLButtonElement>(
-    'li[aria-selected="true"] button',
-  );
-  (selected ?? optionButtons(list)[0])?.focus();
-};
-
-const onArrowKeys = (e: React.KeyboardEvent<HTMLElement>): boolean => {
-  if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') {
-    return false;
-  }
-  e.preventDefault();
-  moveFocus(e.currentTarget, e.key === 'ArrowDown' ? 1 : -1);
-  return true;
-};
+export interface PickerSearch {
+  value: string;
+  onChange: (value: string) => void;
+  placeholder: string;
+}
 
 interface PickerOptionProps {
   content: PickerOptionContent;
@@ -202,54 +173,95 @@ export function Picker<T extends { id: string }>({
   direction = 'down',
   classes,
   renderSubmenu,
+  search,
 }: PickerProps<T>): React.ReactElement {
-  const rootRef = useRef<HTMLDivElement>(null);
-  // State, not refs: the second level renders once both elements exist.
-  const [menu, setMenu] = useState<HTMLUListElement | null>(null);
-  const [expandedRow, setExpandedRow] = useState<HTMLElement | null>(null);
-  const submenuRef = useRef<HTMLUListElement>(null);
-  usePickerDismiss(isOpen, rootRef, onClose, submenuRef);
+  const {
+    rootRef,
+    menu,
+    setMenu,
+    expandedRow,
+    setExpandedRow,
+    submenuRef,
+    searchRef,
+    onSearchKeyDown,
+    onListKeyDown,
+    onListScroll,
+    enterSubmenu,
+  } = usePickerLogic({
+    isOpen,
+    onClose,
+    query: search?.value,
+    groupLabelClass: styles['picker-group-label'],
+  });
+
+  const menuClasses = clsx(
+    styles['picker-menu'],
+    direction === 'up' && styles['picker-menu--up'],
+    align === 'left' && styles['picker-menu--left'],
+    classes?.menu,
+  );
+
+  const list = (
+    <ul
+      ref={setMenu}
+      className={search ? styles['picker-list'] : menuClasses}
+      role="listbox"
+      aria-label={title}
+      onKeyDown={onListKeyDown}
+      onScroll={onListScroll}
+    >
+      {title && (
+        <li role="presentation" className={styles['picker-title']}>
+          {title}
+        </li>
+      )}
+      {items.length === 0 && emptyState ? (
+        <li className={styles['picker-empty']}>{emptyState}</li>
+      ) : (
+        <PickerOptions
+          items={items}
+          isSelected={isSelected}
+          getOption={getOption}
+          onSelect={onSelect}
+          small={rowSize === 'small'}
+          expandedRowRef={setExpandedRow}
+          onEnterSubmenu={enterSubmenu}
+        />
+      )}
+    </ul>
+  );
 
   return (
     <div ref={rootRef} className={clsx(styles['picker'], classes?.container)}>
       {renderTrigger(isOpen)}
-      {isOpen && (
-        <ul
-          ref={setMenu}
-          className={clsx(
-            styles['picker-menu'],
-            direction === 'up' && styles['picker-menu--up'],
-            align === 'left' && styles['picker-menu--left'],
-            classes?.menu,
-          )}
-          role="listbox"
-          aria-label={title}
-          onKeyDown={onArrowKeys}
-        >
-          {title && (
-            <li role="presentation" className={styles['picker-title']}>
-              {title}
-            </li>
-          )}
-          {items.length === 0 && emptyState ? (
-            <li className={styles['picker-empty']}>{emptyState}</li>
-          ) : (
-            <PickerOptions
-              items={items}
-              isSelected={isSelected}
-              getOption={getOption}
-              onSelect={onSelect}
-              small={rowSize === 'small'}
-              expandedRowRef={setExpandedRow}
-              onEnterSubmenu={(): void => {
-                if (submenuRef.current) {
-                  focusInto(submenuRef.current);
-                }
-              }}
-            />
-          )}
-        </ul>
-      )}
+      {isOpen &&
+        (search ? (
+          <div className={clsx(menuClasses, styles['picker-menu--search'])}>
+            <div className={styles['picker-search-wrap']}>
+              <label className={styles['picker-search']}>
+                <Search
+                  className={styles['picker-search-icon']}
+                  aria-hidden="true"
+                />
+                <input
+                  ref={searchRef}
+                  type="text"
+                  className={styles['picker-search-input']}
+                  value={search.value}
+                  placeholder={search.placeholder}
+                  aria-label={search.placeholder}
+                  // eslint-disable-next-line jsx-a11y/no-autofocus -- the menu opens to be searched: typing must go to the field
+                  autoFocus
+                  onChange={(e): void => search.onChange(e.target.value)}
+                  onKeyDown={onSearchKeyDown}
+                />
+              </label>
+            </div>
+            {list}
+          </div>
+        ) : (
+          list
+        ))}
       {isOpen &&
         menu &&
         expandedRow &&
@@ -341,58 +353,13 @@ export function PickerSubmenu<T extends { id: string }>({
   label,
   className,
 }: PickerSubmenuProps<T>): React.ReactElement {
-  const { menu, row, submenuRef } = anchor;
-  const [position, setPosition] = useState<{ top: number; left: number }>();
-  // Held in a ref so a caller's inline callback doesn't re-bind the listener on every render.
-  const onCloseRef = useRef(onClose);
-  onCloseRef.current = onClose;
-  const focusedRef = useRef(false);
-
-  // Portaled to the body, it sits last in the tab order: focus moves into it once it is placed, where it can take focus.
-  useEffect(() => {
-    const list = submenuRef.current;
-    if (!position || !list || focusedRef.current) {
-      return;
-    }
-    focusedRef.current = true;
-    focusInto(list);
-  }, [position, submenuRef]);
-
-  // Back to the row it opened from, and only this level closes.
-  const closeToRow = (): void => {
-    row.querySelector<HTMLElement>('button')?.focus();
-    onCloseRef.current();
-  };
-
-  // Measured before paint, and again on resize: the list's own size decides where it fits.
-  useLayoutEffect(() => {
-    const place = (): void => {
-      const el = submenuRef.current;
-      if (!el) {
-        return;
-      }
-      setPosition(
-        submenuPosition(
-          {
-            menu: menu.getBoundingClientRect(),
-            row: row.getBoundingClientRect(),
-          },
-          { width: el.offsetWidth, height: el.offsetHeight },
-          window.innerHeight,
-        ),
-      );
-    };
-
-    const close = (): void => onCloseRef.current();
-
-    place();
-    menu.addEventListener('scroll', close);
-    window.addEventListener('resize', place);
-    return (): void => {
-      menu.removeEventListener('scroll', close);
-      window.removeEventListener('resize', place);
-    };
-  }, [menu, row, submenuRef, items]);
+  const { submenuRef } = anchor;
+  const { position, closeToRow, onListScroll } = usePickerSubmenuLogic({
+    ...anchor,
+    items,
+    onClose,
+    groupLabelClass: styles['picker-group-label'],
+  });
 
   return createPortal(
     <ul
@@ -405,6 +372,7 @@ export function PickerSubmenu<T extends { id: string }>({
       style={position ?? { visibility: 'hidden' }}
       role="listbox"
       aria-label={label}
+      onScroll={onListScroll}
       onKeyDown={(e): void => {
         if (onArrowKeys(e)) {
           return;

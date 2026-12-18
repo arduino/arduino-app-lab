@@ -6,7 +6,7 @@ import {
 } from '@cloud-editor-mono/images/assets/icons';
 import clsx from 'clsx';
 import { orderBy } from 'lodash-es';
-import React, { forwardRef, useCallback } from 'react';
+import React, { forwardRef, ReactElement, useCallback, useEffect } from 'react';
 
 import {
   Flavor as SearchFlavor,
@@ -65,20 +65,22 @@ const DevicesList = forwardRef(
         query: string,
       ): ArrayElement<typeof devices>[] => {
         if (query && query.length >= MIN_QUERY_LENGTH) {
-          const filteredDevices = filterDeviceList(query, items);
-
-          onListFiltered?.();
-          return filteredDevices;
+          return filterDeviceList(query, items);
         }
 
         return items;
       },
-      [onListFiltered],
+      [],
     );
 
-    const { query, setQuery, filteredItems } = useDebouncedSearch<
-      ArrayElement<typeof devices>
-    >(devices, filterItems);
+    const { query, setQuery, filteredItems, debouncedQuery } =
+      useDebouncedSearch<ArrayElement<typeof devices>>(devices, filterItems);
+
+    // In an effect, not in filterItems: that runs during render, and on every
+    // render of a parent that passes a new devices array.
+    useEffect(() => {
+      if (debouncedQuery.length >= MIN_QUERY_LENGTH) onListFiltered?.();
+    }, [debouncedQuery, onListFiltered]);
 
     const items = ((): React.ReactNode => {
       if (
@@ -174,7 +176,7 @@ const DevicesList = forwardRef(
       }
     })();
 
-    const renderSearchField = (): JSX.Element => (
+    const renderSearchField = (): ReactElement => (
       <SearchField
         ref={searchRef}
         placeholder={formatMessage(messages.searchBarPlaceholder)}

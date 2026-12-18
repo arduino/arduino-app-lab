@@ -3,7 +3,6 @@ import { Error, Success } from '@cloud-editor-mono/images/assets/icons';
 import clsx from 'clsx';
 import {
   forwardRef,
-  Key,
   useCallback,
   useEffect,
   useImperativeHandle,
@@ -77,10 +76,6 @@ const BoardConfiguration = forwardRef((props: BoardConfigurationProps, ref) => {
     setInputBoardName(noSpaces);
   };
 
-  const handleKeyboardLayoutEnter = useCallback((): void => {
-    boardNameInputRef.current?.focus();
-  }, []);
-
   const handleBoardNameEnter = useCallback((): void => {
     if (
       inputBoardName &&
@@ -110,17 +105,11 @@ const BoardConfiguration = forwardRef((props: BoardConfigurationProps, ref) => {
           outlined
           id="keyboard-layout"
           name="keyboard-layout"
-          selectedId={inputKeyboardLayout}
           label={formatMessage(boardConfigurationMessages.keyboardLabel)}
-          disabled={setBoardConfigurationIsLoading}
-          sections={[
-            {
-              name: 'Keyboard Layout',
-              items: keyboardLayouts,
-            },
-          ]}
-          onChange={(key: Key): void => setInputKeyboardLayout(key as string)}
-          onEnter={handleKeyboardLayoutEnter}
+          isDisabled={setBoardConfigurationIsLoading}
+          items={keyboardLayouts}
+          value={inputKeyboardLayout || null}
+          onChange={(key): void => setInputKeyboardLayout(key as string)}
         />
         {setKeyboardLayoutIsError && (
           <XXSmall

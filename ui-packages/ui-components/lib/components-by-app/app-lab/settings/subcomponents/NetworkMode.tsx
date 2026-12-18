@@ -3,7 +3,7 @@ import {
   PasswordDialog,
   UseNetworkModeLogic,
 } from '@cloud-editor-mono/ui-components/lib/components-by-app/app-lab';
-import { useState } from 'react';
+import { ReactElement, useState } from 'react';
 
 import { useI18n } from '../../../shared';
 import { Toggle } from '../../essential/toggle';
@@ -18,7 +18,7 @@ export interface NetworkModeProps {
 export const NetworkMode = ({
   disabled,
   logic,
-}: NetworkModeProps): JSX.Element => {
+}: NetworkModeProps): ReactElement => {
   const { formatMessage } = useI18n();
   const [open, setOpen] = useState(false);
 

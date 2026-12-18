@@ -1,67 +1,14 @@
 import { defineMessages } from 'react-intl';
 
-export const addAppBrickDialogMessages = defineMessages({
-  dialogTitle: {
-    id: 'addAppBrick.title',
-    defaultMessage: 'Add Brick',
-    description: 'Title of add app brick dialog',
-  },
-  successTitle: {
-    id: 'addAppBrick.successTitle',
-    defaultMessage: 'Success',
-    description: 'Title shown when an app brick is successfully added',
-  },
-  successDescription: {
-    id: 'addAppBrick.successDescription',
-    defaultMessage: 'Next steps:',
-    description: 'Description shown when an app brick is successfully added',
-  },
-  successStep1: {
-    id: 'addAppBrick.successStep1',
-    defaultMessage: 'Check <bold>usage examples</bold>',
-    description: 'First step shown when an app brick is successfully added',
-  },
-  successStep2: {
-    id: 'addAppBrick.successStep2',
-    defaultMessage:
-      '<bold>Copy</bold> the code you need in <bold>main.py</bold>',
-    description: 'Second step shown when an app brick is successfully added',
-  },
-  cancelButton: {
-    id: 'addAppBrick.cancelButton',
-    defaultMessage: 'Cancel',
-    description: 'Text for cancel button in add app brick dialog',
-  },
-  confirmButton: {
-    id: 'addAppBrick.confirmButton',
-    defaultMessage: 'Add',
-    description: 'Text for confirm button in add app brick dialog',
-  },
-  checkButton: {
-    id: 'addAppBrick.checkButton',
-    defaultMessage: 'Check usage examples',
-    description: 'Text for check usage examples button in add app brick dialog',
-  },
-  createCustomBrickTitle: {
-    id: 'customBrickDialog.createCustomBrickTitle',
-    defaultMessage: 'Create custom Brick',
-    description:
-      'Text for the title of the button for creating custom brick in add app brick dialog',
-  },
-  createCustomBrickSubtitle: {
-    id: 'customBrickDialog.createCustomBrickSubtitle',
-    defaultMessage: 'Create your modular software component for your project',
-    description:
-      'Text for the subtitle of the button for creating custom brick in add app brick dialog',
-  },
+export const customBrickDialogMessages = defineMessages({
   createBrickDialogTitle: {
     id: 'customBrickDialog.createBrickDialogTitle',
-    defaultMessage: 'Create Brick',
+    defaultMessage: 'Create a custom Brick',
     description: 'Text for the title of create brick dialog',
   },
   createBrickBodyTitle: {
     id: 'customBrickDialog.createBrickBodyTitle',
-    defaultMessage: 'Give a name',
+    defaultMessage: 'Name your Brick',
     description: 'Text for the title in the body of create brick dialog',
   },
   createBrickBodyDescription: {
@@ -83,7 +30,7 @@ export const addAppBrickDialogMessages = defineMessages({
   },
   renameBrickDialogTitle: {
     id: 'customBrickDialog.renameBrickDialogTitle',
-    defaultMessage: 'Rename',
+    defaultMessage: 'Rename custom Brick',
     description: 'Text for the title of rename brick dialog',
   },
   renameBrickBodyTitle: {
@@ -94,13 +41,8 @@ export const addAppBrickDialogMessages = defineMessages({
   renameBrickBodyDescription: {
     id: 'customBrickDialog.renameBrickBodyDescription',
     defaultMessage:
-      'Renaming will update the Brick folder name and ID. Make sure to update {mainPy} to match the new name, or imports may stop working.',
+      'App Lab renames the Brick folder and updates its ID. Update the imports in main.py to the new ID, or the App stops working.',
     description: 'Text for the description in the body of rename brick dialog',
-  },
-  mainPy: {
-    id: 'customBrickDialog.mainPy',
-    defaultMessage: 'main.py',
-    description: 'Text to refer to the main.py file of the brick',
   },
   renameButton: {
     id: 'customBrickDialog.renameButton',
@@ -114,12 +56,12 @@ export const addAppBrickDialogMessages = defineMessages({
   },
   customBrickRenameInputLabel: {
     id: 'customBrickDialog.customBrickRenameInputLabel',
-    defaultMessage: 'Rename Brick',
+    defaultMessage: 'Brick name',
     description: 'Label for the input to set the new name of the brick',
   },
   customBrickId: {
     id: 'customBrickDialog.customBrickId',
-    defaultMessage: 'New ID: {brickId} (lowercase, no spaces)',
+    defaultMessage: 'New ID: {brickId}',
     description: 'Helper text for the input to set the name of the new brick',
   },
 });
@@ -205,20 +147,45 @@ export const configureAppBricksDialogMessages = defineMessages({
 });
 
 export const deleteAppBrickDialogMessages = defineMessages({
+  customBrickDialogTitle: {
+    id: 'deleteAppBrickDialog.customBrickTitle',
+    defaultMessage: 'Delete custom Brick',
+    description: 'Title shown when removing a custom Brick from an app',
+  },
   dialogTitle: {
     id: 'deleteAppBrickDialog.title',
-    defaultMessage: 'Delete Brick',
-    description: 'Title shown in the delete brick dialog',
+    defaultMessage: 'Remove Brick',
+    description: 'Title of the dialog that removes a Brick from an App',
   },
   dialogBodyTitle: {
     id: 'deleteAppBrickDialog.bodyTitle',
     defaultMessage: 'Are you sure you want to remove this Brick?',
-    description: 'Message shown in the delete brick dialog',
+    description:
+      'Question in the remove Brick dialog when the App name is not known',
   },
   dialogBodyDescription: {
     id: 'deleteAppBrickDialog.bodyDescription',
     defaultMessage: 'All the configurations will be lost',
-    description: 'Message to confirm the deletion of a brick',
+    description:
+      'Explanation in the remove Brick dialog when the App name is not known',
+  },
+  removeFromAppBodyTitle: {
+    id: 'deleteAppBrickDialog.removeFromAppBodyTitle',
+    defaultMessage: 'Remove {brickName} from {appName}?',
+    description: 'Question in the dialog that removes a Brick from an App',
+  },
+  removeFromAppBodyDescription: {
+    id: 'deleteAppBrickDialog.removeFromAppBodyDescription',
+    defaultMessage:
+      'The Brick stays on your board, but {appName} won’t use it anymore.',
+    description:
+      'Explains that removing a Brick from an App does not uninstall it from the board',
+  },
+  removeNotInstalledFromAppBodyDescription: {
+    id: 'deleteAppBrickDialog.removeNotInstalledFromAppBodyDescription',
+    defaultMessage: '{appName} won’t use it anymore.',
+    description:
+      'Explanation in the dialog that removes a Brick from an App, when the Brick is not installed on the board',
   },
   cancelButton: {
     id: 'deleteAppBrickDialog.cancelButton',
@@ -228,7 +195,13 @@ export const deleteAppBrickDialogMessages = defineMessages({
   confirmButton: {
     id: 'deleteAppBrickDialog.confirmButton',
     defaultMessage: 'Delete',
-    description: 'Label for the confirm button',
+    description: 'Label for the confirm button that deletes a custom Brick',
+  },
+  removeButton: {
+    id: 'deleteAppBrickDialog.removeButton',
+    defaultMessage: 'Remove',
+    description:
+      'Label for the confirm button that removes a Brick from an App',
   },
   customBrickBodyTitle: {
     id: 'deleteAppBrickDialog.customBrickBodyTitle',
@@ -238,8 +211,53 @@ export const deleteAppBrickDialogMessages = defineMessages({
   customBrickBodyDescription: {
     id: 'deleteAppBrickDialog.customBrickBodyDescription',
     defaultMessage:
-      'The {brickName} folder will remain, but the Brick will no longer work. You can recreate it using the same name to restore it.',
+      'The <strong>{brickName}</strong> folder stays in this App, but the Brick stops working. Create a Brick with the same name to restore it.',
     description: 'Message to confirm the deletion of a custom brick',
+  },
+});
+
+export const deleteSketchLibraryDialogMessages = defineMessages({
+  dialogTitle: {
+    id: 'deleteSketchLibraryDialog.title',
+    defaultMessage: 'Remove library',
+    description: 'Title of the dialog that removes a library from the sketch',
+  },
+  dialogBodyTitle: {
+    id: 'deleteSketchLibraryDialog.bodyTitle',
+    defaultMessage: 'Remove {libraryName}?',
+    description:
+      'Question in the dialog that removes a library from the sketch. libraryName is the library name',
+  },
+  removeFromAppBodyTitle: {
+    id: 'deleteSketchLibraryDialog.removeFromAppBodyTitle',
+    defaultMessage: 'Remove {libraryName} from {appName}?',
+    description:
+      'Question in the dialog that removes a library from the sketch of an App. libraryName is the library name, appName the App name',
+  },
+  dialogBodyDescription: {
+    id: 'deleteSketchLibraryDialog.bodyDescription',
+    defaultMessage:
+      'The sketch won’t use it anymore. If the code still includes it, the sketch won’t compile.',
+    description:
+      'Explains the effect of removing a library from the sketch, when the App name is not known',
+  },
+  removeFromAppBodyDescription: {
+    id: 'deleteSketchLibraryDialog.removeFromAppBodyDescription',
+    defaultMessage:
+      '{appName}’s sketch won’t use it anymore. If the code still includes it, the sketch won’t compile.',
+    description:
+      'Explains the effect of removing a library from the sketch of an App. appName is the App name',
+  },
+  cancelButton: {
+    id: 'deleteSketchLibraryDialog.cancelButton',
+    defaultMessage: 'Cancel',
+    description: 'Label for the cancel button',
+  },
+  removeButton: {
+    id: 'deleteSketchLibraryDialog.removeButton',
+    defaultMessage: 'Remove',
+    description:
+      'Label for the confirm button that removes a library from the sketch',
   },
 });
 
@@ -342,11 +360,12 @@ export const createAppDialogMessages = defineMessages({
     description:
       'Error message when trying to set an app name that is already used',
   },
-  appNameInvalidChars: {
-    id: 'createAppDialog.appNameInvalidChars',
+  appNameInvalid: {
+    id: 'createAppDialog.appNameInvalid',
     defaultMessage:
-      'Invalid name. Use letters, numbers, spaces, dots, dashes and underscores.',
-    description: 'Error message when app name contains invalid characters',
+      'Invalid app name. It must contain at least one letter or number.',
+    description:
+      'Error message when the board rejects an app name, for example one made only of symbols',
   },
   successCreate: {
     id: 'createAppDialog.successCreate',
@@ -405,11 +424,12 @@ export const renameAppDialogMessages = defineMessages({
     description:
       'Error message when trying to set an app name that is already used',
   },
-  appNameInvalidChars: {
-    id: 'renameAppDialog.appNameInvalidChars',
+  appNameInvalid: {
+    id: 'renameAppDialog.appNameInvalid',
     defaultMessage:
-      'Invalid name. Use letters, numbers, spaces, dots, dashes and underscores.',
-    description: 'Error message when app name contains invalid characters',
+      'Invalid app name. It must contain at least one letter or number.',
+    description:
+      'Error message when the board rejects an app name, for example one made only of symbols',
   },
   successRename: {
     id: 'renameAppDialog.successRename',
@@ -421,38 +441,6 @@ export const renameAppDialogMessages = defineMessages({
     id: 'renameAppDialog.failedRename',
     defaultMessage: 'Failed to rename App. Please try again.',
     description: 'Notification message shown when app rename fails',
-  },
-});
-
-export const addSketchLibraryDialogMessages = defineMessages({
-  dialogTitle: {
-    id: 'addSketchLibrary.title',
-    defaultMessage: 'Add sketch library',
-    description: 'Title of the library search dialog',
-  },
-  searchPlaceholder: {
-    id: 'addSketchLibrary.search',
-    defaultMessage: 'Search library',
-    description: 'Placeholder for the text input in the library search dialog',
-  },
-  noLibrariesFound: {
-    id: 'addSketchLibrary.noLibrariesFound',
-    defaultMessage: 'No libraries found',
-    description:
-      'Shown in the library search dialog when a search has no results',
-  },
-  searchError: {
-    id: 'addSketchLibrary.searchError',
-    defaultMessage:
-      'Libraries could not be loaded. Check that the board is connected to the internet, then try again.',
-    description:
-      'Shown in the library search dialog when the search request fails or gets no reply',
-  },
-  retryButton: {
-    id: 'addSketchLibrary.retry',
-    defaultMessage: 'Try again',
-    description:
-      'Button in the library search dialog that repeats a failed search',
   },
 });
 
@@ -775,6 +763,27 @@ export const importResourceDialogMessages = defineMessages({
     description:
       'Error shown when the board storage is full while importing an app',
   },
+  uploadFailedDuplicateRelease: {
+    id: 'app-lab.import-resource-dialog.upload-failed-duplicate-release',
+    defaultMessage: 'Release already exists',
+    description: 'Title shown when attempting to install a duplicate release',
+  },
+  uploadFailedDescriptionDuplicateRelease: {
+    id: 'app-lab.import-resource-dialog.upload-failed-description-duplicate-release',
+    defaultMessage: 'A release with the same name is already in your App list.',
+    description:
+      'Description shown when attempting to install a duplicate release',
+  },
+  uploadFailedRelease: {
+    id: 'app-lab.import-resource-dialog.upload-failed-release',
+    defaultMessage: 'This release is invalid',
+    description: 'Title shown when a release install fails',
+  },
+  uploadFailedDescriptionRelease: {
+    id: 'app-lab.import-resource-dialog.upload-failed-description-release',
+    defaultMessage: 'This release is broken or some configuration is missing.',
+    description: 'Description shown when a release install fails',
+  },
   uploadFailedDescriptionFile: {
     id: 'app-lab.import-resource-dialog.upload-failed-description-file',
     defaultMessage:
@@ -791,6 +800,11 @@ export const importResourceDialogMessages = defineMessages({
     id: 'app-lab.import-resource-dialog.go-to-my-app',
     defaultMessage: 'Go back to Apps',
     description: 'Button text to close error dialog',
+  },
+  okGotIt: {
+    id: 'app-lab.import-resource-dialog.ok-got-it',
+    defaultMessage: 'Ok, got it',
+    description: 'Button text to close the duplicate release dialog',
   },
   retry: {
     id: 'app-lab.import-resource-dialog.retry',
@@ -1628,7 +1642,7 @@ export const createReleaseDialogMessages = defineMessages({
   labelInfo: {
     id: 'releaseForm.labelInfo',
     defaultMessage:
-      'Add a label made of numbers or letters to identify this release.',
+      "Add a label made of numbers or letters to identify this release. Special characters aren't allowed.",
     description: 'Tooltip explaining the release label',
   },
   targetLabel: {
@@ -1709,5 +1723,228 @@ export const buildLogDialogMessages = defineMessages({
     id: 'buildLogDialog.closeButton',
     defaultMessage: 'Close',
     description: 'Label of the button that closes the build log dialog',
+  },
+});
+
+export const uninstallBrickDialogMessages = defineMessages({
+  dialogTitle: {
+    id: 'uninstallBrickDialog.title',
+    defaultMessage: 'Uninstall Brick',
+    description:
+      'Title of the dialog that confirms removing a Brick from the board',
+  },
+  bodyTitle: {
+    id: 'uninstallBrickDialog.bodyTitle',
+    defaultMessage: 'Uninstall “{brickName}”?',
+    description:
+      'Question in the dialog that confirms removing a Brick from the board',
+  },
+  bodyDescription: {
+    id: 'uninstallBrickDialog.bodyDescription',
+    defaultMessage:
+      '{usedByApps, select, true {All installed versions will be removed from the board. One or more Apps use versions of this Brick: they won’t run until you install them again.} other {All installed versions will be removed from the board.}}',
+    description:
+      'Text in the dialog that confirms removing a Brick from the board. {usedByApps} is true when one or more Apps use the Brick',
+  },
+  bodyDescriptionWithBoard: {
+    id: 'uninstallBrickDialog.bodyDescriptionWithBoard',
+    defaultMessage:
+      '{usedByApps, select, true {All installed versions will be removed from {boardName}. One or more Apps use versions of this Brick: they won’t run until you install them again.} other {All installed versions will be removed from {boardName}.}}',
+    description:
+      'Text in the dialog that confirms removing a Brick from the board. {boardName} is the name the user gave the board. {usedByApps} is true when one or more Apps use the Brick',
+  },
+  bodyDescriptionWithSize: {
+    id: 'uninstallBrickDialog.bodyDescriptionWithSize',
+    defaultMessage:
+      '{usedByApps, select, true {All installed versions will be removed from {boardName} ({size}). One or more Apps use versions of this Brick: they won’t run until you install them again.} other {All installed versions will be removed from {boardName} ({size}).}}',
+    description:
+      'Text in the dialog that confirms removing a Brick from the board. {size} is the total size of the installed versions. {boardName} is the board name, or "the board"',
+  },
+  theBoard: {
+    id: 'uninstallBrickDialog.theBoard',
+    defaultMessage: 'the board',
+    description: 'Used for {boardName} when the board has no name',
+  },
+  cancelButton: {
+    id: 'uninstallBrickDialog.cancelButton',
+    defaultMessage: 'Cancel',
+    description: 'Label for the cancel button',
+  },
+  confirmButton: {
+    id: 'uninstallBrickDialog.confirmButton',
+    defaultMessage: 'Uninstall Brick',
+    description: 'Label for the button that removes the Brick from the board',
+  },
+});
+
+export const brickVersionDialogMessages = defineMessages({
+  cancelButton: {
+    id: 'brickVersionDialog.cancelButton',
+    defaultMessage: 'Cancel',
+    description: 'Label for the cancel button in the Brick version dialogs',
+  },
+});
+
+export const pinBrickVersionDialogMessages = defineMessages({
+  dialogTitle: {
+    id: 'pinBrickVersionDialog.title',
+    defaultMessage: 'Pin a version',
+    description: 'Title of the dialog that pins an App to one Brick version',
+  },
+  bodyTitle: {
+    id: 'pinBrickVersionDialog.bodyTitle',
+    defaultMessage: 'Pin “{brickName}” {version} in {appName}?',
+    description: 'Question in the dialog that pins an App to one Brick version',
+  },
+  bodyDescription: {
+    id: 'pinBrickVersionDialog.bodyDescription',
+    defaultMessage:
+      'From now on {appName} stays on {version} and won’t get new versions of this Brick.',
+    description: 'Text in the dialog that pins an App to one Brick version',
+  },
+  willInstall: {
+    id: 'pinBrickVersionDialog.willInstall',
+    defaultMessage: '{version} will be installed.',
+    description:
+      'First sentence of the pin dialog when the version is not on the board',
+  },
+  pinButton: {
+    id: 'pinBrickVersionDialog.pinButton',
+    defaultMessage: 'Pin {version}',
+    description: 'Button that pins the App to the version',
+  },
+  installAndPinButton: {
+    id: 'pinBrickVersionDialog.installAndPinButton',
+    defaultMessage: 'Install and pin',
+    description:
+      'Button that installs the version on the board, then pins the App to it',
+  },
+});
+
+export const useLatestBrickVersionDialogMessages = defineMessages({
+  dialogTitle: {
+    id: 'useLatestBrickVersionDialog.title',
+    defaultMessage: 'Always use the latest version',
+    description:
+      'Title of the dialog that moves an App from a pinned Brick version to Latest',
+  },
+  bodyTitle: {
+    id: 'useLatestBrickVersionDialog.bodyTitle',
+    defaultMessage: 'Always use the latest version of “{brickName}”?',
+    description: 'Question in the dialog that moves an App to Latest',
+  },
+  bodyDescription: {
+    id: 'useLatestBrickVersionDialog.bodyDescription',
+    defaultMessage:
+      'You’ll always use the latest installed version of this Brick.',
+    description: 'Text in the dialog that moves an App to Latest',
+  },
+  confirmButton: {
+    id: 'useLatestBrickVersionDialog.confirmButton',
+    defaultMessage: 'Use latest version',
+    description: 'Button that moves the App to Latest',
+  },
+});
+
+export const uninstallBrickVersionDialogMessages = defineMessages({
+  dialogTitle: {
+    id: 'uninstallBrickVersionDialog.title',
+    defaultMessage: 'Uninstall a version',
+    description:
+      'Title of the dialog that removes one Brick version from the board',
+  },
+  bodyTitle: {
+    id: 'uninstallBrickVersionDialog.bodyTitle',
+    defaultMessage: 'Uninstall “{brickName}” {version}?',
+    description:
+      'Question in the dialog that removes one Brick version from the board',
+  },
+  usedDescription: {
+    id: 'uninstallBrickVersionDialog.usedDescription',
+    defaultMessage:
+      'One or more Apps use this version: they won’t run until you install it again or pick another version.{hasSize, select, true { You free {size} on {boardName}.} other {}}',
+    description:
+      'Text when Apps use the version. {size} is the size on the board, {boardName} the board name. hasSize is false when the size is unknown',
+  },
+  notUsedDescription: {
+    id: 'uninstallBrickVersionDialog.notUsedDescription',
+    defaultMessage:
+      'No App uses this version.{hasSize, select, true { You free {size} on {boardName}.} other {}} You can install it again later.',
+    description:
+      'Text when no App uses the version. hasSize is false when the size is unknown',
+  },
+  unknownUsageDescription: {
+    id: 'uninstallBrickVersionDialog.unknownUsageDescription',
+    defaultMessage:
+      'An App that uses this version won’t run until you install it again or pick another version.{hasSize, select, true { You free {size} on {boardName}.} other {}}',
+    description:
+      'Text when it is not known which Apps use the version. hasSize is false when the size is unknown',
+  },
+  lastVersionDescription: {
+    id: 'uninstallBrickVersionDialog.lastVersionDescription',
+    defaultMessage:
+      '{usedByApps, select, true {This is the last installed version: the Brick will be removed from {boardName}{hasSize, select, true { ({size})} other {}}. One or more Apps use this Brick: they won’t run until you install it again.} other {This is the last installed version: the Brick will be removed from {boardName}{hasSize, select, true { ({size})} other {}}.}}',
+    description:
+      'Text when the version is the last one installed. {size} is the size on the board, {boardName} the board name. The usedByApps branch adds the warning when Apps use the version. hasSize is false when the size is unknown',
+  },
+  theBoard: {
+    id: 'uninstallBrickVersionDialog.theBoard',
+    defaultMessage: 'the board',
+    description: 'Used for {boardName} when the board has no name',
+  },
+  confirmButton: {
+    id: 'uninstallBrickVersionDialog.confirmButton',
+    defaultMessage: 'Uninstall',
+    description: 'Button that removes the version from the board',
+  },
+});
+
+export const installBrickDialogMessages = defineMessages({
+  title: {
+    id: 'installBrickDialog.title',
+    defaultMessage: '{brickName} {version}',
+    description:
+      'Title of the dialog shown on Add for a Brick that is not on the board. {version} is the version that Install puts on the board',
+  },
+  byline: {
+    id: 'installBrickDialog.byline',
+    defaultMessage: 'by <strong>{author}</strong>',
+    description: 'Second line of the dialog title: the Brick author',
+  },
+  bylineWithLicense: {
+    id: 'installBrickDialog.bylineWithLicense',
+    defaultMessage: 'by <strong>{author}</strong> · License: {license}',
+    description:
+      'Second line of the dialog title: the Brick author and its license',
+  },
+  communityBadge: {
+    id: 'installBrickDialog.communityBadge',
+    defaultMessage: 'Community',
+    description: 'Badge next to the title for a Brick not made by Arduino',
+  },
+  description: {
+    id: 'installBrickDialog.description',
+    defaultMessage:
+      'This Brick isn’t on your board yet. In order to add it to your App, you need to download and install it on your board first.',
+    description:
+      'Text of the dialog shown on Add for a Brick that is not on the board',
+  },
+  communityNotice: {
+    id: 'installBrickDialog.communityNotice',
+    defaultMessage:
+      'This Brick is provided and maintained by a third party, not Arduino, and is provided “AS IS” and “AS AVAILABLE” under its own open-source license. Arduino performs limited checks but does not guarantee its functionality or security. For support, contact the author. See the <link>Arduino Brick Registry README</link> for additional disclaimers and terms.',
+    description:
+      'Info box in the dialog for a Brick not made by Arduino. <link> wraps the name of the document it opens',
+  },
+  cancelButton: {
+    id: 'installBrickDialog.cancelButton',
+    defaultMessage: 'Cancel',
+    description: 'Button that closes the dialog and adds nothing',
+  },
+  installButton: {
+    id: 'installBrickDialog.installButton',
+    defaultMessage: 'Install',
+    description:
+      'Button that installs the Brick on the board, then adds it to the App',
   },
 });

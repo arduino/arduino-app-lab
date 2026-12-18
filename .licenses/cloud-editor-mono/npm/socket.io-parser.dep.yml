@@ -1,16 +1,16 @@
 ---
 name: socket.io-parser
-version: 3.3.6
+version: 4.2.7
 type: npm
 summary: socket.io protocol parser
-homepage:
+homepage: https://github.com/socketio/socket.io/tree/main/packages/socket.io-client#readme
 license: mit
 licenses:
 - sources: LICENSE
   text: |
     (The MIT License)
 
-    Copyright (c) 2014 Guillermo Rauch <guillermo@learnboost.com>
+    Copyright (c) 2014-present Guillermo Rauch and Socket.IO contributors
 
     Permission is hereby granted, free of charge, to any person obtaining a copy of
     this software and associated documentation files (the 'Software'), to deal in

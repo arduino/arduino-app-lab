@@ -102,8 +102,8 @@ describe('ProviderCredentials', () => {
 
     await waitFor(() => expect(notify).toHaveBeenCalledTimes(1));
     const [message, kind] = notify.mock.calls[0];
-    expect(message).toContain('could not be checked');
-    expect(kind).toBe('success');
+    expect(message).toContain('checked when you send your first message');
+    expect(kind).toBe('warning');
   });
 
   it('says a checked key was checked', async () => {

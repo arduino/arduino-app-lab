@@ -60,7 +60,7 @@ func (m *WatchManager) runRemoteInotify(ctx context.Context, conn remote.RemoteC
 		}
 		if s == surfaceApp {
 			if !treeWithinLimits(lister, p) {
-				runtime.LogInfof(m.ctx, "[watcher] app %q exceeds watch limits (>%d files or >%d dirs); not watching", p, maxWatchedFiles, maxRecursiveDirs)
+				runtime.LogWarningf(m.ctx, "[watcher] app %q exceeds watch limits (>%d files or >%d dirs); not watching", p, maxWatchedFiles, maxRecursiveDirs)
 				continue
 			}
 			recursivePaths = append(recursivePaths, p)

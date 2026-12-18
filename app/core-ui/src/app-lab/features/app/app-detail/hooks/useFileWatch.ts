@@ -259,7 +259,9 @@ export function useFileWatch({
       }
     });
 
-    return () => unsubscribe();
+    return () => {
+      unsubscribe();
+    };
   }, [
     appId,
     appPath,

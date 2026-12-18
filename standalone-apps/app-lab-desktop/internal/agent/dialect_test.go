@@ -234,18 +234,54 @@ func TestAnEngineWithoutASessionEnvelopeNamesItsConfigVariable(t *testing.T) {
 }
 
 // Both engines must be told the same two things; one delivery losing one of them is silent.
-func TestBothEnginesAreToldTheOutputStyleAndTheBoard(t *testing.T) {
-	const board = "Arduino VentunoQ"
-	meta := claudeSessionMeta(nil, board, SessionWorkspace{AppID: "user:blink", Name: "Blink"})
-	prompt, ok := meta["systemPrompt"].(map[string]any)
-	if !ok {
-		t.Fatal("claude meta carries no systemPrompt")
+// An engine told by neither channel runs every session against the whole mirror, and nothing notices.
+func TestEveryEngineIsToldWhichAppTheSessionIsFor(t *testing.T) {
+	ws := SessionWorkspace{AppID: "user:blink", Name: "Blink"}
+	for _, id := range airuntime.SupportedAgents() {
+		d, err := DialectFor(id)
+		if err != nil {
+			t.Fatalf("%s: %v", id, err)
+		}
+		if d.SessionMeta != nil {
+			continue // the envelope carries it, and TestEveryEngineIsToldTheOutputStyleAndTheBoard reads it
+		}
+		if d.PromptFocus == nil {
+			t.Errorf("%s: no session envelope and no PromptFocus, so no session is ever scoped to its app", id)
+			continue
+		}
+		if focus := d.PromptFocus(ws); !strings.Contains(focus, ws.AppID) {
+			t.Errorf("%s: its focus paragraph does not name the app: %q", id, focus)
+		}
 	}
-	claudeText := asString(prompt["append"])
-	_, data := openCodeInstructions(LaunchInput{BoardName: board})
-	openCodeText := string(data)
+}
 
-	for name, text := range map[string]string{"claude": claudeText, "opencode": openCodeText} {
+func TestEveryEngineIsToldTheOutputStyleAndTheBoard(t *testing.T) {
+	const board = "Arduino VentunoQ"
+	ws := SessionWorkspace{AppID: "user:blink", Name: "Blink"}
+	// Built from the registry: an engine told by neither channel would otherwise just not be checked.
+	texts := map[string]string{}
+	for _, id := range airuntime.SupportedAgents() {
+		d, err := DialectFor(id)
+		if err != nil {
+			t.Fatalf("%s: %v", id, err)
+		}
+		switch {
+		case d.SessionMeta != nil:
+			prompt, ok := d.SessionMeta(nil, board, ws)["systemPrompt"].(map[string]any)
+			if !ok {
+				t.Fatalf("%s: its session envelope carries no systemPrompt", id)
+			}
+			texts[string(id)] = asString(prompt["append"])
+		case d.LaunchInstructions != nil:
+			_, data := d.LaunchInstructions(LaunchInput{BoardName: board})
+			texts[string(id)] = string(data)
+		default:
+			t.Errorf("%s: neither a session envelope nor an instruction file, so nothing tells it anything", id)
+		}
+	}
+	claudeText := texts[string(airuntime.AgentClaude)]
+
+	for name, text := range texts {
 		if !strings.Contains(text, "Output style for the Arduino App Lab assistant UI") {
 			t.Errorf("%s: the chat output style is missing, so it would narrate every step", name)
 		}
@@ -292,6 +328,118 @@ func TestOpenCodeLaunchConfigDeniesTheEngineToolsWithNoBoardServer(t *testing.T)
 	}
 	if _, ok := cfg.Permission[openCodeToolName(boardMCPServerName, "*")]; ok {
 		t.Error("board tools were gated for a board server that does not exist")
+	}
+}
+
+// Codex's own tools would act on the user's computer outside App Lab's prompt, and its MCP bearer must never sit in the config.
+func TestCodexLaunchConfigKeepsTheEngineOffTheHost(t *testing.T) {
+	raw, err := codexLaunchConfig(LaunchInput{MCPServers: []MCPServer{{
+		URL: "http://127.0.0.1:1/mcp", Token: "bearer-secret",
+		ReadOnlyTools: []string{"apps_list", "checkout_read", "board_exec"}, CallTimeout: 12 * time.Minute,
+	}}})
+	if err != nil {
+		t.Fatalf("codexLaunchConfig: %v", err)
+	}
+	if strings.Contains(raw, "bearer-secret") {
+		t.Fatal("the bearer is written into the config; Codex must only be told the variable that holds it")
+	}
+	var cfg struct {
+		Features    map[string]bool           `json:"features"`
+		ProjectDocs *int                      `json:"project_doc_max_bytes"`
+		MCP         map[string]map[string]any `json:"mcp_servers"`
+	}
+	if err := json.Unmarshal([]byte(raw), &cfg); err != nil {
+		t.Fatalf("not valid JSON: %v", err)
+	}
+	for _, f := range []string{"shell_tool", "unified_exec", "view_image", "computer_use", "browser_use", "plugins", "hooks", "apps"} {
+		if on, set := cfg.Features[f]; !set || on {
+			t.Errorf("feature %s must be set to false, got %v (set: %v)", f, on, set)
+		}
+	}
+	if cfg.ProjectDocs == nil || *cfg.ProjectDocs != 0 {
+		t.Error("project_doc_max_bytes must be 0: an AGENTS.md the agent writes into the mirror would become its instructions")
+	}
+	server := cfg.MCP[boardMCPServerName]
+	if server["bearer_token_env_var"] != boardMCPTokenEnv {
+		t.Errorf("bearer_token_env_var = %v, want %s", server["bearer_token_env_var"], boardMCPTokenEnv)
+	}
+	if server["tool_timeout_sec"] != float64(720) {
+		t.Errorf("tool_timeout_sec = %v, want 720: board_exec runs longer than the engine's own limit", server["tool_timeout_sec"])
+	}
+	tools, _ := server["tools"].(map[string]any)
+	if _, ok := tools["board_exec"]; ok {
+		t.Error("board_exec is auto-approved")
+	}
+	if read, _ := tools["checkout_read"].(map[string]any); read["approval_mode"] != "approve" {
+		t.Errorf("checkout_read = %v, want approval_mode \"approve\": \"auto\" asks for a tool with no read-only annotation", tools["checkout_read"])
+	}
+}
+
+// The adapter's default mode approves on the user's behalf and "Full access" never asks: Codex must start in, and stay in, the one that asks.
+func TestCodexOffersOnlyTheModeThatAsks(t *testing.T) {
+	env := codexEnv(LaunchInput{MCPServers: []MCPServer{{Token: "bearer-secret"}}})
+	if env["INITIAL_AGENT_MODE"] != codexAskMode || env[boardMCPTokenEnv] != "bearer-secret" {
+		t.Errorf("launch env = %v", env)
+	}
+	modes := codexDialect.offeredModes([]AgentMode{{ID: "read-only"}, {ID: "agent"}, {ID: "agent-full-access"}})
+	if len(modes) != 1 || modes[0].ID != codexAskMode {
+		t.Errorf("offered modes = %+v, want only %s", modes, codexAskMode)
+	}
+	for _, m := range []string{"agent", "agent-full-access"} {
+		if got, ok := codexDialect.fallbackMode(m); !ok || got != codexAskMode {
+			t.Errorf("a session in %s must move to %s, got %q, %v", m, codexAskMode, got, ok)
+		}
+	}
+	if _, ok := codexDialect.fallbackMode(codexAskMode); ok {
+		t.Error("a session already in the offered mode was moved")
+	}
+	if _, ok := openCodeDialect.fallbackMode("plan"); ok {
+		t.Error("an engine with no list must keep every mode it advertises")
+	}
+	if !codexDialect.MCPInLaunchConfig || !codexDialect.NoFileReader {
+		t.Error("Codex takes its board server from the config and reads files through the checkout tools")
+	}
+	// Measured live: without these its permission card shows no arguments and an early Stop is lost.
+	if !codexDialect.AsksWithoutArguments || !codexDialect.DropsEarlyCancel {
+		t.Error("Codex's permission request carries no arguments and it drops an early cancel")
+	}
+	if !codexDialect.ArchivesOnDelete || claudeDialect.ArchivesOnDelete || openCodeDialect.ArchivesOnDelete {
+		t.Error("only Codex's session/delete archives the chat, so only Codex deletes through its CLI")
+	}
+}
+
+// Only Codex's modes are narrowed: Claude keeps every mode its adapter offers, Auto included.
+func TestClaudeOffersEveryModeItsAdapterOffers(t *testing.T) {
+	advertised := []AgentMode{{ID: "auto"}, {ID: "default"}, {ID: "acceptEdits"}, {ID: "plan"}, {ID: "dontAsk"}, {ID: "bypassPermissions"}}
+	modes := claudeDialect.offeredModes(advertised)
+	if len(modes) != len(advertised) {
+		t.Fatalf("offered modes = %+v, want all of %+v", modes, advertised)
+	}
+	for i, m := range advertised {
+		if modes[i] != m {
+			t.Errorf("offered mode %d = %+v, want %+v", i, modes[i], m)
+		}
+		if !claudeDialect.offersMode(m.ID) {
+			t.Errorf("set_mode would refuse %s", m.ID)
+		}
+		if got, ok := claudeDialect.fallbackMode(m.ID); ok {
+			t.Errorf("a session in %s would be moved to %s", m.ID, got)
+		}
+	}
+}
+
+// No card asks before a Codex file edit, so its paragraph must not promise one: Codex told a user App Lab would ask.
+func TestCodexIsNotToldThatAppLabConfirmsItsEdits(t *testing.T) {
+	ws := SessionWorkspace{AppID: "dXNlcjpibGluaw", Name: "Blink"}
+	codex, others := codexDialect.PromptFocus(ws), openCodeDialect.PromptFocus(ws)
+	if strings.Contains(codex, "App Lab asks the user to confirm anything") {
+		t.Errorf("Codex's paragraph promises a confirmation it never gets: %q", codex)
+	}
+	if !strings.Contains(codex, "ask the user in the chat first") || !strings.HasPrefix(codex, focusParagraph) {
+		t.Errorf("Codex's paragraph = %q, want the chat rule, after the opening the replay cuts at", codex)
+	}
+	if !strings.Contains(others, "App Lab asks the user to confirm anything that lands outside \"Blink\"") {
+		t.Errorf("the other engines' paragraph changed: %q", others)
 	}
 }
 

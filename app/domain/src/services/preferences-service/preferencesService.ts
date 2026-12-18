@@ -117,9 +117,8 @@ async function getDefaultPreferences(): Promise<PreferencesMap> {
   const defaultPreferencesKeys = Object.keys(defaultPreferences);
   const defaultPreferencesValues = Object.values(defaultPreferences);
 
-  const preferredValues: ValueOf<typeof defaultPreferences>[] = await getMany(
-    defaultPreferencesKeys,
-  );
+  const preferredValues: (ValueOf<typeof defaultPreferences> | undefined)[] =
+    await getMany(defaultPreferencesKeys);
 
   preferredValues.forEach((value, index) => {
     const preferenceId = defaultPreferencesKeys[index] as Preferences;

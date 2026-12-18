@@ -1,5 +1,5 @@
 import clsx from 'clsx';
-import { useContext } from 'react';
+import { ReactElement, useContext } from 'react';
 
 import { Button, ButtonType } from '../../../essential/button';
 import { useI18n } from '../../../i18n/useI18n';
@@ -9,7 +9,7 @@ import { messages } from './messages';
 import styles from './settings.module.scss';
 import { sections as renderSections, settingsItems } from './settingsSpec';
 
-const SettingsContent = (): JSX.Element => {
+const SettingsContent = (): ReactElement => {
   const { restorePreferences, handleOptOut, hiddenSections } =
     useContext(SettingsContext);
   const { formatMessage } = useI18n();

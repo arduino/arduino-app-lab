@@ -22,6 +22,8 @@ export type RuntimeActions = {
   ) => void;
   stopAction: (app: AppDetailedInfo) => void;
   swapAction: (app: AppDetailedInfo) => void;
+  // Applies the changes made since the app started, through the daemon's restart.
+  reloadAction: (app: AppDetailedInfo) => void;
   resetCurrentAction: () => void;
   currentAction: Action | null;
   currentActionStatus: ActionStatus;

@@ -1,7 +1,7 @@
 import 'fake-indexeddb/auto';
 
 import * as IDB from 'idb-keyval';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { OPEN_FILES_KEY, OpenFilesStore } from '../../common/hooks/files';
 import {
@@ -228,5 +228,73 @@ describe('patchOpenFilesEntry', () => {
     ]);
 
     expect(Object.keys((await read()) ?? {}).sort()).toEqual(['a-S']);
+  });
+});
+
+describe('first access of a launch', () => {
+  const launch = async (): Promise<typeof import('./openFilesStore')> => {
+    vi.resetModules();
+    return import('./openFilesStore');
+  };
+
+  it('drops the Brick tabs the previous launch saved and keeps the rest', async () => {
+    await seed({
+      'app-a-SERIAL1': {
+        items: ['brick-a', 'README.md'],
+        selected: 'brick-a',
+        panes: {
+          A: {
+            items: ['brick-a', 'README.md'],
+            selected: 'brick-a',
+            markdownByFileId: { 'README.md': false },
+            brickTabByFileId: { 'brick-a': 'versions' },
+          },
+          B: {
+            items: ['brick-b'],
+            selected: 'brick-b',
+            brickTabByFileId: { 'brick-b': 'examples' },
+          },
+        },
+        isSplit: true,
+      },
+      'app-b-SERIAL1': item('b'),
+    });
+
+    const store = await launch();
+    const entry = await store.getOpenFilesEntry('app-a-SERIAL1');
+
+    expect(entry).toEqual({
+      items: ['brick-a', 'README.md'],
+      selected: 'brick-a',
+      panes: {
+        A: {
+          items: ['brick-a', 'README.md'],
+          selected: 'brick-a',
+          markdownByFileId: { 'README.md': false },
+        },
+        B: { items: ['brick-b'], selected: 'brick-b' },
+      },
+      isSplit: true,
+    });
+    expect((await read())?.['app-b-SERIAL1']).toEqual(item('b'));
+  });
+
+  it('keeps a Brick tab saved later in the same launch', async () => {
+    const store = await launch();
+    await store.patchOpenFilesEntry('app-a-SERIAL1', () => ({
+      items: ['brick-a'],
+      selected: 'brick-a',
+      panes: {
+        A: {
+          items: ['brick-a'],
+          selected: 'brick-a',
+          brickTabByFileId: { 'brick-a': 'versions' },
+        },
+      },
+    }));
+
+    const entry = await store.getOpenFilesEntry('app-a-SERIAL1');
+
+    expect(entry?.panes?.A.brickTabByFileId).toEqual({ 'brick-a': 'versions' });
   });
 });

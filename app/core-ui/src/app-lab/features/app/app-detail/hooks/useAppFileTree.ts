@@ -43,6 +43,7 @@ type UseAppFileTreeReturn = {
   fileTree?: TreeNode[];
   rootFailed: boolean;
   listFailure?: ListFailure;
+  expandedDirs: string[];
   findFileNode: (path: string) => FileNode | undefined;
   expandDir: (dir: string) => void;
   collapseDir: (dir: string) => void;
@@ -336,6 +337,7 @@ export function useAppFileTree({
     fileTree,
     rootFailed: !!listErrors[expandedDirs.indexOf(ROOT_DIR)],
     listFailure,
+    expandedDirs,
     findFileNode,
     expandDir,
     collapseDir,

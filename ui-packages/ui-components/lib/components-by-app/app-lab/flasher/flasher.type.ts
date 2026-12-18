@@ -7,6 +7,9 @@ export type FlasherLogic = () => {
   setFlashing: (value: boolean) => void;
   setSucceeded: (value: boolean | null) => void;
   close: () => void;
+  // False when leaving the flasher is not allowed: the board runs an R0 image
+  // and must be updated.
+  canExit: boolean;
   getCurrentImage: () => Promise<OSImageRelease>;
   listAvailableImages: () => Promise<OSImageRelease[]>;
   getAvailableFreeSpace: () => Promise<number>;

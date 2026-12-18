@@ -1,6 +1,9 @@
 import {
+  AppLabBrickApi,
   AppLabBrickAudio,
+  AppLabBrickConnectivity,
   AppLabBrickMiscellaneous,
+  AppLabBrickSensor,
   AppLabBrickStorage,
   AppLabBrickText,
   AppLabBrickUi,
@@ -28,6 +31,13 @@ const BrickIcon: React.FC<BrickIconProps> = (props: BrickIconProps) => {
       case 'image':
       case 'video':
         return AppLabBrickVision;
+      case 'api':
+      case 'location':
+        return AppLabBrickApi;
+      case 'sensor':
+        return AppLabBrickSensor;
+      case 'cloud':
+        return AppLabBrickConnectivity;
       default:
         return AppLabBrickMiscellaneous;
     }

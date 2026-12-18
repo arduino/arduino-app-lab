@@ -1,16 +1,16 @@
 ---
 name: engine.io-client
-version: 3.5.6
+version: 6.6.8
 type: npm
 summary: Client for the realtime Engine
-homepage: https://github.com/socketio/engine.io-client
+homepage: https://github.com/socketio/socket.io/tree/main/packages/engine.io-client#readme
 license: mit
 licenses:
 - sources: LICENSE
   text: |
     (The MIT License)
 
-    Copyright (c) 2014-2015 Automattic <dev@cloudup.com>
+    Copyright (c) 2014-present Guillermo Rauch and Socket.IO contributors
 
     Permission is hereby granted, free of charge, to any person obtaining
     a copy of this software and associated documentation files (the
@@ -31,5 +31,5 @@ licenses:
     TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
     SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 - sources: README.md
-  text: MIT - Copyright (c) 2014 Automattic, Inc.
+  text: "[MIT](https://github.com/socketio/socket.io/blob/main/packages/engine.io-client/LICENSE)"
 notices: []

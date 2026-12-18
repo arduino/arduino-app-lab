@@ -1,0 +1,26 @@
+// Ends where the header content ends: the header has a 16px right padding.
+.notice {
+  align-self: stretch;
+  margin-right: 16px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px;
+  border-radius: 8px;
+  background-color: var(--feedback-warning-selected);
+}
+
+// warning.svg has no inner padding, so it is drawn at 14px in a 16px box.
+.icon {
+  flex-shrink: 0;
+  width: 14px;
+  height: 14px;
+  margin: 1px;
+  color: var(--feedback-warning-default);
+}
+
+.text {
+  flex: 1;
+  min-width: 0;
+  color: var(--feedback-warning-strong);
+}

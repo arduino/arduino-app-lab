@@ -1,5 +1,3 @@
-import { DropdownMenuSectionType } from '../../../essential/dropdown-menu';
-
 export type NetworkItem = string;
 
 export enum SecurityProtocols {
@@ -19,11 +17,6 @@ export enum WiFiConnectionErrorCode {
   IncorrectPassword = 'ERR_WIFI_INCORRECT_PASSWORD',
   ConnectionFailed = 'ERR_WIFI_CONNECTION_FAILED',
 }
-
-export type SecurityProtocolSection = DropdownMenuSectionType<
-  SecurityProtocols,
-  string
->;
 
 export type UseNetworkLogic = () => {
   networkList: NetworkItem[];

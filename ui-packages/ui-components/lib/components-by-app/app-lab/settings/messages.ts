@@ -308,6 +308,13 @@ export const osMessages = defineMessages({
     description:
       'Message providing information about installing a different OS image',
   },
+  installOsImageInfoVentunoQ: {
+    id: 'appLabSettings.os.installOsImageInfoVentunoQ',
+    defaultMessage:
+      'Reinstall your current OS or change to a different version. Remember to backup your personal data first.',
+    description:
+      'Message providing information about installing a different OS image on the Ventuno Q, which cannot keep personal data when flashed',
+  },
   flashBoard: {
     id: 'appLabSettings.os.flashBoard',
     defaultMessage: 'Flash board',

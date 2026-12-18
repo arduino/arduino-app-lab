@@ -4,6 +4,7 @@ import {
 } from '@cloud-editor-mono/images/assets/icons';
 import { useNavigate } from '@tanstack/react-router';
 import clsx from 'clsx';
+import { ReactElement } from 'react';
 
 import { useI18n } from '../../../../i18n/useI18n';
 import {
@@ -26,7 +27,7 @@ export interface BottomProps {
 export const Bottom = ({
   initials,
   activeItemId,
-}: BottomProps): JSX.Element => {
+}: BottomProps): ReactElement => {
   const { formatMessage } = useI18n();
   const navigate = useNavigate();
 

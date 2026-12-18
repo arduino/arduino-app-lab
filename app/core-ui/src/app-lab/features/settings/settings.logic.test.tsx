@@ -6,7 +6,7 @@ import {
   RenderHookResult,
   waitFor,
 } from '@testing-library/react';
-import { PropsWithChildren } from 'react';
+import { PropsWithChildren, ReactElement } from 'react';
 import { IntlProvider } from 'react-intl';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -92,7 +92,7 @@ const hwStatus: HwStatus = {
   ],
 };
 
-const wrapper = ({ children }: PropsWithChildren): JSX.Element => (
+const wrapper = ({ children }: PropsWithChildren): ReactElement => (
   <QueryClientProvider
     client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
   >

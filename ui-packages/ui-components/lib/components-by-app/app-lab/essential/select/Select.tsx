@@ -1,210 +1,136 @@
-import { CaretDown, Checkmark } from '@cloud-editor-mono/images/assets/icons';
+import {
+  CaretDown,
+  Checkmark,
+  Error as ErrorIcon,
+} from '@cloud-editor-mono/images/assets/icons';
 import clsx from 'clsx';
-import React, {
-  forwardRef,
-  useEffect,
-  useImperativeHandle,
-  useRef,
-  useState,
-} from 'react';
-import { MessageDescriptor } from 'react-intl';
+import { ReactElement, ReactNode } from 'react';
+import {
+  Button,
+  composeRenderProps,
+  Label,
+  ListBox,
+  ListBoxItem,
+  Select as AriaSelect,
+  SelectProps as AriaSelectProps,
+  SelectValue,
+} from 'react-aria-components';
 
-import { DropdownMenuButton } from '../../../../essential/dropdown-menu';
-import { DropdownMenuButtonProps } from '../../../../essential/dropdown-menu/DropdownMenuButton';
-import { Input, InputStyle, InputSurface } from '../../../../essential/input';
-import { useI18n } from '../../../../i18n/useI18n';
+import { InputSurface } from '../../../../essential/input/input.type';
+import { Text, TextSize } from '../../../../typography';
+import menuStyles from '../menu/menu.module.scss';
+import { Popover } from '../popover';
 import styles from './select.module.scss';
 
-type SelectProps<T, L extends MessageDescriptor | string> = Pick<
-  DropdownMenuButtonProps<T, L>,
-  'sections'
-> & {
-  id?: string;
-  name?: string;
-  // Overrides the label looked up from `selectedId`; required when the selection is not one of `sections`.
-  displayValue?: string;
-  selectedId?: T;
+export type SelectItem = {
+  id: string;
+  label: string;
+};
+
+export interface SelectProps
+  extends Omit<AriaSelectProps<SelectItem>, 'children' | 'items'> {
+  items: SelectItem[];
   label?: string;
-  disabled?: boolean;
+  size?: 'default' | 'small';
   outlined?: boolean;
   surface?: InputSurface;
   rounded?: boolean;
   error?: Error;
-  onChange: NonNullable<DropdownMenuButtonProps<T, L>['onAction']>;
-  onEnter?: () => void;
+  renderValue?: (item: SelectItem) => ReactNode;
+  renderLabel?: (item: SelectItem) => ReactNode;
+  triggerId?: string;
+  menuTitle?: string;
+  popoverClassName?: string;
+}
 
-  classes?: {
-    container?: string;
-    disabled?: string;
-    open?: string;
-    input?: string;
-    inputLabel?: string;
-    dropdownMenu?: string;
-    dropdownMenuButton?: string;
-    dropdownMenuButtonWrapper?: string;
-    dropdownMenuIcon?: string;
-  };
-};
-
-export const Select = forwardRef(
-  <T, L extends MessageDescriptor | string>(
-    props: SelectProps<T, L>,
-    ref: React.ForwardedRef<HTMLDivElement | null>,
-  ) => {
-    const [open, setOpen] = useState(false);
-    const inputRef = useRef<HTMLDivElement | null>(null);
-    const { formatMessage } = useI18n();
-
-    useImperativeHandle(ref, () => inputRef.current!);
-
-    useEffect(() => {
-      if (!open) return;
-      function handleClickOutside(event: MouseEvent): void {
-        if (
-          inputRef.current &&
-          !inputRef.current.contains(event.target as Node)
-        ) {
-          setOpen(false);
-        }
-      }
-
-      document.addEventListener('click', handleClickOutside);
-      return (): void => {
-        document.removeEventListener('click', handleClickOutside);
-      };
-    }, [open]);
-
-    const {
-      id,
-      name,
-      displayValue,
-      selectedId,
-      label,
-      disabled,
-      outlined,
-      surface = 'baseline',
-      rounded,
-      error,
-      onChange,
-      onEnter,
-      sections,
-      classes,
-    } = props;
-
-    const toggleOpen = (): void => {
-      if (!disabled) {
-        setOpen((prev) => !prev);
-      }
-    };
-
-    const selectedLabel = sections
-      .flatMap((section) => section.items)
-      .find((item) => item.id === selectedId)?.label;
-    const value =
-      displayValue ??
-      (selectedLabel === undefined
-        ? ''
-        : typeof selectedLabel === 'string'
-        ? selectedLabel
-        : formatMessage(selectedLabel));
-
-    const markedSections =
-      selectedId === undefined
-        ? sections
-        : sections.map((section) => ({
-            ...section,
-            items: section.items.map((item) =>
-              item.id === selectedId
-                ? {
-                    ...item,
-                    itemClassName: clsx(
-                      item.itemClassName,
-                      styles['dropdown-menu-item--selected'],
-                    ),
-                    labelSuffix: (
-                      <>
-                        {item.labelSuffix}
-                        <Checkmark aria-hidden="true" />
-                      </>
-                    ),
-                  }
-                : item,
-            ),
-          }));
-
-    return (
-      <div
-        ref={inputRef}
-        role="button"
-        tabIndex={0}
-        className={clsx(styles['container'], classes?.container, {
-          [styles['disabled']]: disabled,
-          [styles['open']]: open,
-          [styles.outlined]: outlined,
+export const Select = ({
+  items,
+  label,
+  size = 'default',
+  outlined = false,
+  surface = 'baseline',
+  rounded = false,
+  error,
+  renderValue,
+  renderLabel,
+  triggerId,
+  menuTitle,
+  popoverClassName,
+  className,
+  placeholder = '',
+  ...props
+}: SelectProps): ReactElement => (
+  <AriaSelect
+    {...props}
+    placeholder={placeholder}
+    isInvalid={!!error || props.isInvalid}
+    className={composeRenderProps(className, (cls) =>
+      clsx(
+        styles['select'],
+        {
+          [styles['small']]: size === 'small',
+          [styles['outlined']]: outlined,
           [styles['on-below-1']]: !outlined && surface === 'below-1',
-          [styles.rounded]: rounded,
-          [styles['has-error']]: !!error,
-          [classes?.disabled || '']: disabled,
-          [classes?.open || '']: open,
-        })}
-        onClick={toggleOpen}
-        onKeyUp={toggleOpen}
+          [styles['rounded']]: rounded,
+          [styles['has-label']]: !!label,
+        },
+        cls,
+      ),
+    )}
+  >
+    {label && <Label className={styles['label']}>{label}</Label>}
+    <Button id={triggerId} className={styles['trigger']}>
+      <SelectValue<SelectItem> className={styles['value']}>
+        {({ selectedItem, defaultChildren }): ReactNode =>
+          selectedItem && renderValue
+            ? renderValue(selectedItem)
+            : defaultChildren
+        }
+      </SelectValue>
+      <CaretDown aria-hidden="true" className={styles['caret']} />
+    </Button>
+    {error && (
+      <Text size={TextSize.XXXSmall} semibold className={styles['error']}>
+        <ErrorIcon aria-hidden="true" className={styles['error-icon']} />
+        {error.message}
+      </Text>
+    )}
+    <Popover
+      className={clsx(styles['popover'], popoverClassName)}
+      offset={4}
+      maxHeight={200}
+    >
+      {menuTitle && <div className={menuStyles['header']}>{menuTitle}</div>}
+      <ListBox
+        items={items}
+        className={clsx(menuStyles['menu'], menuStyles['small'])}
       >
-        <Input
-          inputStyle={InputStyle.AppLab}
-          id={id}
-          type="text"
-          readOnly
-          name={name}
-          value={value}
-          onClick={toggleOpen}
-          onChange={onChange}
-          onEnter={onEnter}
-          label={label}
-          error={error}
-          classes={{
-            input: clsx(styles['input'], classes?.input),
-            inputLabel: clsx(styles['input-label'], classes?.inputLabel),
-          }}
-        />
-        <DropdownMenuButton
-          isOpen={open && !disabled}
-          disabled={disabled}
-          sections={markedSections}
-          classes={{
-            dropdownMenu: clsx(styles['dropdown-menu'], classes?.dropdownMenu),
-            dropdownMenuButton: clsx(
-              styles['dropdown-menu-button'],
-              classes?.dropdownMenuButton,
-            ),
-            dropdownMenuButtonWrapper: clsx(
-              styles['dropdown-menu-button-wrapper'],
-              classes?.dropdownMenuButtonWrapper,
-            ),
-            dropdownMenuPopover: styles['dropdown-menu-popover'],
-            dropdownMenuItem: styles['dropdown-menu-item'],
-          }}
-          useStaticPosition={false}
-          onAction={(key): void => {
-            setOpen(false);
-            onChange(key);
-          }}
-          buttonChildren={
-            <CaretDown
-              className={clsx(
-                styles['dropdown-menu-icon'],
-                classes?.dropdownMenuIcon,
-                {
-                  [styles['dropdown-menu-icon--open']]: open,
-                },
-              )}
-              onClick={toggleOpen}
-            />
-          }
-        />
-      </div>
-    );
-  },
+        {(item): ReactElement => (
+          <ListBoxItem
+            id={item.id}
+            textValue={item.label}
+            className={clsx(menuStyles['item'], styles['item'])}
+          >
+            {({ isSelected }): ReactElement => (
+              <>
+                <span className={menuStyles['text']}>
+                  <span
+                    className={clsx(menuStyles['label'], styles['label-text'])}
+                  >
+                    {renderLabel ? renderLabel(item) : item.label}
+                  </span>
+                </span>
+                {isSelected && (
+                  <Checkmark
+                    aria-hidden="true"
+                    className={menuStyles['icon']}
+                  />
+                )}
+              </>
+            )}
+          </ListBoxItem>
+        )}
+      </ListBox>
+    </Popover>
+  </AriaSelect>
 );
-
-Select.displayName = 'Select';

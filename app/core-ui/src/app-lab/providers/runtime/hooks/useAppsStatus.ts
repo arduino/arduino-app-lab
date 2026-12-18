@@ -23,6 +23,7 @@ type UseAppsStatus = () => {
   defaultApp?: AppDetailedInfo;
   failedApp?: AppDetailedInfo;
   runningApp?: AppDetailedInfo;
+  appsUpdatedAt?: number;
 };
 
 const useAppsStatus: UseAppsStatus = function (): ReturnType<UseAppsStatus> {
@@ -37,7 +38,7 @@ const useAppsStatus: UseAppsStatus = function (): ReturnType<UseAppsStatus> {
 
   const queryClient = useQueryClient();
 
-  const { data: apps } = useQuery({
+  const { data: apps, dataUpdatedAt: appsUpdatedAt } = useQuery({
     queryKey: [BoardScopedQuery.LIST_MY_APPS],
 
     queryFn: () => {
@@ -157,7 +158,13 @@ const useAppsStatus: UseAppsStatus = function (): ReturnType<UseAppsStatus> {
     return apps?.filter((app) => app.id) as AppDetailedInfo[];
   }, [apps]);
 
-  return { apps: filteredApps, defaultApp, failedApp, runningApp };
+  return {
+    apps: filteredApps,
+    defaultApp,
+    failedApp,
+    runningApp,
+    appsUpdatedAt,
+  };
 };
 
 export default useAppsStatus;

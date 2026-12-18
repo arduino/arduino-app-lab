@@ -1,9 +1,9 @@
 ---
 name: vscode-languageserver-protocol
-version: 3.18.3
+version: 3.18.6
 type: npm
 summary: VSCode Language Server Protocol implementation
-homepage:
+homepage: https://github.com/microsoft/vscode-languageserver-node/tree/main/protocol
 license: mit
 licenses:
 - sources: License.txt

@@ -18,6 +18,11 @@ export enum AppAction {
   Delete = 'DELETE',
 }
 
+export enum AppNameError {
+  InUse = 'IN_USE',
+  Invalid = 'INVALID',
+}
+
 export type AppTitleLogic = () => {
   app: AppDetailedInfo | undefined;
   appStatus?: AppStatus;
@@ -25,7 +30,7 @@ export type AppTitleLogic = () => {
   createReleaseDisabledReason?: string;
   name: string;
   editing: boolean;
-  hasError: boolean;
+  nameError?: AppNameError;
   defaultApp?: AppDetailedInfo;
   setAsDefaultApp?: (isSelected: boolean) => Promise<void>;
   openApp?: (app: AppDetailedInfo) => void;

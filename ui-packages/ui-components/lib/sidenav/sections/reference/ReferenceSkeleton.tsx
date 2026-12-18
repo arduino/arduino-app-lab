@@ -1,7 +1,9 @@
+import { ReactElement } from 'react';
+
 import { Skeleton } from '../../../skeleton';
 import styles from './reference.module.scss';
 
-export function ReferenceSkeleton(): JSX.Element {
+export function ReferenceSkeleton(): ReactElement {
   return (
     <>
       {[...Array(3)].map((_, i) => (

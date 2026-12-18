@@ -7,8 +7,11 @@ export enum BoardScopedQuery {
   GET_BRICK_DETAILS = 'get-brick-details',
   GET_BRICK_API_DOCS = 'get-brick-api-docs',
   GET_BRICK_EXAMPLES = 'get-brick-examples',
+  GET_BRICK_README = 'get-brick-readme',
   GET_BRICK_INSTANCE = 'get-brick-instance',
   APP_BRICKS = 'app-bricks',
+  BRICK_RELEASES = 'brick-releases',
+  APP_BRICK_VERSION = 'app-brick-version',
   // files / libraries living on the board
   APP_DIR = 'app-dir',
   APP_DEFAULT_FILE = 'app-default-file',

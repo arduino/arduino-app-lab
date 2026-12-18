@@ -4,6 +4,7 @@ package agent
 import (
 	"context"
 	"errors"
+	"fmt"
 	"io"
 	"log/slog"
 	"regexp"
@@ -11,6 +12,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"time"
 
 	acp "github.com/coder/acp-go-sdk"
 )
@@ -71,8 +73,6 @@ func (c *sdkConn) SetMCPServers(servers []MCPServer) {
 }
 
 func (c *sdkConn) SetDialect(d Dialect) {
-	c.mu.Lock()
-	defer c.mu.Unlock()
 	c.dialect = d
 }
 
@@ -203,7 +203,40 @@ func (c *sdkConn) NewSession(ctx context.Context, cwd string, ws SessionWorkspac
 	sid := SessionID(resp.SessionId)
 	c.rememberSession(sid, cwd, ws)
 	c.armFocus(sid, ws) // new session only: a loaded one replays the paragraph with its history
-	return c.sessionResult(sid, resp.ConfigOptions, resp.Modes), nil
+	res := c.sessionResult(sid, resp.ConfigOptions, resp.Modes)
+	if err := c.keepOfferedMode(ctx, sid, &res); err != nil {
+		return NewSessionResult{}, err
+	}
+	return res, nil
+}
+
+// keepOfferedMode moves a session the engine opened in a mode App Lab does not offer onto one it does.
+func (c *sdkConn) keepOfferedMode(ctx context.Context, sid SessionID, res *NewSessionResult) error {
+	want, ok := c.dialect.fallbackMode(res.CurrentModeID)
+	if !ok {
+		return nil
+	}
+	if err := c.SetMode(ctx, sid, want); err != nil {
+		return fmt.Errorf("agent: put the session in mode %q: %w", want, err)
+	}
+	res.CurrentModeID = want
+	return nil
+}
+
+// restoreMode puts a session the engine moved to a mode App Lab does not offer back on one it does.
+func (c *sdkConn) restoreMode(sid SessionID, current string) {
+	want, ok := c.dialect.fallbackMode(current)
+	if !ok {
+		return
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel()
+	if err := c.SetMode(ctx, sid, want); err != nil {
+		slog.Warn("[modes] could not put a session back in an offered mode", "session", string(sid), "err", err)
+		return
+	}
+	// Neither adapter announces a mode the client set, so the picker hears it from here.
+	c.handler.HandleUpdate(sid, Update{Type: "mode_change", ModeID: want})
 }
 
 // workspaceDir resolves the mirror directory of a session's workspace app; "" when there is none, which leaves every call in scope.
@@ -369,6 +402,7 @@ func (c *sdkConn) sessionResult(sid SessionID, configOptions []acp.SessionConfig
 		res.CurrentModeID = string(sel.CurrentValue)
 		res.Modes = toAgentModesFromOptions(sel.Options)
 	}
+	res.Modes = c.dialect.offeredModes(res.Modes)
 	// Diagnostic: which models the adapter advertised — spots an intermittently missing one (cold catalog after first login).
 	slog.Info("[models] advertised at session open", "session", string(sid), "current", res.CurrentModelID, "count", len(res.Models), "ids", modelIDs(res.Models))
 	return res
@@ -384,7 +418,7 @@ func (c *sdkConn) ListSessions(ctx context.Context, cwd string) ([]SessionSummar
 			return nil, err
 		}
 		for _, s := range resp.Sessions {
-			out = append(out, SessionSummary{ID: string(s.SessionId), Title: strDeref(s.Title), UpdatedAt: strDeref(s.UpdatedAt)})
+			out = append(out, SessionSummary{ID: string(s.SessionId), Title: listedTitle(strDeref(s.Title)), UpdatedAt: strDeref(s.UpdatedAt)})
 		}
 		if resp.NextCursor == nil || *resp.NextCursor == "" {
 			break
@@ -392,6 +426,15 @@ func (c *sdkConn) ListSessions(ctx context.Context, cwd string) ([]SessionSummar
 		cursor = resp.NextCursor
 	}
 	return out, nil
+}
+
+// listedTitle is a session title without what App Lab added to the first prompt: an engine that names the chat after it (Codex) sends that text too.
+func listedTitle(title string) string {
+	title = typedText(title)
+	if i := strings.Index(title, "\n\n"); i >= 0 {
+		title = title[:i]
+	}
+	return strings.TrimSpace(title)
 }
 
 // toAgentModes flattens the ACP session modes to AgentModes.
@@ -519,7 +562,11 @@ func (c *sdkConn) LoadSession(ctx context.Context, sid SessionID, cwd string, ws
 		return NewSessionResult{}, err
 	}
 	c.rememberSession(sid, cwd, ws)
-	return c.sessionResult(sid, resp.ConfigOptions, resp.Modes), nil
+	res := c.sessionResult(sid, resp.ConfigOptions, resp.Modes)
+	if err := c.keepOfferedMode(ctx, sid, &res); err != nil {
+		return NewSessionResult{}, err
+	}
+	return res, nil
 }
 
 // focusFor peeks, not drains, so a prompt that never lands keeps it for the retry; a command keeps it too, as the engine runs the command instead of sending the text.
@@ -606,6 +653,9 @@ func (c *sdkConn) SetModel(ctx context.Context, sid SessionID, modelID string) e
 
 // SetMode switches the session's operating mode via session/set_mode (ACP first-class session modes).
 func (c *sdkConn) SetMode(ctx context.Context, sid SessionID, modeID string) error {
+	if !c.dialect.offersMode(modeID) {
+		return fmt.Errorf("agent: mode %q is not offered", modeID)
+	}
 	_, err := c.conn.SetSessionMode(ctx, acp.SetSessionModeRequest{
 		SessionId: acp.SessionId(sid),
 		ModeId:    acp.SessionModeId(modeID),
@@ -623,21 +673,29 @@ func (c *sdkConn) SessionUpdate(_ context.Context, n acp.SessionNotification) er
 		return nil
 	}
 	sid := SessionID(n.SessionId)
+	if u.Type == "message_chunk" && c.isTransportNotice(u.Delta) {
+		slog.Info("[chat] engine transport notice left out of the reply", "session", string(sid), "text", strings.TrimSpace(u.Delta))
+		return nil
+	}
+	if u.Type == "mode_change" && !c.dialect.offersMode(u.ModeID) {
+		go c.restoreMode(sid, u.ModeID)
+		return nil
+	}
 	if c.noResponseAfterInterrupt(sid, u) {
 		return nil
 	}
 	c.markOutsideWorkspace(sid, u.ToolCall)
 	if c.asksWithoutArguments() {
 		if tc := n.Update.ToolCall; tc != nil {
-			c.calls.announce(sid, string(tc.ToolCallId), tc.RawInput, string(tc.Status))
+			c.calls.announce(sid, string(tc.ToolCallId), tc.Title, mcpCallArguments(tc.RawInput), string(tc.Status))
 		}
 		if tcu := n.Update.ToolCallUpdate; tcu != nil {
-			c.calls.announce(sid, string(tcu.ToolCallId), tcu.RawInput, toolStatus(tcu.Status))
+			c.calls.announce(sid, string(tcu.ToolCallId), strDeref(tcu.Title), mcpCallArguments(tcu.RawInput), toolStatus(tcu.Status))
 		}
 	}
 	// A tool call is announced bare, so the row is judged again on the update; only a true ever travels, so a thinner update cannot clear the badge.
 	if tcu := n.Update.ToolCallUpdate; tcu != nil {
-		tc := &ToolCall{ID: string(tcu.ToolCallId), Input: tcu.RawInput, Paths: locationPaths(tcu.Locations)}
+		tc := &ToolCall{ID: string(tcu.ToolCallId), Input: mcpCallArguments(tcu.RawInput), Paths: callPaths(tcu.Locations, tcu.Content)}
 		if tcu.Title != nil {
 			tc.Title = *tcu.Title
 		}
@@ -704,6 +762,9 @@ func (c *sdkConn) addAnnouncedArguments(ctx context.Context, req PermissionReque
 		return
 	}
 	announced, ok := c.calls.wait(ctx, req.SessionID, tc.ID)
+	if tc.Title == "" {
+		tc.Title = c.calls.title(req.SessionID, tc.ID)
+	}
 	if !ok {
 		slog.Warn("[permission] the call's arguments never arrived; asking without them", "tool", tc.Title, "session", string(req.SessionID))
 		return
@@ -714,9 +775,11 @@ func (c *sdkConn) addAnnouncedArguments(ctx context.Context, req PermissionReque
 }
 
 func (c *sdkConn) asksWithoutArguments() bool {
-	c.mu.Lock()
-	defer c.mu.Unlock()
 	return c.dialect.AsksWithoutArguments
+}
+
+func (c *sdkConn) isTransportNotice(text string) bool {
+	return c.dialect.TransportNotice != nil && c.dialect.TransportNotice(text)
 }
 
 // engineAnswer downgrades "Always allow" to a one-off: the engine's own rule is per tool for the whole session, so the scoped decision stays here (a reject is forwarded as chosen).
@@ -966,7 +1029,7 @@ func toUpdate(u acp.SessionUpdate) (Update, bool) {
 		return Update{Type: "tool_call", ToolCall: toToolCall(u.ToolCall)}, true
 	case u.ToolCallUpdate != nil:
 		tc := u.ToolCallUpdate
-		return Update{Type: "tool_call_update", ID: string(tc.ToolCallId), Status: toolStatus(tc.Status), Output: contentText(tc.Content), Input: tc.RawInput}, true
+		return Update{Type: "tool_call_update", ID: string(tc.ToolCallId), Status: toolStatus(tc.Status), Output: contentText(tc.Content), Input: mcpCallArguments(tc.RawInput)}, true
 	case u.Plan != nil:
 		return Update{Type: "checklist", Checklist: toChecklist(u.Plan.Entries)}, true
 	case u.ConfigOptionUpdate != nil:
@@ -1100,16 +1163,45 @@ func toolStatus(s *acp.ToolCallStatus) string {
 	return string(*s)
 }
 
+// mcpCallArguments unwraps Codex's MCP call input, {server, tool, arguments}, so the arguments sit where every engine puts them.
+func mcpCallArguments(raw any) any {
+	m, ok := raw.(map[string]any)
+	if !ok || len(m) != 3 {
+		return raw
+	}
+	args, isArgs := m["arguments"].(map[string]any)
+	_, isServer := m["server"].(string)
+	_, isTool := m["tool"].(string)
+	if !isArgs || !isServer || !isTool {
+		return raw
+	}
+	return args
+}
+
 func toToolCall(tc *acp.SessionUpdateToolCall) *ToolCall {
 	out := &ToolCall{
 		ID:     string(tc.ToolCallId),
 		Title:  tc.Title,
 		Kind:   string(tc.Kind),
-		Status: string(tc.Status), // value here; the *Update variant is a pointer (see toolStatus)
-		Input:  tc.RawInput,       // the tool's arguments, shown in the card
+		Status: string(tc.Status),             // value here; the *Update variant is a pointer (see toolStatus)
+		Input:  mcpCallArguments(tc.RawInput), // the tool's arguments, shown in the card
 	}
-	out.Paths = locationPaths(tc.Locations)
+	out.Paths = callPaths(tc.Locations, tc.Content)
 	return out
+}
+
+// callPaths lists the files a call touches: its locations, else the paths of its diffs, which is all Codex sends for an edit.
+func callPaths(locations []acp.ToolCallLocation, content []acp.ToolCallContent) []string {
+	if paths := locationPaths(locations); len(paths) > 0 {
+		return paths
+	}
+	var paths []string
+	for _, c := range content {
+		if c.Diff != nil && strings.TrimSpace(c.Diff.Path) != "" {
+			paths = append(paths, c.Diff.Path)
+		}
+	}
+	return paths
 }
 
 // locationPaths lists the files a call declares it touches: the permission mapper decides whether to prompt, this one whether to badge.
@@ -1136,9 +1228,9 @@ func toToolCallRef(tc acp.ToolCallUpdate) *ToolCall {
 		out.Status = string(*tc.Status)
 	}
 	if tc.RawInput != nil {
-		out.Input = tc.RawInput // the tool's arguments (e.g. Bash {command}), so the permission dialog can show what will run
+		out.Input = mcpCallArguments(tc.RawInput) // the tool's arguments (e.g. Bash {command}), so the permission dialog can show what will run
 	}
-	out.Paths = locationPaths(tc.Locations)
+	out.Paths = callPaths(tc.Locations, tc.Content)
 	return out
 }
 

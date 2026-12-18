@@ -1,4 +1,4 @@
-import { FunctionComponent, SVGProps } from 'react';
+import { FunctionComponent, ReactElement, SVGProps } from 'react';
 
 import {
   customIcons,
@@ -56,7 +56,7 @@ export function FileIcon({
   fill,
   style,
   ...svgProps
-}: FileIconProps): JSX.Element {
+}: FileIconProps): ReactElement {
   const Icon = resolveFileIconComponent(fileName);
   const resolvedFill = fill ?? resolveFill(fileName);
   return (

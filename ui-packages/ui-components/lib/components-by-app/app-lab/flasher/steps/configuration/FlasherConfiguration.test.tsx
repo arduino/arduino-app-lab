@@ -76,12 +76,10 @@ const renderStep = (overrides: Partial<Props> = {}): Props => {
   return props;
 };
 
-const versionField = (): HTMLInputElement => {
-  const input = document.querySelector<HTMLInputElement>(
-    'input[name="image-version"]',
-  );
-  if (!input) throw new Error('version field not rendered');
-  return input;
+const versionText = (): string => {
+  const value = document.querySelector('#image-version [data-rac]');
+  if (!value) throw new Error('version field not rendered');
+  return value.textContent ?? '';
 };
 
 // Queried by text rather than by role: most calls sit inside a `waitFor`, and
@@ -100,9 +98,7 @@ describe('FlasherConfiguration', () => {
   it('offers the latest image and lets the user change it when several are available', async () => {
     const props = renderStep();
 
-    await waitFor(() =>
-      expect(versionField().value).toBe('20250301-3 (Latest)'),
-    );
+    await waitFor(() => expect(versionText()).toBe('20250301-3 (Latest)'));
     expect(screen.getByText('Change')).toBeTruthy();
     await waitFor(() => expect(flashButton().disabled).toBe(false));
 
@@ -110,12 +106,35 @@ describe('FlasherConfiguration', () => {
     expect(props.onConfirm).toHaveBeenCalledWith(latest, true);
   });
 
+  it('starts one flash on a double click, before any progress event', async () => {
+    const props = renderStep();
+
+    await waitFor(() => expect(flashButton().disabled).toBe(false));
+
+    fireEvent.click(flashButton());
+    fireEvent.click(flashButton());
+    expect(props.onConfirm).toHaveBeenCalledTimes(1);
+    expect(flashButton().disabled).toBe(true);
+  });
+
+  it('starts one flash when two clicks arrive before a render', async () => {
+    const props = renderStep();
+
+    await waitFor(() => expect(flashButton().disabled).toBe(false));
+
+    act(() => {
+      flashButton().click();
+      flashButton().click();
+    });
+    expect(props.onConfirm).toHaveBeenCalledTimes(1);
+  });
+
   it('selects the only image and hides Change when just one is offered', async () => {
     renderStep({
       listAvailableImages: vi.fn().mockResolvedValue([older]),
     });
 
-    await waitFor(() => expect(versionField().value).toBe('20250201-2'));
+    await waitFor(() => expect(versionText()).toBe('20250201-2'));
     expect(screen.queryByText('Change')).toBeNull();
     await waitFor(() => expect(flashButton().disabled).toBe(false));
   });
@@ -125,7 +144,7 @@ describe('FlasherConfiguration', () => {
       listAvailableImages: vi.fn().mockResolvedValue([]),
     });
 
-    await waitFor(() => expect(versionField().value).toBe('20250101-1'));
+    await waitFor(() => expect(versionText()).toBe('20250101-1'));
     expect(screen.queryByText('Change')).toBeNull();
     expect(flashButton().disabled).toBe(true);
 
@@ -138,7 +157,7 @@ describe('FlasherConfiguration', () => {
       listAvailableImages: vi.fn().mockRejectedValue(new Error('offline')),
     });
 
-    await waitFor(() => expect(versionField().value).toBe('20250101-1'));
+    await waitFor(() => expect(versionText()).toBe('20250101-1'));
     expect(flashButton().disabled).toBe(true);
   });
 
@@ -148,15 +167,13 @@ describe('FlasherConfiguration', () => {
       listAvailableImages: vi.fn().mockReturnValue(list.promise),
     });
 
-    await waitFor(() => expect(versionField().value).toBe('20250101-1'));
+    await waitFor(() => expect(versionText()).toBe('20250101-1'));
     expect(flashButton().disabled).toBe(true);
 
     await act(async () => {
       list.resolve([older, latest]);
     });
-    await waitFor(() =>
-      expect(versionField().value).toBe('20250301-3 (Latest)'),
-    );
+    await waitFor(() => expect(versionText()).toBe('20250301-3 (Latest)'));
     await waitFor(() => expect(flashButton().disabled).toBe(false));
   });
 
@@ -166,14 +183,12 @@ describe('FlasherConfiguration', () => {
       getCurrentImage: vi.fn().mockReturnValue(current.promise),
     });
 
-    await waitFor(() =>
-      expect(versionField().value).toBe('20250301-3 (Latest)'),
-    );
+    await waitFor(() => expect(versionText()).toBe('20250301-3 (Latest)'));
 
     await act(async () => {
       current.resolve(installed);
     });
-    expect(versionField().value).toBe('20250301-3 (Latest)');
+    expect(versionText()).toBe('20250301-3 (Latest)');
   });
 
   it('treats an empty installed version as unknown', async () => {
@@ -184,13 +199,13 @@ describe('FlasherConfiguration', () => {
     });
 
     await act(() => new Promise((resolve) => setTimeout(resolve, 0)));
-    expect(versionField().value).toBe('');
+    expect(versionText()).toBe('');
 
     await act(async () => {
       list.resolve([]);
     });
     await waitFor(() => expect(flashButton().disabled).toBe(true));
-    expect(versionField().value).toBe('');
+    expect(versionText()).toBe('');
   });
 
   it('offers to keep data when the image supports it', async () => {

@@ -2,7 +2,7 @@
 # golang images set GOTOOLCHAIN=local, so an older image refuses to build rather than fetch a
 # newer toolchain. check_go_toolchain.sh (next to this file) enforces the pair on every PR and
 # before every local .deb build.
-FROM golang:1.26.3 AS go
+FROM golang:1.27.4 AS go
 
 ARG BINARY_NAME
 RUN test -n "${BINARY_NAME}" || (echo "Error: BINARY_NAME is not set" && exit 1)

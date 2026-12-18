@@ -1,7 +1,7 @@
-@use "../../../../public/shared.module.scss";
+@use '../../../../public/shared.module.scss';
 
 .container {
-  color: #dae3e3;
+  color: var(--text-default);
   height: 100%;
   width: 100%;
   overflow-y: auto;
@@ -14,4 +14,95 @@
   // top/tail spacing sits inside the scroller so the scrollbar still runs edge to edge
   padding-top: 16px;
   padding-bottom: 16px;
+
+  &.flat {
+    gap: 0;
+  }
+}
+
+.action-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  padding-right: 7px;
+
+  > button {
+    flex: 1;
+    min-width: 0;
+    padding-block: 6px;
+    border: 0;
+    background: transparent;
+  }
+
+  &:hover,
+  &:has(:focus-visible) {
+    background: var(--component-bg-hover);
+
+    > button {
+      background: transparent;
+    }
+  }
+  &.selected {
+    background: var(--component-bg-below-1);
+    border-color: var(--border-accent);
+
+    > button {
+      border: 0;
+    }
+  }
+
+  &:has(:focus-visible) {
+    outline: 2px solid var(--border-selected);
+    outline-offset: -2px;
+  }
+
+  > button:focus-visible,
+  &.selected > button:focus-visible {
+    outline: none;
+  }
+
+  .row-actions {
+    position: absolute;
+    right: 7px;
+    flex: none;
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .row-status {
+    flex: none;
+  }
+
+  &:hover .row-status,
+  &:has(:focus-visible) .row-status {
+    display: none;
+  }
+
+  &:hover .row-actions,
+  &:has(:focus-visible) .row-actions,
+  &:has(.row-actions [aria-busy='true']) .row-actions {
+    position: static;
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  // A running action stays in view when the pointer leaves the row.
+  &:has(.row-actions [aria-busy='true']) .row-status {
+    display: none;
+  }
+}
+
+@media (hover: none) {
+  .action-row .row-status {
+    display: none;
+  }
+
+  .action-row .row-actions {
+    position: static;
+    opacity: 1;
+    pointer-events: auto;
+  }
 }

@@ -1,5 +1,5 @@
 import { ArduinoRoundLogo } from '@cloud-editor-mono/images/assets/icons';
-import { useContext } from 'react';
+import { ReactElement, useContext } from 'react';
 
 import { Button } from '../../../essential/button';
 import { useI18n } from '../../../i18n/useI18n';
@@ -35,7 +35,7 @@ const DetectedNone: React.FC<DetectedNoneProps> = (
     ? DetectedNoneReason.NoAgent
     : DetectedNoneReason.NoDevices;
 
-  const Image = ((): JSX.Element => {
+  const Image = ((): ReactElement => {
     switch (reason) {
       case DetectedNoneReason.NoDevices:
         return <DeviceListItem deviceListModality={null} key={'one'} />;
@@ -44,7 +44,7 @@ const DetectedNone: React.FC<DetectedNoneProps> = (
     }
   })();
 
-  const Body = ((): JSX.Element => {
+  const Body = ((): ReactElement => {
     switch (reason) {
       case DetectedNoneReason.NoDevices:
         return (

@@ -14,11 +14,10 @@ download_vscode_web() {
         fi
 
         if check_version "$folder" "vscode-web" "$VSCODE_WEB_VERSION"; then
-            warn "vscode web servers ${VSCODE_WEB_VERSION} already exist for ${folder}, skipping..."
             return
         fi
 
-        info "Installing vscode-langservers-extracted ${VSCODE_WEB_VERSION} for ${folder}..."
+        mark_work
         local INSTALL_DIR="${BIN_DIR}/${folder}/vscode-web"
         
         rm -rf "$INSTALL_DIR"
@@ -29,7 +28,7 @@ download_vscode_web() {
             create_node_wrapper "$INSTALL_DIR" "vscode-${server}-language-server" "node_modules/vscode-langservers-extracted/bin/vscode-${server}-language-server" "../node/node" "$folder"
         done
 
-        archive_asset "$INSTALL_DIR" "vscode-web-bundle" "$folder"
+        archive_asset "$INSTALL_DIR" "vscode-web-bundle" "$folder" || return 1
 
         cleanup_asset "$INSTALL_DIR" "vscode-web-bundle" "$folder"
         

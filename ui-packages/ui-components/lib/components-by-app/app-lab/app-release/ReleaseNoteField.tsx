@@ -1,3 +1,4 @@
+import { Input, InputStyle } from '../../../essential/input';
 import styles from './release-note-field.module.scss';
 
 export interface ReleaseNoteFieldProps {
@@ -23,12 +24,12 @@ export const ReleaseNoteField: React.FC<ReleaseNoteFieldProps> = ({
           <span className={styles['label-optional']}>{optionalLabel}</span>
         ) : null}
       </label>
-      <textarea
+      <Input
         id={id}
-        className={styles['editor']}
+        inputStyle={InputStyle.AppLab}
+        multiline
         value={value}
-        rows={4}
-        onChange={(e): void => onChange(e.target.value)}
+        onChange={onChange}
       />
     </div>
   );

@@ -1,3 +1,4 @@
+import { ReactElement } from 'react';
 import { MessageDescriptor } from 'react-intl';
 
 import {
@@ -41,7 +42,7 @@ type AssociationNodeButton<K extends keyof ToolbarClickHandlerDictionary> = (
   formatMessage: FormatMessage,
   onClickHandler: ToolbarClickHandlerDictionary[K],
   boardBubbleBadgeNumber: number,
-  renderPopover?: () => JSX.Element | null,
+  renderPopover?: () => ReactElement | null,
 ) => React.ReactNode;
 
 type OpenSerialMonitorButton<K extends keyof ToolbarClickHandlerDictionary> = (
@@ -70,7 +71,7 @@ type GenericHandler<K extends keyof ToolbarClickHandlerDictionary> = (
   onClickHandler: ToolbarClickHandlerDictionary[K],
   busyState?: ToolbarBusyState,
   commandsState?: ToolbarCommandsState,
-  renderPopover?: () => JSX.Element | null,
+  renderPopover?: () => ReactElement | null,
 ) => React.ReactNode;
 
 export type ToolbarClickHandlerDictionary = {

@@ -6,3 +6,12 @@ export function plainModelId(model: {
 }): string {
   return model.id_decoded || model.id;
 }
+
+// The opaque form a current daemon gives a plain id: base64url, unpadded.
+export function encodeModelId(plainId: string): string {
+  const binary = String.fromCharCode(...new TextEncoder().encode(plainId));
+  return btoa(binary)
+    .replace(/\+/g, '-')
+    .replace(/\//g, '_')
+    .replace(/=+$/, '');
+}

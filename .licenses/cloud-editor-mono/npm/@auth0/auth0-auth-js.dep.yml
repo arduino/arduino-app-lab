@@ -1,6 +1,6 @@
 ---
 name: "@auth0/auth0-auth-js"
-version: 1.13.0
+version: 1.18.0
 type: npm
 summary: Auth0 Authentication Client for JavaScript runtimes.
 homepage: https://github.com/auth0/auth0-auth-js#readme

@@ -1,7 +1,7 @@
+import { HIDE_NETWORK_BOARD_SINCE } from '@cloud-editor-mono/core-ui/app-lab/constants';
 import { get, set } from '@cloud-editor-mono/core-ui/app-lab/persistent-store';
 import { Board } from '@cloud-editor-mono/ui-components/lib/components-by-app/app-lab';
 
-const LAST_SEEN_USB_BOARD_KEY = 'last-seen-usb-board';
 const IGNORE_NETWORK_BOARD_AFTER_USB_DISCOVER_MS = 70_000;
 
 export const filterBoards = async (boards: Board[]): Promise<Board[]> => {
@@ -28,20 +28,23 @@ export const filterBoards = async (boards: Board[]): Promise<Board[]> => {
     (board) => board.connectionType === 'USB',
   );
   for (const board of usbConnectedBoards) {
-    await set(`${LAST_SEEN_USB_BOARD_KEY}-${board.serial}`, Date.now());
+    await set(`${HIDE_NETWORK_BOARD_SINCE}-${board.serial}`, Date.now());
   }
 
-  // filter out Network-connected board when board has been USB-connected in the last NETWORK_IGNORE_AFTER_USB_MS
+  // filter out Network-connected board when board has been USB-connected (by serial), or lost (by address), in the
+  // last IGNORE_NETWORK_BOARD_AFTER_USB_DISCOVER_MS
   const filtered: Board[] = [];
   for (const board of deduplicated) {
     if (board.connectionType === 'Network') {
-      const lastSeenUsbBoard = await get(
-        `${LAST_SEEN_USB_BOARD_KEY}-${board.serial}`,
-      );
+      const hiddenSince = await Promise.all([
+        get(`${HIDE_NETWORK_BOARD_SINCE}-${board.serial}`),
+        get(`${HIDE_NETWORK_BOARD_SINCE}-${board.address}`),
+      ]);
       if (
-        !lastSeenUsbBoard ||
-        Date.now() - lastSeenUsbBoard >
-          IGNORE_NETWORK_BOARD_AFTER_USB_DISCOVER_MS
+        hiddenSince.every(
+          (at) =>
+            !at || Date.now() - at > IGNORE_NETWORK_BOARD_AFTER_USB_DISCOVER_MS,
+        )
       ) {
         filtered.push(board);
       }

@@ -55,6 +55,26 @@ func TestBuildIsolatedEnvInjection(t *testing.T) {
 	}
 }
 
+// Codex's adapter takes the injected key only when asked to sign in; the other adapters read theirs by themselves.
+func TestOnlyACodexStartWithAKeySignsIn(t *testing.T) {
+	key := Options{Method: APIKey, APIKey: "sk-test-not-a-real-key"}
+	for _, tc := range []struct {
+		agent airuntime.AgentID
+		opts  Options
+		want  string
+	}{
+		{airuntime.AgentCodex, key, "api-key"},
+		{airuntime.AgentCodex, Options{Method: None}, ""}, // a ChatGPT sign-in: the adapter reads it from CODEX_HOME
+		{airuntime.AgentClaude, key, ""},
+		{airuntime.AgentOpenCode, key, ""},
+		{airuntime.AgentID("nope"), key, ""},
+	} {
+		if got := LaunchAuthMethod(tc.agent, tc.opts); got != tc.want {
+			t.Errorf("LaunchAuthMethod(%s, %v) = %q, want %q", tc.agent, tc.opts.Method, got, tc.want)
+		}
+	}
+}
+
 func envMap(env []string) map[string]string {
 	m := make(map[string]string, len(env))
 	for _, kv := range env {
@@ -245,6 +265,41 @@ func TestTheContainedEngineNeverSeesTheUsersOwnDirectories(t *testing.T) {
 	}
 	if envMap(second)["OPENCODE_SERVER_PASSWORD"] == password {
 		t.Error("the server password is the same on the next launch; it is minted per launch")
+	}
+}
+
+// CODEX_HOME is what keeps the engine out of the user's own ~/.codex, and off a key in their shell.
+func TestCodexNeverSeesTheUsersOwnCodexHome(t *testing.T) {
+	isolatedAppData(t)
+	mockKeychain(t)
+	t.Setenv("HOME", "/Users/someone")
+	t.Setenv("CODEX_HOME", "/Users/someone/.codex")
+	for _, k := range []string{"OPENAI_API_KEY", "CODEX_API_KEY", "CODEX_CONFIG", "CODEX_PATH", "ANTHROPIC_API_KEY"} {
+		t.Setenv(k, "ambient-leak")
+	}
+
+	env, err := IsolatedEnv(airuntime.AgentCodex, Options{Method: None})
+	if err != nil {
+		t.Fatalf("IsolatedEnv: %v", err)
+	}
+	m := envMap(env)
+	configRoot, err := airuntime.AgentConfigDir(airuntime.AgentCodex)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, k := range []string{"CODEX_HOME", "HOME", "XDG_CONFIG_HOME", "XDG_DATA_HOME", "XDG_CACHE_HOME"} {
+		if v := m[k]; v == "" || !strings.HasPrefix(v, configRoot) {
+			t.Errorf("%s = %q, want a path under the agent's own config root %q", k, v, configRoot)
+		}
+		if n := countKey(env, k); n != 1 {
+			t.Errorf("%s appears %d times, so which one the engine reads is undefined", k, n)
+		}
+	}
+	// A key from the user's shell would authenticate the engine behind App Lab's back.
+	for _, k := range []string{"OPENAI_API_KEY", "CODEX_API_KEY", "CODEX_CONFIG", "CODEX_PATH", "ANTHROPIC_API_KEY"} {
+		if v, ok := m[k]; ok && v == "ambient-leak" {
+			t.Errorf("%s=%q reached the engine from the host", k, v)
+		}
 	}
 }
 

@@ -108,6 +108,13 @@ export type UseRelease = () => {
 const clampProgress = (progress?: number): number | undefined =>
   progress != null ? Math.min(100, Math.round(progress)) : undefined;
 
+// The prepare stream reports a full board as a generic error, so the text of the containers or model download is the only signal.
+const STORAGE_FULL_MESSAGES = ['insufficient storage', 'not enough disk space'];
+
+const isStorageFullError = (payload: StreamPayload): boolean =>
+  payload.code === 'insufficient_storage' ||
+  STORAGE_FULL_MESSAGES.some((text) => payload.message?.includes(text));
+
 const parsePayload = (data: string): StreamPayload | undefined => {
   // `close` carries an empty payload, and an unknown event may not be JSON.
   if (!data) return undefined;
@@ -417,7 +424,7 @@ export const useRelease: UseRelease = () => {
       setPrepares((current) => [...current, { appId, appName }]);
 
       let settled = false;
-      const finish = (succeeded: boolean): void => {
+      const finish = (succeeded: boolean, storageFull = false): void => {
         if (settled) return;
         settled = true;
         abortController.abort();
@@ -427,7 +434,12 @@ export const useRelease: UseRelease = () => {
           message: succeeded
             ? callbacks?.successMessage ??
               formatMessage(releaseMessages.prepareCompleted)
-            : formatMessage(releaseMessages.prepareFailed, { appName }),
+            : formatMessage(
+                storageFull
+                  ? releaseMessages.prepareFailedStorageFull
+                  : releaseMessages.prepareFailed,
+                { appName },
+              ),
           variant: succeeded ? 'success' : 'error',
         });
         // Preparation downloads the models, and a failed one may have
@@ -468,7 +480,7 @@ export const useRelease: UseRelease = () => {
               // The server closes every stream with its own error, `done` or not.
               if (payload.code === SERVER_CLOSED_ERROR_CODE) break;
               console.warn('release preparation failed', payload);
-              finish(false);
+              finish(false, isStorageFullError(payload));
               break;
             default:
               break;
@@ -488,7 +500,7 @@ export const useRelease: UseRelease = () => {
     (onSelect: () => void): BannerAction => ({
       id: 'hide',
       label: formatMessage(releaseMessages.actionHide),
-      labelPrefix: createElement(Bell),
+      icon: Bell,
       onSelect,
     }),
     [formatMessage],
@@ -539,9 +551,8 @@ export const useRelease: UseRelease = () => {
         label: formatMessage(releaseMessages.actionStop, {
           releaseName: job.releaseName,
         }),
-        labelPrefix: createElement(Stop),
-        truncateLabel: true,
-        danger: true,
+        icon: Stop,
+        isDestructive: true,
         onSelect: (): void => stopBuild(job),
       })),
       hideAction(() => setBuildsHidden(true)),

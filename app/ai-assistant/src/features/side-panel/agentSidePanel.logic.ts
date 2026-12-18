@@ -1,3 +1,4 @@
+import type { NullableRef } from '@cloud-editor-mono/ui-components/lib/common/react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 import {
@@ -62,7 +63,7 @@ export interface AgentSidePanelLogic {
   editingId?: string;
   draftTitle: string;
   setDraftTitle: (value: string) => void;
-  editInputRef: React.RefObject<HTMLInputElement>;
+  editInputRef: NullableRef<HTMLInputElement>;
   startRename: (session: SessionSummary) => void;
   onRenameBlur: (id: SessionId) => void;
   onRenameKeyDown: (e: React.KeyboardEvent, id: SessionId) => void;
@@ -111,7 +112,7 @@ export const useAgentSidePanelLogic = (
   const editInputRef = useRef<HTMLInputElement>(null);
   // Enter/Escape already handled the edit; the ensuing blur must not re-save (or re-save on Escape).
   const skipBlurSave = useRef(false);
-  const retryRef = useRef<ReturnType<typeof setTimeout>>();
+  const retryRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   // A read still running at unmount must not schedule another.
   const mountedRef = useRef(true);
   // By chat, not by app: a live app can have the same id, as one created again or one on another board.

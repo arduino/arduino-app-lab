@@ -4,6 +4,7 @@ import { BrickDetailModel } from './AiModel.type';
 import {
   canDownloadModel,
   canUninstallModel,
+  getAiModelPageUrl,
   getDownloadableSourceUrl,
   getHuggingFaceModelPlaceholderName,
   getModelDisplayName,
@@ -81,9 +82,9 @@ describe('getHuggingFaceModelPlaceholderName', () => {
   });
 
   it('ignores a file name that is not a model file', () => {
-    expect(getHuggingFaceModelPlaceholderName(`${REPO}:Q4_0`, 'README.md')).toBe(
-      `${REPO_PLACEHOLDER}:Q4_0`,
-    );
+    expect(
+      getHuggingFaceModelPlaceholderName(`${REPO}:Q4_0`, 'README.md'),
+    ).toBe(`${REPO_PLACEHOLDER}:Q4_0`);
   });
 });
 
@@ -152,6 +153,49 @@ describe('getModelDisplayName', () => {
         }),
       ),
     ).toEqual({ title: 'arduino/vision-v1' });
+  });
+});
+
+describe('getAiModelPageUrl', () => {
+  it('opens the selected Edge Impulse impulse without requiring a model URL', () => {
+    const edgeImpulseModel = model({
+      edgeImpulseProps: { projectId: '123', impulses: [] },
+    });
+
+    expect(getAiModelPageUrl(edgeImpulseModel, '456')).toBe(
+      'https://studio.edgeimpulse.com/studio/123/impulse/456/create-impulse',
+    );
+    expect(getAiModelPageUrl(edgeImpulseModel)).toBe(
+      'https://studio.edgeimpulse.com/studio/123',
+    );
+  });
+
+  it('normalizes a downloadable Hugging Face file into its repository page', () => {
+    expect(
+      getAiModelPageUrl(model({ metadata: { 'source-model-url': FILE_URL } })),
+    ).toBe(`https://huggingface.co/${REPO}`);
+  });
+
+  it('uses an explicit model page before its downloadable source', () => {
+    expect(
+      getAiModelPageUrl(
+        model({
+          url: 'https://aihub.qualcomm.com/models/yolox',
+          metadata: { 'source-model-url': FILE_URL },
+        }),
+      ),
+    ).toBe('https://aihub.qualcomm.com/models/yolox');
+  });
+
+  it.each([
+    undefined,
+    '',
+    '  ',
+    'https://',
+    'javascript://example.com',
+    'file://example.com/model',
+  ])('omits missing or unsupported destinations: %s', (url) => {
+    expect(getAiModelPageUrl(model({ url }))).toBeUndefined();
   });
 });
 

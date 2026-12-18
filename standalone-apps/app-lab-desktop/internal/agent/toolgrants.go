@@ -7,6 +7,8 @@ import (
 	"strings"
 	"sync"
 
+	acp "github.com/coder/acp-go-sdk"
+
 	"app-lab-desktop/internal/appid"
 )
 
@@ -107,9 +109,15 @@ func (g *toolGrants) readStore(store GrantStore, replace bool, rev uint64) {
 	}
 }
 
-// NeverAnswers reports a key no call matches: scoped by its arguments, which only a board tool's grant is, yet not a board tool's.
+// The plan approval's kind. Its title is the same for every plan, and its "always" options switch to modes that skip App Lab's cards.
+const planApprovalKind = string(acp.ToolKindSwitchMode)
+
+// NeverAnswers reports a key no call matches: scoped by its arguments, which only a board tool's grant is, yet not a board tool's; or a plan approval's.
 func NeverAnswers(key string) bool {
 	parts := strings.SplitN(key, "\x00", 4)
+	if parts[0] == planApprovalKind {
+		return true
+	}
 	return len(parts) == 4 && parts[2] == "args" && !isBoardTool(parts[1])
 }
 
@@ -121,9 +129,9 @@ func grantKey(tc *ToolCall) (string, bool) {
 	return tc.Kind + "\x00" + tc.Title + "\x00" + grantScope(tc), true
 }
 
-// grantCoversMany reports a call whose "Always allow" would answer for other targets: board_exec, an app tool naming no app, a board call whose arguments did not arrive, doom_loop (any tool), a read not on one file (its title names none), a call on several files.
+// grantCoversMany reports a call whose "Always allow" would answer for other targets: board_exec, an app tool naming no app, a board call whose arguments did not arrive, doom_loop (any tool), a read not on one file (its title names none), a call on several files, a plan approval (every later plan).
 func grantCoversMany(tc *ToolCall) bool {
-	if tc == nil || tc.Title == "" || isNeverAutoApprovable(tc.Title) {
+	if tc == nil || tc.Title == "" || isNeverAutoApprovable(tc.Title) || tc.Kind == planApprovalKind {
 		return true
 	}
 	if _, ok := toolCallAppID(tc); !ok && namesAnApp(tc.Title) {

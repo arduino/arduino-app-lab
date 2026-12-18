@@ -2,6 +2,7 @@ package agentauth
 
 import (
 	"app-lab-desktop/internal/airuntime"
+	"encoding/base64"
 	"encoding/json"
 	"os"
 	"path/filepath"
@@ -106,5 +107,23 @@ func TestClaudeAccountComesFromItsOwnConfig(t *testing.T) {
 	args, err := SubscriptionLoginArgs(airuntime.AgentClaude)
 	if err != nil || len(args) == 0 {
 		t.Errorf("no sign-in arguments for the agent whose flow this is: %v", err)
+	}
+}
+
+// The token is unpadded base64url in three parts; anything else must leave the card unnamed
+// rather than showing a fragment of a credential.
+func TestEmailFromIDToken(t *testing.T) {
+	payload := base64.RawURLEncoding.EncodeToString([]byte(`{"email":"a@b.c","sub":"x"}`))
+	cases := map[string]string{
+		"header." + payload + ".signature":                                               "a@b.c",
+		"header." + base64.RawURLEncoding.EncodeToString([]byte(`{"sub":"x"}`)) + ".sig": "",
+		"not.a.jwt": "",
+		"only.two":  "",
+		"":          "",
+	}
+	for token, want := range cases {
+		if got := emailFromIDToken(token); got != want {
+			t.Errorf("emailFromIDToken(%.20q) = %q, want %q", token, got, want)
+		}
 	}
 }

@@ -1,9 +1,10 @@
 import { Config } from '@cloud-editor-mono/common';
+import { ReactElement } from 'react';
 
 import styles from './settings.module.scss';
 import SettingsContent from './SettingsContent';
 
-export function Settings(): JSX.Element {
+export function Settings(): ReactElement {
   return (
     <>
       <SettingsContent />

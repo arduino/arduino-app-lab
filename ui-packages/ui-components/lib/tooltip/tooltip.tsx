@@ -1,6 +1,7 @@
 import clsx from 'clsx';
 import { uniqueId } from 'lodash-es';
 import {
+  ReactElement,
   useCallback,
   useEffect,
   useLayoutEffect,
@@ -9,6 +10,7 @@ import {
 } from 'react';
 import { createPortal } from 'react-dom';
 
+import { NullableRef } from '../common/react';
 import { XXSmall } from '../typography';
 import styles from './tooltip.module.scss';
 
@@ -44,9 +46,9 @@ type UseTooltip = (params: UseTooltipParams) => {
     onMouseLeave?: () => void;
     onPress?: () => void;
     'aria-describedby': string | undefined;
-    ref?: React.RefObject<HTMLDivElement>;
+    ref?: NullableRef<HTMLDivElement>;
   };
-  renderTooltip: (className?: string) => JSX.Element | null;
+  renderTooltip: (className?: string) => ReactElement | null;
   isTooltipVisible: boolean;
   setShowTooltip: (show: boolean) => void;
 };
@@ -83,6 +85,15 @@ export const useTooltip: UseTooltip = ({
   useEffect(() => {
     setId(`tooltip-${uniqueId()}`);
   }, []);
+
+  useEffect(
+    () => () => {
+      if (tooltipTimeoutId.current) {
+        window.clearTimeout(tooltipTimeoutId.current);
+      }
+    },
+    [],
+  );
 
   const updatePosition = useCallback(() => {
     if (!triggerRef.current || !tooltipRef.current) return;

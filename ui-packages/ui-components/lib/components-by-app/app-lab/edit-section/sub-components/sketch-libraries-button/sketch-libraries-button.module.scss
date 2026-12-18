@@ -1,0 +1,43 @@
+.with-popover button {
+  pointer-events: auto;
+  cursor: default;
+}
+
+// Hovering the button opens the popover, but the button is disabled, so it
+// keeps its resting background. The doubled class outranks the button's own
+// `.button.low-contrast.<variant>:hover` rule.
+.with-popover button.secondary.secondary:hover {
+  background: var(--component-bg-flexible);
+}
+
+.with-popover button.tertiary.tertiary:hover {
+  background: none;
+}
+
+.popover {
+  max-width: 288px;
+  padding: 16px 24px;
+  border-radius: 3px;
+  font-size: 12px;
+}
+
+.content {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  outline: none;
+}
+
+// With the content's 8px gap: 12px between the text and the list.
+.list {
+  margin: 4px 0 0;
+  padding-left: 18px;
+}
+
+// Outranks the button's own size rule (`.button.small`).
+.content button.action {
+  height: 36px;
+  padding: 7px 12px;
+  border-radius: 8px;
+}

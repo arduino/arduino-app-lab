@@ -1,5 +1,11 @@
 import { ReferenceCategory } from '@cloud-editor-mono/infrastructure';
-import { useCallback, useContext, useEffect, useState } from 'react';
+import {
+  ReactElement,
+  useCallback,
+  useContext,
+  useEffect,
+  useState,
+} from 'react';
 
 import { SearchField } from '../../../essential/search-field';
 import useDebouncedSearch from '../../../essential/search-field/useDebouncedSearch';
@@ -19,7 +25,7 @@ import {
 // TODO backend is currently down, consider local search
 const DISABLE_SEARCH = true;
 
-export function Reference(): JSX.Element {
+export function Reference(): ReactElement {
   const { selectedTab, setSelectedTab } = useContext(ReferenceContext);
 
   const [referencePath, setReferencePath] = useState<ReferencePath>({

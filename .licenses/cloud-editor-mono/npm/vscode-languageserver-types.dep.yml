@@ -1,9 +1,9 @@
 ---
 name: vscode-languageserver-types
-version: 3.18.3
+version: 3.18.6
 type: npm
 summary: Types used by the Language server for node
-homepage:
+homepage: https://github.com/microsoft/vscode-languageserver-node/tree/main/types
 license: mit
 licenses:
 - sources: License.txt

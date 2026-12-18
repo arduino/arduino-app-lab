@@ -16,6 +16,8 @@
 
     &-left {
       width: calc(30% + 8px) !important;
+      display: flex;
+      flex-direction: column;
     }
 
     &-right {
@@ -27,5 +29,18 @@
         padding: 16px 16px 0;
       }
     }
+  }
+
+  .search-bar {
+    flex-shrink: 0;
+    padding: 16px 8px 16px 0;
+  }
+
+  // the gap below the search bar stays outside the scroller, so rows do not scroll under the search bar
+  .list {
+    flex: 1;
+    height: auto;
+    min-height: 0;
+    padding-top: 0;
   }
 }

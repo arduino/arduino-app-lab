@@ -650,6 +650,21 @@ export let watchAppsDir: ArduinoAppFilesService['watchAppsDir'] = noopWatch;
 export let unwatchAppsDir: ArduinoAppFilesService['unwatchAppsDir'] = noopWatch;
 export let unwatchAll: ArduinoAppFilesService['unwatchAll'] = noopWatch;
 
+export let searchInApp: ArduinoAppFilesService['searchInApp'] =
+  async function () {
+    throw new Error('searchInApp method not implemented');
+  };
+
+export let cancelSearch: ArduinoAppFilesService['cancelSearch'] =
+  async function () {
+    throw new Error('cancelSearch method not implemented');
+  };
+
+export let replaceInApp: ArduinoAppFilesService['replaceInApp'] =
+  async function () {
+    throw new Error('replaceInApp method not implemented');
+  };
+
 // Typed subscription to the backend `refresh` event: normalizes the raw
 // transport callback into a `RefreshEvent` and drops empty payloads, so
 // consumers don't re-declare the event shape. Returns an unsubscribe fn.
@@ -681,4 +696,7 @@ export const setArduinoAppFilesService = (
   watchAppsDir = service.watchAppsDir;
   unwatchAppsDir = service.unwatchAppsDir;
   unwatchAll = service.unwatchAll;
+  searchInApp = service.searchInApp;
+  cancelSearch = service.cancelSearch;
+  replaceInApp = service.replaceInApp;
 };

@@ -1,6 +1,28 @@
 @use "../../../typography/typography.module.scss";
 @use "../../../../public/shared.module.scss";
 
+$dialog-animation: 0.25s cubic-bezier(0, 0, 0.4, 1);
+
+.overlay {
+  z-index: shared.$zIndex5;
+
+  &[data-entering] .app-lab-dialog {
+    animation: app-lab-dialog-in $dialog-animation;
+  }
+
+  &[data-exiting] {
+    animation: app-lab-dialog-overlay-out $dialog-animation;
+
+    .app-lab-dialog {
+      animation: app-lab-dialog-in $dialog-animation reverse;
+    }
+  }
+}
+
+.modal {
+  display: contents;
+}
+
 .app-lab-dialog {
   border-radius: 16px;
   background: var(--surface-bg-baseline, #232b2e);
@@ -89,5 +111,23 @@
     bottom: -76px;
     left: 0;
     width: 100%;
+  }
+}
+
+@keyframes app-lab-dialog-overlay-out {
+  from,
+  to {
+    background-color: transparent;
+  }
+}
+
+@keyframes app-lab-dialog-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, calc(-50% + 20px));
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, -50%);
   }
 }

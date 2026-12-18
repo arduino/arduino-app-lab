@@ -1,7 +1,9 @@
 import { useCallback, useLayoutEffect, useRef, useState } from 'react';
 
+import type { NullableRef } from '../react';
+
 interface UseIsTruncated<T extends HTMLElement> {
-  ref: React.RefObject<T>;
+  ref: NullableRef<T>;
   isTruncated: boolean;
 }
 

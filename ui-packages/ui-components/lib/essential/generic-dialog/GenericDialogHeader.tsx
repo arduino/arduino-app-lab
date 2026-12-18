@@ -1,15 +1,17 @@
+import { ReactElement } from 'react';
+
 import DialogHeader, { DialogHeaderProps } from '../dialog-header/DialogHeader';
 import styles from './generic-dialog.module.scss';
 
 export type GenericDialogHeaderProps =
   | {
-      children: JSX.Element;
+      children: ReactElement;
     }
   | (DialogHeaderProps & { children?: undefined });
 
 export const GenericDialogHeader = (
   props: GenericDialogHeaderProps,
-): JSX.Element | null => {
+): ReactElement | null => {
   if (props.children) {
     return <div className={styles.header}>{props.children}</div>;
   }

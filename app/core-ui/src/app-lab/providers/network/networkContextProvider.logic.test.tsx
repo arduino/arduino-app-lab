@@ -1,6 +1,6 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, renderHook, waitFor } from '@testing-library/react';
-import { PropsWithChildren } from 'react';
+import { PropsWithChildren, ReactElement } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { useNetwork } from './networkContextProvider.logic';
@@ -48,7 +48,7 @@ const domainServices = vi.mocked(
 );
 
 const createWrapper = () =>
-  function NetworkTestWrapper({ children }: PropsWithChildren): JSX.Element {
+  function NetworkTestWrapper({ children }: PropsWithChildren): ReactElement {
     const client = new QueryClient({
       defaultOptions: {
         queries: {

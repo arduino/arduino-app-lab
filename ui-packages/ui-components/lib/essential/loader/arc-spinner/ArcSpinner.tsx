@@ -1,4 +1,5 @@
 import clsx from 'clsx';
+import { ReactElement } from 'react';
 
 import styles from './arc-spinner.module.scss';
 
@@ -6,7 +7,7 @@ export function ArcSpinner({
   secondary,
 }: {
   secondary?: boolean;
-}): JSX.Element {
+}): ReactElement {
   return (
     <div
       className={clsx(styles['arc-spinner'], {

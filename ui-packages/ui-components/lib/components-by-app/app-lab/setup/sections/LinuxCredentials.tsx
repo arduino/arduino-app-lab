@@ -23,7 +23,7 @@ const LinuxCredentials = forwardRef((props: LinuxCredentialsProps, ref) => {
   const { logic, unlockAutoFlow } = props;
   const passwordConfirmationInputRef = useRef<HTMLInputElement>(null);
   const {
-    isVentunoQ,
+    isUbuntu,
     setUserPassword,
     setUserPasswordIsLoading,
     setUserPasswordIsError,
@@ -128,9 +128,9 @@ const LinuxCredentials = forwardRef((props: LinuxCredentialsProps, ref) => {
           </XXSmall>
         )}
       </div>
-      {isVentunoQ && (
+      {isUbuntu && (
         <div className={styles['distro']}>
-          Distribution: Ubuntu, provided by Canonical
+          {formatMessage(linuxCredentialsMessages.ubuntuDistribution)}
         </div>
       )}
     </div>

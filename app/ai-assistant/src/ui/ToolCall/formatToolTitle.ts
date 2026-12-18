@@ -14,6 +14,9 @@ const MCP_TOOL_LABELS: Record<string, string> = {
   apps_clone: 'Clone app',
   app_files_rename: 'Rename file or folder',
   app_files_delete: 'Delete file or folder',
+  checkout_read: 'Read file',
+  checkout_list: 'List folder',
+  checkout_search: 'Search files',
   sketch_libraries_list: 'List sketch libraries',
   sketch_libraries_add: 'Add sketch library',
   sketch_libraries_remove: 'Remove sketch library',
@@ -85,13 +88,15 @@ export const fileNameFromPath = (path: string): string => {
 // Turn an MCP tool's wire name (mcp__<server>__<tool>) into a readable label; native tool titles keep
 // their text but get the opaque local-mirror key stripped from any path token (so the permission popup
 // and timeline show `assets/style.css`, not `<checkout-key>/assets/style.css`).
-// OpenCode spells the board's MCP server with one underscore where Claude uses the mcp__ form.
-const BOARD_SERVER_PREFIX = 'arduino-board_';
+// The board server as OpenCode and Codex spell it; Claude's mcp__ form is handled below.
+const BOARD_SERVER_PREFIXES = ['arduino-board_', 'mcp.arduino-board.'];
 
-// The bare tool name behind an MCP wire title, in either engine's spelling; null for a native tool.
+// The bare tool name behind an MCP wire title, in any engine's spelling; null for a native tool.
 export const mcpToolName = (title: string): string | null => {
-  if (title.startsWith(BOARD_SERVER_PREFIX)) {
-    return title.slice(BOARD_SERVER_PREFIX.length) || null;
+  for (const prefix of BOARD_SERVER_PREFIXES) {
+    if (title.startsWith(prefix)) {
+      return title.slice(prefix.length) || null;
+    }
   }
   if (!title.startsWith('mcp__')) {
     return null;

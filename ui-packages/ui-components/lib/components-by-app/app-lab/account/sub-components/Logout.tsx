@@ -1,12 +1,11 @@
 import { ArduinoUser } from '@bcmi-labs/art-auth';
-import {
-  OpenInNewTab,
-  ThreeDots,
-} from '@cloud-editor-mono/images/assets/icons';
+import { OpenInNewTab } from '@cloud-editor-mono/images/assets/icons';
+import { useState } from 'react';
 
-import { DropdownMenuButton } from '../../../../essential/dropdown-menu';
 import { useI18n } from '../../../../i18n/useI18n';
 import { Small, XXSmall } from '../../../../typography';
+import { ButtonSize } from '../../essential/button';
+import { Menu, MenuButton, MenuItem, MenuTrigger } from '../../essential/menu';
 import styles from '../account.module.scss';
 import { messages } from '../messages';
 
@@ -19,25 +18,31 @@ const Logout: React.FC<LogoutProps> = (props: LogoutProps) => {
   const { user, logout } = props;
 
   const { formatMessage } = useI18n();
+  // Remembers the URL that failed, so a different picture is still shown.
+  const [failedPicture, setFailedPicture] = useState<string>();
+  const picture = user?.picture;
+  const fullName =
+    [user?.given_name, user?.family_name].filter(Boolean).join(' ') ||
+    user?.name;
 
   return (
     <div className={styles['logout-container']}>
       <div className={styles['logout-content']}>
-        {user?.picture && (
+        {picture && picture !== failedPicture && (
           <img
             className={styles['user-picture']}
-            src={user.picture}
+            src={picture}
             alt={user.name || 'User'}
+            // Google rejects picture requests that send a Referer (HTTP 429).
+            referrerPolicy="no-referrer"
+            onError={(): void => setFailedPicture(picture)}
           />
         )}
         <div className={styles['user-details']}>
           <Small bold>{formatMessage(messages.personalInfo)}</Small>
           <div className={styles['user-info']}>
             <XXSmall>{formatMessage(messages.fullNameLabel)}</XXSmall>
-            <Small className={styles['user-name']}>
-              <span>{user?.given_name}</span>
-              <span> {user?.family_name}</span>
-            </Small>
+            <Small className={styles['user-name']}>{fullName}</Small>
           </div>
           <div className={styles['user-info']}>
             <XXSmall>{formatMessage(messages.emailLabel)}</XXSmall>
@@ -50,31 +55,22 @@ const Logout: React.FC<LogoutProps> = (props: LogoutProps) => {
             </Small>
           </div>
         </div>
-        <DropdownMenuButton
-          title={formatMessage(messages.logoutLabel)}
-          sections={[
-            {
-              name: 'Actions',
-              items: [
-                {
-                  id: formatMessage(messages.logoutLabel),
-                  label: formatMessage(messages.logoutLabel),
-                  labelPrefix: <OpenInNewTab />,
-                },
-              ],
-            },
-          ]}
-          buttonChildren={<ThreeDots />}
-          onAction={(key): void =>
-            key === formatMessage(messages.logoutLabel) ? logout() : undefined
-          }
-          classes={{
-            dropdownMenu: styles['dropdown-button-menu'],
-            dropdownMenuButton: styles['dropdown-button'],
-            dropdownMenuButtonWrapper: styles['dropdown-button-wrapper'],
-            dropdownMenuItem: styles['dropdown-button-menu-item'],
-          }}
-        />
+        <MenuTrigger>
+          <MenuButton
+            label={formatMessage(messages.logoutLabel)}
+            size={ButtonSize.Large}
+            classes={{ button: styles['logout-menu-button'] }}
+          />
+          <Menu
+            onAction={(key): void => {
+              if (key === 'logout') logout();
+            }}
+          >
+            <MenuItem id="logout" icon={OpenInNewTab} isDestructive>
+              {formatMessage(messages.logoutLabel)}
+            </MenuItem>
+          </Menu>
+        </MenuTrigger>
       </div>
     </div>
   );

@@ -41,6 +41,9 @@ var cspPolicy = strings.Join([]string{
 	//   downloads      startup message, release notes, mandatory-update check.
 	//   projecthub-api app publishing, which uploads the exported archive from
 	//                  the webview. Only the production host.
+	//   raw.githubusercontent.com
+	//                  the README of a Brick that is not installed, read from
+	//                  the Brick's GitHub repository (the CLI sends readme_url).
 	//
 	// Note `'self'` is `wails://wails` here (`http://wails.localhost` on
 	// Windows), not an http origin, so it covers only same-origin requests to
@@ -55,5 +58,6 @@ var cspPolicy = strings.Join([]string{
 		"https://studio.edgeimpulse.com",
 		"https://downloads.arduino.cc",
 		"https://projecthub-api.arduino.cc",
+		"https://raw.githubusercontent.com",
 	}, " "),
 }, "; ")

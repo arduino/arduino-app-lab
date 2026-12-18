@@ -1,9 +1,9 @@
 ---
 name: react-property
-version: 2.0.0
+version: 2.0.2
 type: npm
 summary: HTML and SVG DOM property configs used by React.
-homepage: 
+homepage:
 license: mit
 licenses:
 - sources: README.md

@@ -97,4 +97,32 @@ export const aiModelsMessages = defineMessages({
     description:
       'Error shown when an AI model download fails with a reported reason',
   },
+  eiInstallErrorNetwork: {
+    id: 'ai-models.ei-install-error-network',
+    defaultMessage:
+      'Unable to reach Edge Impulse. Please check your internet connection and try again.',
+    description:
+      'Error notification shown when an Edge Impulse model download fails because of a network or connectivity problem',
+  },
+  eiInstallErrorAuth: {
+    id: 'ai-models.ei-install-error-auth',
+    defaultMessage:
+      'Your Edge Impulse session has expired or you are not authorized to access this project. Please sign in again and retry.',
+    description:
+      'Error notification shown when an Edge Impulse model download fails because of an authentication or authorization problem',
+  },
+  eiInstallErrorNotFound: {
+    id: 'ai-models.ei-install-error-not-found',
+    defaultMessage:
+      'This Edge Impulse project or impulse could not be found. It may have been deleted or is no longer available.',
+    description:
+      'Error notification shown when an Edge Impulse model download fails because the project or impulse no longer exists',
+  },
+  eiInstallErrorGeneric: {
+    id: 'ai-models.ei-install-error-generic',
+    defaultMessage:
+      'Something went wrong while downloading the Edge Impulse model. Please try again.',
+    description:
+      'Fallback error notification shown when an Edge Impulse model download fails for an unrecognised reason',
+  },
 });

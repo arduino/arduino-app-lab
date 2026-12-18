@@ -1,8 +1,40 @@
+.root {
+  width: 720px;
+  max-width: calc(100vw - 32px);
+
+  .content {
+    min-width: 0;
+    width: 100%;
+    max-width: 100%;
+  }
+
+  .footer {
+    min-height: 0;
+  }
+
+  .body {
+    gap: 16px;
+    padding-bottom: 24px !important;
+  }
+
+  .body-title {
+    line-height: 28px;
+  }
+
+  .body-description {
+    line-height: 22px;
+  }
+}
+
+.footer button.action-button {
+  padding-inline: 10px;
+}
+
 .body {
   align-items: center;
 
   &-icon {
-    color: var(--feedback-error-default, #ff8878);
+    color: var(--feedback-error-default);
     width: 56px;
     height: 56px;
   }
@@ -10,10 +42,12 @@
   &-title {
     text-align: center;
     font-weight: 700 !important;
-    white-space: pre;
+    overflow-wrap: anywhere;
   }
 
   &-description {
+    width: 100%;
     text-align: center;
+    overflow-wrap: anywhere;
   }
 }

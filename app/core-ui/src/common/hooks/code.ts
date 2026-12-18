@@ -86,7 +86,7 @@ export const useCodeChange: UseCodeChange = function (
   exampleFilesData?: RetrieveExampleFileContentsResult[],
   customLibraryFiles?: RetrieveFileContentsResult[],
 ): ReturnType<UseCodeChange> {
-  const lastSetCodeTimeStamp = useRef<number>();
+  const lastSetCodeTimeStamp = useRef<number | undefined>(undefined);
 
   const { formatMessage } = useI18n();
 

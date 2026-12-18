@@ -10,7 +10,7 @@ import {
   Select,
 } from '@cloud-editor-mono/ui-components/lib/components-by-app/app-lab';
 import clsx from 'clsx';
-import { Key, useCallback, useRef } from 'react';
+import { useCallback, useRef } from 'react';
 
 import { Input, InputStyle } from '../../../../essential/input';
 import { useI18n, XXSmall } from '../../../shared';
@@ -95,10 +95,10 @@ const ConnectToNetwork: React.FC<ConnectToNetworkProps> = (
             id="network-security"
             name="network-security"
             label={formatMessage(networkMessages.networkSecurity)}
-            selectedId={networkCredentials.security}
-            disabled={isConnecting}
-            sections={securityProtocols}
-            onChange={(key: Key): void =>
+            value={networkCredentials.security}
+            isDisabled={isConnecting}
+            items={securityProtocols}
+            onChange={(key): void =>
               onChangeCredentials({
                 ...networkCredentials,
                 security: key as SecurityProtocols,

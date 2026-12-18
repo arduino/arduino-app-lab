@@ -1,6 +1,6 @@
 ---
 name: "@internationalized/number"
-version: 3.6.8
+version: 3.6.9
 type: npm
 summary: Internationalized number formatting and parsing utilities
 homepage:

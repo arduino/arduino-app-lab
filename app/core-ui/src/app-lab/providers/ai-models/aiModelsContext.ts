@@ -14,6 +14,7 @@ export type DownloadAIModelSSEOptions = {
 export type AiModelsContextValue = {
   currentDownloads: { [projectId: string]: ModelDownloadInfo } | null;
   clearDownload: (progressId: string) => void;
+  cancelModelDownload: (progressId: string) => void;
   installedModels: AIModelItem[];
   getInstalledModel: (
     modelId: string,
@@ -23,7 +24,7 @@ export type AiModelsContextValue = {
   downloadImpulse: (
     projectId: string,
     impulseId: string,
-  ) => Promise<AIModelItem>;
+  ) => Promise<AIModelItem | undefined>;
   enabledEIAutoRefresh: (enabled: boolean) => void;
   openAndAssociateToDevice: () => void;
   isModelOutdated: (modelId: string) => boolean;

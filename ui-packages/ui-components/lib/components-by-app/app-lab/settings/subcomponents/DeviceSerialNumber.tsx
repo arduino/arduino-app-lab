@@ -2,7 +2,7 @@ import {
   AccountView,
   AccountViewCrossed,
 } from '@cloud-editor-mono/images/assets/icons';
-import { useMemo, useState } from 'react';
+import { ReactElement, useMemo, useState } from 'react';
 
 import {
   ButtonAppearance,
@@ -18,7 +18,7 @@ export interface DeviceSerialNumberProps {
 
 export const DeviceSerialNumber = ({
   serial,
-}: DeviceSerialNumberProps): JSX.Element => {
+}: DeviceSerialNumberProps): ReactElement => {
   const [mask, setMask] = useState(true);
 
   const masked = useMemo(() => {

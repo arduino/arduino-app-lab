@@ -17,11 +17,11 @@
 import {
   ViewInstances,
   viewInstances,
-} from '@cloud-editor-mono/ide-workbench/lib/code-mirror/codeMirrorViewInstances';
+} from '@cloud-editor-mono/ide-toolkit/lib/code-mirror/codeMirrorViewInstances';
 import {
   LspReferenceRow,
   LspReferencesResult,
-} from '@cloud-editor-mono/ide-workbench/lib/code-mirror/extensions/lsp/lsp-references/lsp-references-types';
+} from '@cloud-editor-mono/ide-toolkit/lib/code-mirror/extensions/lsp/lsp-references/lsp-references-types';
 import { EditorView } from '@codemirror/view';
 import {
   fireEvent,

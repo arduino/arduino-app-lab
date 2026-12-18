@@ -25,6 +25,10 @@ export interface AiModelImpulse {
   // Board model id for an Edge Impulse model the board already knows, so it
   // downloads by id with no linked Edge Impulse account.
   downloadModelId?: string;
+  // Model id the impulse installs as, the id `app.yaml` names. Set for an
+  // impulse of a linked project, which the board no longer lists once it is
+  // uninstalled.
+  modelId?: string;
 }
 
 export interface BrickDetailModel {
@@ -57,18 +61,26 @@ export type ModelDownloadInfo = {
   fileName?: string;
 };
 
+export interface ModelDiskUsageWarning {
+  used: string;
+  total: string;
+  available: string;
+  severity: 'warning' | 'error';
+}
+
 export interface AiModelProps {
   inUseModelId?: string;
   model: BrickDetailModel;
   readOnly?: boolean;
   isReadOnlyApp?: boolean;
+  isLockedApp?: boolean;
   selectedModelId?: string;
   onModelSelect?: (modelId: string) => void;
   downloadEIModel?: (projectId: string, impulseId: string) => Promise<void>;
   downloadGenericModel?: (modelId: string) => Promise<void>;
   modelDownloadInfo?: ModelDownloadInfo;
   isUninstalling?: (modelId: string) => boolean;
-  diskUsageWarning?: { used: string; total: string };
+  diskUsageWarning?: ModelDiskUsageWarning;
   removeModel?: (modelId: string, isForced?: boolean) => Promise<void>;
   openModelPage?: (modelId: string, impulseId?: string) => void;
   isInstalledInApp?: boolean;

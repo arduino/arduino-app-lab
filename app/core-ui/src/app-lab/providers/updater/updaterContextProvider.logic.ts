@@ -94,7 +94,9 @@ export const useUpdater: UseUpdater = (): ReturnType<UseUpdater> => {
     useState<boolean>(false);
   const [appUpdateSucceeded, setAppUpdateSucceeded] = useState<boolean>(false);
 
-  const logsStreamAbortController = useRef<AbortController>();
+  const logsStreamAbortController = useRef<AbortController | undefined>(
+    undefined,
+  );
 
   const boardUpdateDoneFired = useRef<boolean | null>(false);
   // Set once a board update flow has completed. `restarting`, `done`, a repeated

@@ -1,16 +1,18 @@
 import {
   customTags as tags,
   highlightStyle,
-} from '@cloud-editor-mono/ide-workbench/lib/code-mirror/extensions/language/highlightStyle';
+} from '@cloud-editor-mono/ide-toolkit/lib/code-mirror/extensions/language/highlightStyle';
 import {
   FileExt,
   fileExtCodeMirrorExtensionMap,
   languageToFileExtMap,
-} from '@cloud-editor-mono/ide-workbench/lib/code-mirror/extensions/language/setup';
+} from '@cloud-editor-mono/ide-toolkit/lib/code-mirror/extensions/language/setup';
 import { syntaxHighlighting, TagStyle } from '@codemirror/language';
 import { Extension } from '@codemirror/state';
 import { EditorView } from '@codemirror/view';
 import { RefCallback, useEffect, useRef } from 'react';
+
+import type { NullableRef } from '../../common/react';
 
 export type UseCodeBlockCodeMirror = (code: string) => {
   ref: RefCallback<HTMLDivElement>;
@@ -22,7 +24,7 @@ export function createUseCodeBlockHook(
   code: string,
   language?: string,
   customTags?: TagStyle[],
-) => React.RefObject<HTMLDivElement> {
+) => NullableRef<HTMLDivElement> {
   return function useCodeMirrorCodeBlock(
     code: string,
     language = 'cpp',

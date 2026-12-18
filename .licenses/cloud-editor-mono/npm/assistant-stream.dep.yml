@@ -1,8 +1,8 @@
 ---
 name: assistant-stream
-version: 0.0.32
+version: 0.3.59
 type: npm
-summary: 
+summary: Streaming utilities for AI assistants
 homepage: https://www.assistant-ui.com/
 license: mit
 licenses:
@@ -10,7 +10,7 @@ licenses:
   text: |
     MIT License
 
-    Copyright (c) 2025 AgentbaseAI Inc.
+    Copyright (c) 2026 AgentbaseAI Inc.
 
     Permission is hereby granted, free of charge, to any person obtaining a copy
     of this software and associated documentation files (the "Software"), to deal

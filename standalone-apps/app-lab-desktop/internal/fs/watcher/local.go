@@ -108,7 +108,7 @@ func (m *WatchManager) registerLocalSubtree(root string) {
 	}
 	for _, d := range dirs {
 		if len(w.dirs) >= maxRecursiveDirs {
-			runtime.LogInfof(m.ctx, "[watcher] recursive watch cap (%d dirs) reached under %q", maxRecursiveDirs, w.path)
+			runtime.LogWarningf(m.ctx, "[watcher] recursive watch cap (%d dirs) reached under %q", maxRecursiveDirs, w.path)
 			break
 		}
 		if _, ok := w.dirs[d]; ok {

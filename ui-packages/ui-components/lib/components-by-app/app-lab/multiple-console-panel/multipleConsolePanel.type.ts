@@ -1,7 +1,10 @@
+import {
+  ConsoleClipboard,
+  ConsoleView,
+} from '@cloud-editor-mono/ide-toolkit/lib/console';
 import { ErrorData, MessageData } from '@cloud-editor-mono/infrastructure';
 import { BehaviorSubject, Subject } from 'rxjs';
 
-import { SerialMonitorLogic } from '../../../serial-monitor';
 import { Board } from '../setup';
 
 export interface ConsoleLogValue {
@@ -24,6 +27,17 @@ export interface ConsoleSources {
   [key: ConsoleSourceKey | string]: ConsoleSource;
 }
 
+// Called during the tab's render: it may call hooks to feed the tab's Console.
+export type ConsoleContentUpdateLogic = (
+  appendContent: ConsoleView['appendContent'],
+  resetContent: ConsoleView['resetContent'],
+) => void;
+
+export type ConsoleTabLogic = (source: ConsoleSource) => {
+  contentUpdateLogic: ConsoleContentUpdateLogic;
+  onMessageSend: (message: string) => void;
+};
+
 export type MultipleConsolePanelLogic = () => {
   showLogs: boolean;
   consoleTabs: ConsoleSourceKey[];
@@ -33,14 +47,18 @@ export type MultipleConsolePanelLogic = () => {
     React.SetStateAction<ConsoleSourceKey | undefined>
   >;
   selectedBoard?: Board;
-  serialMonitorLogic: SerialMonitorLogic;
+  consoleTabLogic: ConsoleTabLogic;
+  clipboard: ConsoleClipboard;
+  useWebWorker: boolean;
   isAppStarting: boolean;
   isAppStopping: boolean;
+  isAppReloading?: boolean;
 };
 
 export interface ConsolePanelProps {
   multipleConsolePanelLogic: MultipleConsolePanelLogic;
   isCollapsed?: boolean;
+  isCollapsedKnown?: boolean;
   toggleCollapse?: () => void;
   isMaximized?: boolean;
   onMaximize?: () => void;

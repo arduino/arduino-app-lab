@@ -96,48 +96,46 @@ const AppLabAppDetail: React.FC<AppLabAppDetailProps> = (
       <SwapRunningAppDialog logic={swapRunningAppDialogLogic} />
       <AiModelRequiredDialog logic={aiModelRequiredDialogLogic} />
       <DeleteTreeItemDialog logic={deleteTreeItemDialogLogic} />
+      <TopBar
+        pathItems={[
+          breadcrumbId ?? section,
+          <AppTitle key="app-title" appTitleLogic={appTitleLogic} />,
+        ]}
+      >
+        <div className={styles['actions']}>
+          {app?.id && (
+            <RuntimeActions
+              runtimeActionsLogic={runtimeActionsLogic}
+              runtimeDisable={!fileTree}
+            />
+          )}
+          {(app?.example || app?.release) && (
+            <div {...tooltipPropsDuplicate}>
+              <Button
+                onClick={(): void => onAppAction(AppAction.Duplicate)}
+                variant={ButtonVariant.Secondary}
+                appearance={ButtonAppearance.Action}
+                size={ButtonSize.XSmall}
+                Icon={Duplicate}
+                title="Copy and edit App"
+                classes={{
+                  button: styles['actions--duplicate'],
+                  textButtonText: styles['actions--duplicate-text'],
+                }}
+              >
+                {formatMessage(messages.copyAndEditButton)}
+              </Button>
+              {renderTooltipDuplicate()}
+            </div>
+          )}
+        </div>
+      </TopBar>
       <Group className={styles['layout-group']} orientation="horizontal">
         <Panel className={styles['main-panel']}>
-          <div className={styles['main-column']}>
-            <TopBar
-              pathItems={[
-                breadcrumbId ?? section,
-                <AppTitle key="app-title" appTitleLogic={appTitleLogic} />,
-              ]}
-            >
-              <div className={styles['actions']}>
-                {app?.id && (
-                  <RuntimeActions
-                    runtimeActionsLogic={runtimeActionsLogic}
-                    runtimeDisable={!fileTree}
-                  />
-                )}
-                {(app?.example || app?.release) && (
-                  <div {...tooltipPropsDuplicate}>
-                    <Button
-                      onClick={(): void => onAppAction(AppAction.Duplicate)}
-                      variant={ButtonVariant.Secondary}
-                      appearance={ButtonAppearance.Action}
-                      size={ButtonSize.XSmall}
-                      Icon={Duplicate}
-                      title="Copy and edit App"
-                      classes={{
-                        button: styles['actions--duplicate'],
-                        textButtonText: styles['actions--duplicate-text'],
-                      }}
-                    >
-                      {formatMessage(messages.copyAndEditButton)}
-                    </Button>
-                    {renderTooltipDuplicate()}
-                  </div>
-                )}
-              </div>
-            </TopBar>
-            <div className={clsx(styles['editor-panel'])}>
-              <AppLabEditSection
-                appLabEditSectionLogic={appLabEditSectionLogic}
-              />
-            </div>
+          <div className={clsx(styles['editor-panel'])}>
+            <AppLabEditSection
+              appLabEditSectionLogic={appLabEditSectionLogic}
+            />
           </div>
         </Panel>
         {agentPanelVisible && (

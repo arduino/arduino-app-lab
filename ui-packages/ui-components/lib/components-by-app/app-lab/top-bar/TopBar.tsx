@@ -9,7 +9,7 @@ import {
 } from '@cloud-editor-mono/images/assets/icons';
 import { Link } from '@tanstack/react-router';
 import { clsx } from 'clsx';
-import { Fragment } from 'react';
+import { Fragment, ReactElement } from 'react';
 
 import {
   BreadcrumbItem,
@@ -52,7 +52,7 @@ interface TopBarProps {
 const getBackIcon = (
   pathItem: React.ReactNode,
   styles: Record<string, string>,
-): JSX.Element | null => {
+): ReactElement | null => {
   if (typeof pathItem === 'string') {
     if (pathItem === 'my-apps') {
       return (
@@ -94,7 +94,7 @@ const getBackIcon = (
 const getSectionIcon = (
   pathItem: React.ReactNode,
   styles: Record<string, string>,
-): JSX.Element | null => {
+): ReactElement | null => {
   if (typeof pathItem !== 'string') {
     return null;
   }
@@ -109,7 +109,7 @@ const getSectionIcon = (
     account: <UserProfileOutline className={styles['section-icon']} />,
   };
 
-  return (sectionIconMap[pathItem] as JSX.Element) ?? null;
+  return (sectionIconMap[pathItem] as ReactElement) ?? null;
 };
 
 const TopBar: React.FC<TopBarProps> = (props: TopBarProps) => {

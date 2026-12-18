@@ -1,3 +1,4 @@
+import { ReactElement } from 'react';
 import { MessageDescriptor } from 'react-intl';
 export interface DropdownMenuSectionType<
   T,
@@ -16,5 +17,5 @@ export interface DropdownMenuItemType<T, L extends MessageDescriptor | string> {
   labelPrefix?: React.ReactNode;
   labelSuffix?: React.ReactNode;
   itemClassName?: string;
-  node?: JSX.Element;
+  node?: ReactElement;
 }

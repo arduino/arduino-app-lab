@@ -1,0 +1,73 @@
+.filter {
+  position: relative;
+  display: flex;
+}
+
+// The focus ring of the App Lab button, kept while the popover holds focus.
+.filter-button[aria-expanded='true'] {
+  border-color: var(--border-strong);
+  box-shadow: inset 0 0 0 2px var(--component-bg-baseline);
+}
+
+.badge {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  box-sizing: border-box;
+  border-radius: 8px;
+  background-color: var(--component-bg-accent);
+  color: var(--text-on-accent);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.6;
+  pointer-events: none;
+}
+
+.filter-popover {
+  min-width: 200px;
+}
+
+.filter-dialog {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 4px 12px;
+  outline: none;
+}
+
+.filter-group {
+  display: flex;
+  flex-direction: column;
+}
+
+.filter-group-label {
+  display: flex;
+  align-items: center;
+  min-height: 28px;
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--text-subtle);
+}
+
+.filter-option {
+  min-height: 32px;
+  color: var(--text-default);
+
+  // Nested to beat the Checkbox's own `.input`; its checked rule is more
+  // specific still, so the accent fill stays.
+  .filter-option-box {
+    background: var(--component-bg-baseline);
+    border-color: var(--border-strong);
+  }
+}
+
+.filter-option-label {
+  font-size: 14px;
+  line-height: 1.6;
+}

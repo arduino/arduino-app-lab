@@ -11,11 +11,6 @@ export const messages = defineMessages({
     defaultMessage: 'Pause',
     description: 'Label for the button used to pause the serial monitor.',
   },
-  viewNewData: {
-    id: 'serialMonitor.body.viewNewData',
-    defaultMessage: 'View new data',
-    description: 'Label for the button used to view the new data.',
-  },
   connecting: {
     id: 'serialMonitor.body.connecting',
     defaultMessage: 'Connecting...',

@@ -2,20 +2,17 @@ import {
   Bin,
   Checkmark,
   OpenInNewTab,
-  ThreeDots,
 } from '@cloud-editor-mono/images/assets/icons';
-import {
-  AiModelImpulse,
-  ButtonAppearance,
-  ButtonVariant,
-  DropdownMenuButton,
-  DropdownMenuItemType,
-  IconButton,
-  useI18n,
-} from '@cloud-editor-mono/ui-components/lib/components-by-app/app-lab';
 
+import { useI18n } from '../../../../i18n/useI18n';
+import {
+  ButtonAppearance,
+  ButtonSize,
+  ButtonVariant,
+} from '../../essential/button';
+import { Menu, MenuButton, MenuItem, MenuTrigger } from '../../essential/menu';
 import styles from '../ai-model.module.scss';
-import { AiModelProps } from '../AiModel.type';
+import { AiModelImpulse, AiModelProps } from '../AiModel.type';
 import { canUninstallModel } from '../helpers';
 import { messages } from '../messages';
 
@@ -29,33 +26,6 @@ export interface AiModelMenuProps {
   openForceRemoveDialog: () => void;
 }
 
-type AiModelMenuItem = DropdownMenuItemType<string, string>;
-
-const MENU_TITLE = 'Model options';
-
-const uninstallItem: AiModelMenuItem = {
-  id: 'remove-model',
-  label: 'Uninstall',
-  labelPrefix: <Bin />,
-  itemClassName: styles['remove-model'],
-};
-
-const renderMenuTrigger = (
-  buttonProps: React.ButtonHTMLAttributes<HTMLButtonElement>,
-  ref: React.RefObject<HTMLButtonElement | null>,
-  isOpen?: boolean,
-): React.ReactNode => (
-  <IconButton
-    ref={ref}
-    label={MENU_TITLE}
-    Icon={ThreeDots}
-    variant={ButtonVariant.Secondary}
-    appearance={ButtonAppearance.LowContrast}
-    hideTooltip={isOpen}
-    {...buttonProps}
-  />
-);
-
 export const AiModelMenu: React.FC<AiModelMenuProps> = ({
   model,
   isEdgeImpulse,
@@ -67,65 +37,59 @@ export const AiModelMenu: React.FC<AiModelMenuProps> = ({
 }: AiModelMenuProps) => {
   const { formatMessage } = useI18n();
 
-  if (isEdgeImpulse) {
-    const items: AiModelMenuItem[] = [
-      {
-        id: 'edit-model',
-        label: formatMessage(messages.aiModelEdit),
-        labelPrefix: <OpenInNewTab />,
-      },
-    ];
-    if (selectedImpulse?.isInstalled) {
-      items.push(uninstallItem);
+  const canUninstall = isEdgeImpulse
+    ? !!selectedImpulse?.isInstalled
+    : canUninstallModel(model);
+  if (!isEdgeImpulse && !canUninstall) return null;
+
+  const uninstall = (): void => {
+    if (forceRemove) {
+      openForceRemoveDialog();
+    } else {
+      removeModel?.(
+        isEdgeImpulse ? selectedImpulse?.installedModelId ?? '' : model.id,
+      );
     }
+  };
 
-    return (
-      <div className={styles['ai-model-actions']}>
-        <DropdownMenuButton
-          title={MENU_TITLE}
-          sections={[{ name: 'Actions', items }]}
-          buttonChildren={renderMenuTrigger}
-          onAction={(key): void => {
-            key === 'edit-model'
-              ? openModelPage?.(model.id, selectedImpulse?.id)
-              : forceRemove
-              ? openForceRemoveDialog()
-              : removeModel?.(selectedImpulse?.installedModelId ?? '');
-          }}
-          classes={{
-            dropdownMenuButtonWrapper: styles['dropdown-menu-button-wrapper'],
-            dropdownMenuButton: styles['dropdown-menu-button'],
-            dropdownMenu: styles['dropdown-menu'],
-            dropdownMenuItem: styles['dropdown-menu-item'],
-          }}
+  return (
+    <div className={styles['ai-model-actions']}>
+      <MenuTrigger placement="bottom end">
+        <MenuButton
+          label={formatMessage(messages.aiModelMenuLabel)}
+          size={ButtonSize.Small}
+          variant={ButtonVariant.Secondary}
+          appearance={ButtonAppearance.LowContrast}
         />
-      </div>
-    );
-  }
-
-  if (canUninstallModel(model)) {
-    return (
-      <div className={styles['ai-model-actions']}>
-        <DropdownMenuButton
-          title={MENU_TITLE}
-          sections={[{ name: 'Actions', items: [uninstallItem] }]}
-          buttonChildren={renderMenuTrigger}
-          onAction={(): void => {
-            forceRemove ? openForceRemoveDialog() : removeModel?.(model.id);
-          }}
-          classes={{
-            dropdownMenuButtonWrapper: styles['dropdown-menu-button-wrapper'],
-            dropdownMenuButton: styles['dropdown-menu-button'],
-            dropdownMenu: styles['dropdown-menu'],
-            dropdownMenuItem: styles['dropdown-menu-item'],
-          }}
-        />
+        <Menu size="small">
+          {isEdgeImpulse && (
+            <MenuItem
+              id="edit-model"
+              icon={OpenInNewTab}
+              onAction={(): void =>
+                openModelPage?.(model.id, selectedImpulse?.id)
+              }
+            >
+              {formatMessage(messages.aiModelEdit)}
+            </MenuItem>
+          )}
+          {canUninstall && (
+            <MenuItem
+              id="remove-model"
+              icon={Bin}
+              isDestructive
+              onAction={uninstall}
+            >
+              {formatMessage(messages.aiModelUninstall)}
+            </MenuItem>
+          )}
+        </Menu>
+      </MenuTrigger>
+      {!isEdgeImpulse && (
         <span className={styles['ai-model-installed']}>
           <Checkmark /> {formatMessage(messages.aiModelInstalled)}
         </span>
-      </div>
-    );
-  }
-
-  return null;
+      )}
+    </div>
+  );
 };

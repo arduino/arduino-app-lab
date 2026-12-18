@@ -1,4 +1,6 @@
+import { BOARD_FQBN } from '@cloud-editor-mono/common';
 import { fireEvent, render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { IntlProvider } from 'react-intl';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -22,7 +24,11 @@ vi.hoisted(() => {
 
 import { PasswordDialogLogic } from '../../../dialogs/app-lab/password-dialog/PasswordDialog';
 import { Settings } from './Settings';
-import { UseSettingsLogic, UseSystemSettingsLogic } from './settings.type';
+import {
+  UseBoardSettingsLogic,
+  UseSettingsLogic,
+  UseSystemSettingsLogic,
+} from './settings.type';
 
 const closedDialog = {
   open: false,
@@ -49,9 +55,11 @@ const clickButton = (label: string): void => {
 
 const renderSettings = ({
   isBoard = false,
+  boardFqbn,
   system = {},
 }: {
   isBoard?: boolean;
+  boardFqbn?: string;
   system?: Partial<ReturnType<UseSystemSettingsLogic>>;
 } = {}): ReturnType<UseSystemSettingsLogic> => {
   const systemLogic: ReturnType<UseSystemSettingsLogic> = {
@@ -74,6 +82,9 @@ const renderSettings = ({
     }),
     boardSettingsLogic: () => ({
       isBoard,
+      board: boardFqbn
+        ? ({ fqbn: boardFqbn } as ReturnType<UseBoardSettingsLogic>['board'])
+        : undefined,
       keyboardLayout: undefined,
       keyboardLayouts: [],
       bytesToGiB: () => '0',
@@ -167,5 +178,27 @@ describe('Settings, Operating system section', () => {
 
     expect(system.startUpdate).toHaveBeenCalledTimes(1);
     expect(system.openFlasher).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    [
+      BOARD_FQBN.VENTUNO_Q,
+      'Reinstall your current OS or change to a different version. Remember to backup your personal data first.',
+    ],
+    [
+      BOARD_FQBN.UNO_Q,
+      'Reinstall your current OS or roll back to a previous build. You can choose to keep your personal data or perform a complete wipe.',
+    ],
+  ])('shows the flash info tooltip for %s', async (boardFqbn, text) => {
+    renderSettings({ boardFqbn });
+
+    const label = screen.getByText('Install another OS version (flash)');
+    const info = label.parentElement?.querySelector('svg')?.parentElement;
+    if (!info) {
+      throw new Error('flash info icon not found');
+    }
+    await userEvent.hover(info);
+
+    expect(await screen.findByText(text)).toBeInTheDocument();
   });
 });

@@ -1,5 +1,5 @@
 /**
- * Architecture guard for the App Lab router import cycle (WEDO-7659).
+ * Architecture guard for the App Lab router import cycle.
  *
  * openAppFileInEditor.ts imports the router, so everything it reaches sits
  * below the router; openAppFile.ts holds the pending-file / peeked-app state and

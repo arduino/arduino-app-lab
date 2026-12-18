@@ -1,11 +1,12 @@
 import { memoize } from 'lodash-es';
+import { ReactElement } from 'react';
 
 export const highlightText = memoize(
   (
     text: string,
     searchQuery: string,
     startsWith: (string: string, substring: string) => boolean,
-  ): JSX.Element => {
+  ): ReactElement => {
     let matchIndex = -1;
     for (let i = 0; i < text.length; i++) {
       if (startsWith(text.slice(i), searchQuery)) {

@@ -21,6 +21,9 @@
     },
     "./app-lab/persistent-store": {
       "import": "./src/app-lab/services/persistentStore.ts"
+    },
+    "./app-lab/constants": {
+      "import": "./src/app-lab/constants.ts"
     }
   }
 }

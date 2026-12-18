@@ -92,7 +92,7 @@ export const useCoreCommands: UseCoreCommands = function (
   const [waitingForCompilePostCertCheck, setWaitingForCompilePostCertCheck] =
     useState<boolean>(false);
 
-  const compileErrorsTimestamp = useRef<number>();
+  const compileErrorsTimestamp = useRef<number | undefined>(undefined);
 
   const saveOnVerifyAndUpload = Boolean(
     usePreferenceObservable(Preferences.SaveOnVerifyingUploading),

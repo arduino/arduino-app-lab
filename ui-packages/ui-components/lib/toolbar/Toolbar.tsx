@@ -1,6 +1,13 @@
 import { parseArduinoFqbn } from '@cloud-editor-mono/common';
 import clsx from 'clsx';
-import { useCallback, useEffect, useMemo, useRef } from 'react';
+import {
+  ReactElement,
+  RefObject,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+} from 'react';
 import { useIntersection, usePrevious } from 'react-use';
 
 import { UNKNOWN_BOARD_NAME } from '../device-association-dialog';
@@ -106,7 +113,7 @@ const Toolbar: React.FC<ToolbarProps> = (props: ToolbarProps) => {
   const { formatMessage } = useI18n();
 
   const chromeOsAssociationNode = useCallback(
-    (_: FormatMessage, onClick: SetToolbarSelection): JSX.Element => (
+    (_: FormatMessage, onClick: SetToolbarSelection): ReactElement => (
       <ChromeOsDeviceSelection
         key={`${ToolbarItemIds.AssociationNode}_info`}
         port={selectedPort}
@@ -135,7 +142,7 @@ const Toolbar: React.FC<ToolbarProps> = (props: ToolbarProps) => {
   );
 
   const defaultAssociationNode = useCallback(
-    (_: FormatMessage, onClick?: SetToolbarSelection): JSX.Element => (
+    (_: FormatMessage, onClick?: SetToolbarSelection): ReactElement => (
       <AssociatedDeviceButton
         key={`${ToolbarItemIds.AssociationNode}_info`}
         board={selectedBoard || UNKNOWN_BOARD_NAME}
@@ -217,7 +224,7 @@ const Toolbar: React.FC<ToolbarProps> = (props: ToolbarProps) => {
     items[ToolbarItemIds.AssociationNode] = defaultAssociationNode;
   }
   if (isDeviceReadOnly && !selectedFqbn && !isIotToolbar) {
-    items[ToolbarItemIds.AssociationNode] = (): JSX.Element => (
+    items[ToolbarItemIds.AssociationNode] = (): ReactElement => (
       <div
         id="association-node"
         key={ToolbarItemIds.AssociationNode}
@@ -256,7 +263,7 @@ const Toolbar: React.FC<ToolbarProps> = (props: ToolbarProps) => {
     toolbarCommandsState = ToolbarCommandsState.canProgramIot;
   }
 
-  const renderUploadUnavailablePopover = (): JSX.Element | null => {
+  const renderUploadUnavailablePopover = (): ReactElement | null => {
     return canUpload.value ||
       canUpload.reason ===
         ToolbarActionBlockingReasons.LoadingUserRestrictions ||
@@ -296,12 +303,16 @@ const Toolbar: React.FC<ToolbarProps> = (props: ToolbarProps) => {
     );
   };
 
-  const intersectionRef = useRef(null);
-  const intersection = useIntersection(intersectionRef, {
-    root: null,
-    rootMargin: '0px',
-    threshold: 1,
-  });
+  const intersectionRef = useRef<HTMLElement>(null);
+  // react-use types this ref as non-null; useIntersection checks ref.current itself.
+  const intersection = useIntersection(
+    intersectionRef as RefObject<HTMLElement>,
+    {
+      root: null,
+      rootMargin: '0px',
+      threshold: 1,
+    },
+  );
   const prevIntersection = usePrevious(intersection);
 
   useEffect(() => {

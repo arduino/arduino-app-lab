@@ -12,13 +12,9 @@
     justify-content: center;
     border: 1px solid transparent;
 
-    &-open {
+    &[aria-expanded='true'] {
       border-color: var(--border-selected);
     }
-  }
-
-  .emoji-picker {
-    --emoji-picker-translate-y: 36px;
   }
 
   .app-name {

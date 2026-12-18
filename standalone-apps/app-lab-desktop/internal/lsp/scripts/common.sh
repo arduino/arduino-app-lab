@@ -26,54 +26,11 @@ get_version() {
     }
 }
 
-# Detect current platform folder name
-get_current_platform_folder() {
-    local os=$(uname -s | tr '[:upper:]' '[:lower:]')
-    local arch=$(uname -m)
-    
-    case "$os" in
-        linux)
-            case "$arch" in
-                x86_64) echo "linux_amd64" ;;
-                aarch64|arm64) echo "linux_arm64" ;;
-                *) echo "unknown_linux_$arch" ;;
-            esac
-            ;;
-        darwin)
-            case "$arch" in
-                x86_64) echo "darwin_amd64" ;;
-                arm64) echo "darwin_arm64" ;;
-                *) echo "unknown_darwin_$arch" ;;
-            esac
-            ;;
-        msys*|mingw*|cygwin*)
-            case "$arch" in
-                x86_64) echo "windows_amd64" ;;
-                aarch64|arm64) echo "windows_arm64" ;;
-                *) echo "unknown_windows_$arch" ;;
-            esac
-            ;;
-        *)
-            echo "unknown_$os"
-            ;;
-    esac
-}
+source "${SCRIPTS_DIR}/../../../scripts/platform.sh"
 
-CURRENT_PLATFORM_FOLDER=$(get_current_platform_folder)
-
-PLATFORM_FILTER=""
-
-# - TARGET_ARCH set -> download just that arch.
-#    (`pr-test-and-build.yml`, `build:arduino-app-lab:deb`)
-# - TARGET_ARCH unset:
-#   - running locally -> download only this dev machine's platform.
-#   - running in CI -> download all arches.
-#   (`release-app-lab-from-branch.yml`)
-if [ -n "$TARGET_ARCH" ]; then
-    PLATFORM_FILTER="${TARGET_ARCH}"
-elif [ "$GITHUB_ACTIONS" != "true" ] && [ "$CI" != "true" ]; then
-    PLATFORM_FILTER="${CURRENT_PLATFORM_FOLDER}"
-fi
+# TARGET_ARCH is set by `pr-test-and-build.yml` and `build:arduino-app-lab:deb`.
+# When it is unset, resolve_target_arch picks the platforms to download.
+PLATFORM_FILTER="$(resolve_target_arch "$TARGET_ARCH")" || exit 1
 
 should_download_platform() {
     local folder=$1
@@ -87,6 +44,14 @@ should_download_platform() {
 info() { echo -e "${GREEN}[INFO] $1${NC}"; }
 warn() { echo -e "${YELLOW}[WARN] $1${NC}"; }
 error() { echo -e "${RED}[ERROR] $1${NC}"; }
+
+# Called instead of announcing a download, so the tools share one line. mkdir
+# fails when the directory exists, so only the first of the parallel scripts prints.
+mark_work() {
+    [ -n "${LSP_WORK_MARKER:-}" ] || return 0
+    mkdir "$LSP_WORK_MARKER" 2>/dev/null && echo "🔄 Downloading lsp tools"
+    return 0
+}
 
 # Helper to check if binary/folder exists and has the correct version
 check_version() {
@@ -139,16 +104,18 @@ check_tool() {
     return 0
 }
 
-# Helper to install npm package
+# Helper to install npm package. Output is captured because --quiet still
+# prints npm's "added N packages" summary; a failure prints the full output.
 install_node_package() {
     local folder="$1"
     local dest_dir="$2"
     shift 2 # The rest are packages
-    
-    info "Installing $@ for ${folder}..."
+
     mkdir -p "$dest_dir"
-    if ! npm install "$@" --prefix "$dest_dir" --no-save --no-package-lock --omit=dev --no-audit --no-fund --quiet; then
+    local output
+    if ! output=$(npm install "$@" --prefix "$dest_dir" --no-save --no-package-lock --omit=dev --no-audit --no-fund --no-progress 2>&1); then
         error "Failed to install $@ for ${folder}"
+        echo "$output" >&2
         return 1
     fi
     return 0
@@ -190,15 +157,19 @@ download_asset() {
     mkdir -p "$dest_dir"
     local archive_path="${dest_dir}/${archive_filename}"
 
-    if ! wget --no-verbose "$url" -O "$archive_path"; then
+    local output
+    if ! output=$(wget "$url" -O "$archive_path" 2>&1); then
         error "Failed to download $url"
+        echo "$output" >&2
         rm -f "$archive_path"
         return 1
     fi
     return 0
 }
 
-# Helper to archive a directory
+# Helper to archive a directory. Written outside $dir, then moved in: GNU tar
+# warns "file changed as we read it" when its archive lands in the tree it reads.
+# mktemp -u, because zip rejects an existing empty file as an invalid archive.
 archive_asset() {
     local dir="$1"
     local archive_name="$2"
@@ -207,20 +178,25 @@ archive_asset() {
     local ext
     ext=$(get_extension "$platform_folder")
 
-    info "Archiving contents of ${dir} to ${archive_name}.${ext}..."
+    local tmp_archive
+    tmp_archive="$(mktemp -u)" || return 1
 
     (
         cd "$dir" || exit 1
         if [[ "$ext" == "zip" ]]; then
-            zip -q -r "${archive_name}.zip" . -x "*.version" -x "${archive_name}.zip"
+            zip -q -r "$tmp_archive" . -x "*.version"
         else
             # COPYFILE_DISABLE stops macOS bsdtar from emitting AppleDouble ("._*")
             # companion entries for files carrying extended attributes. bsdtar hides
             # them when listing, but Go's archive/tar reader (codeclysm/extract, used
             # at runtime) materialises them as real files. Ignored by GNU tar.
-            COPYFILE_DISABLE=1 tar -czf "${archive_name}.tar.gz" --exclude="*.version" --exclude="${archive_name}.tar.gz" .
+            COPYFILE_DISABLE=1 tar -czf "$tmp_archive" --exclude="*.version" .
         fi
-    )
+    ) && mv "$tmp_archive" "${dir}/${archive_name}.${ext}" && return 0
+
+    rm -f "$tmp_archive"
+    error "Failed to archive ${dir} to ${archive_name}.${ext}"
+    return 1
 }
 
 # Helper to remove original files after archiving

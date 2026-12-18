@@ -1,6 +1,6 @@
 import clsx from 'clsx';
 import { useState } from 'react';
-import Joyride from 'react-joyride';
+import { Joyride } from 'react-joyride';
 
 import { Button, ButtonType } from '../essential/button';
 import { useI18n } from '../i18n/useI18n';
@@ -43,22 +43,19 @@ const Onboarding: React.FC<OnboardingProps> = (props: OnboardingProps) => {
     <>
       <Joyride
         tooltipComponent={Tooltip}
-        disableOverlayClose
-        disableCloseOnEsc
         continuous
-        hideCloseButton
         run={isRunning}
         scrollToFirstStep
-        showSkipButton
         steps={steps}
         locale={{
           skip: formatMessage(onboardingStepsMessages.skipAll),
         }}
-        styles={{
-          options: {
-            zIndex: 10000,
-            arrowColor: '#374146',
-          },
+        options={{
+          zIndex: 10000,
+          arrowColor: '#374146',
+          overlayClickAction: false,
+          dismissKeyAction: false,
+          buttons: ['back', 'primary', 'skip'],
         }}
       />
       {!onboardingDone ? (

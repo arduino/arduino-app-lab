@@ -4,6 +4,7 @@ import clsx from 'clsx';
 
 import {
   type PickerOptionContent,
+  type PickerSearch,
   type PickerSubmenuAnchor,
   Picker,
   pickerStyles,
@@ -44,6 +45,8 @@ interface ChatInputPickerProps {
   onSelect: (id: string) => void;
   classes?: { trigger?: string; value?: string; icon?: string; menu?: string };
   renderSubmenu?: (anchor: PickerSubmenuAnchor) => React.ReactNode;
+  search?: PickerSearch;
+  emptyState?: React.ReactNode;
 }
 
 export const ChatInputPicker: React.FC<ChatInputPickerProps> = ({
@@ -61,6 +64,8 @@ export const ChatInputPicker: React.FC<ChatInputPickerProps> = ({
   onSelect,
   classes,
   renderSubmenu,
+  search,
+  emptyState,
 }: ChatInputPickerProps) => {
   const {
     props: tooltipProps,
@@ -88,6 +93,8 @@ export const ChatInputPicker: React.FC<ChatInputPickerProps> = ({
         expanded: item.expanded,
       })}
       renderSubmenu={renderSubmenu}
+      search={search}
+      emptyState={emptyState}
       align={align}
       direction={direction}
       classes={{

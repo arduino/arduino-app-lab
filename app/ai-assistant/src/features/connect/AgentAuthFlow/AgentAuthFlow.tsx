@@ -5,6 +5,7 @@ import { type MessageDescriptor } from 'react-intl';
 
 import { messages } from '../../../messages';
 import { type AgentDescriptor } from '../../../services';
+import { type ToastVariant } from '../../../ui';
 import { AgentAuth } from '../AgentAuth/AgentAuth';
 import {
   type AgentAuthFlowState,
@@ -16,7 +17,7 @@ type AgentAuthFlowProps = {
   agent: AgentDescriptor;
   flow: AgentAuthFlowState;
   onStartBuilding?: () => Promise<void>;
-  onNotify?: (message: string, kind: 'error' | 'success') => void;
+  onNotify?: (message: string, kind: ToastVariant) => void;
   // Where this surface is, named to the other one when it refuses a second provider sign-in.
   place?: string;
 };
@@ -91,6 +92,7 @@ export const AgentAuthFlow: React.FC<AgentAuthFlowProps> = ({
         authTab={flow.authTab}
         signingIn={flow.signingIn}
         authUrl={flow.authUrl}
+        loginCode={flow.loginCode}
         onSignIn={flow.signIn}
         tokenEntry={flow.tokenEntry}
         onShowTokenEntry={flow.showTokenEntry}

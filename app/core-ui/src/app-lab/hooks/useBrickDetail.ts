@@ -4,6 +4,7 @@ import {
   getAppBricks,
   getAppDetail,
   getBrickDetails,
+  getBricks,
   getFileContent,
   openLinkExternal,
   updateAppBrick,
@@ -13,10 +14,15 @@ import {
   AIModelItem,
   AppBrickDetails,
   AppBrickListItem,
+  BRICK_INSTALLED,
+  BRICK_NOT_INSTALLED,
   BrickCreateUpdateRequest,
   BrickDetails,
   BrickModel,
   EIProject,
+  isBuiltinBrick,
+  isIndexBrick,
+  isLocalBrick,
   isUnsupportedEndpointError,
 } from '@cloud-editor-mono/infrastructure';
 import {
@@ -25,14 +31,15 @@ import {
   BrickDetailModel,
   ConfigureAppBrickDialogLogic,
   EDGE_IMPULSE_SOURCE,
+  getAiModelPageUrl,
   getDownloadableSourceUrl,
   getHuggingFaceModelPlaceholderName,
-  getModelPageUrl,
   HUGGING_FACE_SOURCE,
-  isEdgeImpulseModel,
+  ModelDiskUsageWarning,
   TrainNewModelDialogLogic,
 } from '@cloud-editor-mono/ui-components/lib/components-by-app/app-lab';
 import { useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useNavigate } from '@tanstack/react-router';
 import {
   useCallback,
   useContext,
@@ -48,13 +55,55 @@ import { sendAppLabNotification } from '../features/notifications';
 import { useAiModels } from '../providers/ai-models/aiModelsContext';
 import { AuthContext } from '../providers/auth/authContext';
 import { EdgeImpulseContext } from '../providers/edge-impulse/edgeImpulseContext';
+import { RuntimeContext } from '../providers/runtime/runtimeContext';
 import { bytesToGiB, useBoardResourcesStore } from '../store/boardResources';
-import { plainModelId } from '../utils/modelId';
+import { encodeModelId, plainModelId } from '../utils/modelId';
+import { useBrickVersions } from './useBrickVersions';
+import { useCurrentBreadcrumbId } from './useCurrentSection';
 
 const HUGGING_FACE_MODEL_COMPATIBLE_BRICK_IDS = ['arduino:llm'];
 
+class ReadmeOfflineError extends Error {}
+
+// readme_url is a GitHub page (github.com/<owner>/<repo>/blob/<ref>/<path>),
+// which answers with HTML. raw.githubusercontent.com serves the same file as
+// text and allows cross-origin requests.
+export const toRawReadmeUrl = (url: string): string => {
+  let parsed: URL;
+  try {
+    parsed = new URL(url);
+  } catch {
+    return url;
+  }
+  if (parsed.hostname !== 'github.com') {
+    return url;
+  }
+  const [owner, repo, kind, ...rest] = parsed.pathname
+    .split('/')
+    .filter(Boolean);
+  if (kind !== 'blob' || rest.length < 2) {
+    return url;
+  }
+  return `https://raw.githubusercontent.com/${owner}/${repo}/${rest.join('/')}`;
+};
+
+const fetchBrickReadme = async (url: string): Promise<string | null> => {
+  // fetch rejects only when no HTTP response arrives: no connection, DNS or
+  // CORS failure. An HTTP error status resolves.
+  const response = await fetch(toRawReadmeUrl(url)).catch((error: unknown) => {
+    throw new ReadmeOfflineError(String(error));
+  });
+  if (!response.ok) {
+    throw new Error(`README request failed with status ${response.status}`);
+  }
+  if (response.headers.get('content-type')?.includes('text/html')) {
+    return null;
+  }
+  return response.text();
+};
+
 // logic used in `arduino-app-cli` versions < 0.14.0
-const EI_TRAIN_NEW_MODEL_INCOMPATIBLE_BRICK_IDS = [
+const NON_EDGE_IMPULSE_BRICK_IDS = [
   'arduino:llm',
   'arduino:vlm',
   'arduino:gesture_recognition',
@@ -64,17 +113,30 @@ const EI_TRAIN_NEW_MODEL_INCOMPATIBLE_BRICK_IDS = [
 
 const EDGE_IMPULSE_AI_FRAMEWORK: AiFramework = 'edgeimpulse';
 
+// ai_frameworks_compatibility is missing on `arduino-app-cli` versions < 0.14.0
+const supportsEdgeImpulse = (brick: BrickDetails | undefined): boolean => {
+  if (brick?.ai_frameworks_compatibility) {
+    return brick.ai_frameworks_compatibility.includes(
+      EDGE_IMPULSE_AI_FRAMEWORK,
+    );
+  }
+  return !NON_EDGE_IMPULSE_BRICK_IDS.includes(brick?.id ?? '');
+};
+
+const LOW_SPACE_THRESHOLD_BYTES = 1024 ** 3;
+const UNKNOWN_SIZE_LOW_SPACE_THRESHOLD_BYTES = 0.5 * 1024 ** 3;
+
 export const makeAppBrickDetailLogic = (appId?: string): BrickDetailLogic => {
-  return (brickId, onModelInstalled) =>
-    useBrickDetailLogic(brickId, appId, onModelInstalled);
+  return (brickId) => useBrickDetailLogic(brickId, appId);
 };
 
 export const useBrickDetailLogic = (
   brickId: string,
   appId?: string,
-  onModelInstalled?: (modelId: string) => void,
 ): ReturnType<BrickDetailLogic> => {
   const queryClient = useQueryClient();
+  const navigate = useNavigate();
+  const { appsStatus } = useContext(RuntimeContext);
 
   const {
     user: arduinoUser,
@@ -94,6 +156,7 @@ export const useBrickDetailLogic = (
     downloadImpulse,
     currentDownloads,
     clearDownload,
+    cancelModelDownload,
     installedModels,
     getInstalledModel,
     isModelOutdated,
@@ -107,8 +170,6 @@ export const useBrickDetailLogic = (
   const homeDiskTotal = useBoardResourcesStore(
     (state) => state.resources?.homeDisk?.total,
   );
-  const homeDiskUsedGB = bytesToGiB(homeDiskUsed);
-  const homeDiskTotalGB = bytesToGiB(homeDiskTotal);
 
   useEffect(() => {
     enabledEIAutoRefresh(true);
@@ -123,36 +184,95 @@ export const useBrickDetailLogic = (
     enabled: !!appId,
   });
 
+  const breadcrumbId = useCurrentBreadcrumbId();
   const readOnly = !appId;
   const isReadOnlyApp =
     appDetail?.example === true || appDetail?.release === true;
+  // Inspirations and Examples open the same example apps; only the
+  // Inspirations origin locks every model, as releases do.
+  const isLockedApp =
+    appDetail?.release === true ||
+    (appDetail?.example === true && breadcrumbId === 'inspirations');
 
-  const { data: brick, isLoading: isBrickLoading } = useQuery({
+  const { data: apiBrick, isLoading: isApiBrickLoading } = useQuery({
     queryKey: [BoardScopedQuery.GET_BRICK_DETAILS, brickId],
     queryFn: () => getBrickDetails(brickId),
     enabled: !!brickId,
   });
 
-  const { data: brickInstance } = useQuery({
-    queryKey: [BoardScopedQuery.GET_BRICK_INSTANCE, brickId, appId],
-    queryFn: () => getAppBrickInstance(appId ?? '', brickId),
-    // Gate only on having an app + brick context. Previously this depended on
-    // `appDetail.bricks`, but the app's brick set is tracked by a separate
-    // query (`['app-bricks', appId]`) that is the one refreshed on add/remove,
-    // while `appDetail` (`['list-my-apps', appId]`) is not. That left the
-    // instance query disabled against a stale `appDetail`, so `brickInstance`
-    // (and thus the in-use model) read `undefined` until an unrelated event
-    // refreshed `appDetail`. In the brick-list (read-only) flow `appId` is
-    // undefined, so this stays disabled as before.
-    enabled: !!appId && !!brickId,
-  });
-
   // Keeps the app's brick list cached for selectInstalledModel.
-  useQuery({
+  const { data: appBricks, isLoading: isAppBricksLoading } = useQuery({
     queryKey: [BoardScopedQuery.APP_BRICKS, appId],
     queryFn: () => getAppBricks(appId ?? ''),
     enabled: !!appId,
   });
+
+  const isBrickInApp = !!appBricks?.some((item) => item.id === brickId);
+
+  const { data: brickInstance, isLoading: isBrickInstanceLoading } = useQuery({
+    queryKey: [BoardScopedQuery.GET_BRICK_INSTANCE, brickId, appId],
+    queryFn: () => getAppBrickInstance(appId ?? '', brickId),
+    // The CLI answers 500 for a Brick the app does not use. Gate on the
+    // app-bricks query, which add and remove refresh; `appDetail` is not.
+    enabled: !!appId && !!brickId && isBrickInApp,
+  });
+  const brickInstanceModelId = brickInstance?.model;
+  // An App's own Brick is not in the CLI's Brick index, so the details request
+  // answers 404 at once and the readme comes only from the instance, which
+  // waits for the app's Brick list.
+  const isBrickLoading =
+    isApiBrickLoading || isAppBricksLoading || isBrickInstanceLoading;
+
+  // The header version, until the details API sends one.
+  const { data: bricksList } = useQuery({
+    queryKey: [BoardScopedQuery.LIST_BRICKS],
+    queryFn: () => getBricks(),
+  });
+  const catalogueVersion = bricksList?.find(
+    (item) => item.id === brickId,
+  )?.version;
+
+  const appDetailName = appDetail?.name ?? '';
+  const versionsApp = useMemo(() => {
+    if (!appId || !isBrickInApp) {
+      return undefined;
+    }
+    return { id: appId, name: appDetailName, isReadOnly: isReadOnlyApp };
+  }, [appId, appDetailName, isBrickInApp, isReadOnlyApp]);
+  const runningAppInfo = appsStatus?.runningApp;
+  const runningApp = useMemo(() => {
+    if (!runningAppInfo) {
+      return undefined;
+    }
+    const section = runningAppInfo.example ? 'examples' : 'my-apps';
+    return {
+      name: runningAppInfo.name || runningAppInfo.id,
+      open: (): void => {
+        void navigate({ to: `/${section}/${runningAppInfo.id}` });
+      },
+    };
+  }, [navigate, runningAppInfo]);
+  const { versions, isInstalled } = useBrickVersions({
+    brickId,
+    brickName: apiBrick?.name,
+    // An App's own Brick has no install state on the board.
+    enabled: !!apiBrick && !isLocalBrick(apiBrick),
+    hasReleases: isIndexBrick(apiBrick),
+    app: versionsApp,
+    runningApp,
+  });
+
+  // With a versions API the status comes from the releases: the CLI reports
+  // every Brick as "installed".
+  const brick = useMemo(() => {
+    if (!apiBrick || isInstalled === undefined) {
+      return apiBrick;
+    }
+    return {
+      ...apiBrick,
+      status: isInstalled ? BRICK_INSTALLED : BRICK_NOT_INSTALLED,
+    };
+  }, [apiBrick, isInstalled]);
 
   const usedByAppsInstances = useQueries({
     queries: (readOnly ? brick?.used_by_apps ?? [] : []).map((app) => ({
@@ -162,43 +282,76 @@ export const useBrickDetailLogic = (
     })),
   });
 
-  const referencedModelIds = new Set(
-    usedByAppsInstances
-      .map((query) => query.data?.model)
-      .filter((model): model is string => !!model),
-  );
-
-  const isModelInstalledInApp = (model: BrickDetailModel): boolean =>
-    referencedModelIds.has(model.id) ||
-    (model.edgeImpulseProps?.impulses ?? []).some(
-      (impulse) =>
-        !!impulse.installedModelId &&
-        referencedModelIds.has(impulse.installedModelId),
-    );
-
-  const readme = useMemo(
+  // useQueries returns a new array on every render; the joined ids keep the
+  // callback below stable until the set of ids changes.
+  const referencedModelIdsKey = usedByAppsInstances
+    .map((query) => query.data?.model)
+    .filter((model): model is string => !!model)
+    .join('\n');
+  const referencedModelIds = useMemo(
     () =>
-      brickInstance?.readme?.trim()
-        ? brickInstance.readme
-        : brick?.readme?.trim()
-        ? brick.readme
-        : null,
-    [brick, brickInstance],
+      new Set(referencedModelIdsKey ? referencedModelIdsKey.split('\n') : []),
+    [referencedModelIdsKey],
   );
 
+  const isModelInstalledInApp = useCallback(
+    (model: BrickDetailModel): boolean =>
+      referencedModelIds.has(model.id) ||
+      (model.edgeImpulseProps?.impulses ?? []).some(
+        (impulse) =>
+          !!impulse.installedModelId &&
+          referencedModelIds.has(impulse.installedModelId),
+      ),
+    [referencedModelIds],
+  );
+
+  // The CLI sends readme_url, and no readme, for a Brick that is not installed.
+  const readmeUrl = brick?.readme?.trim() ? undefined : brick?.readme_url;
+  const {
+    data: remoteReadme,
+    error: remoteReadmeError,
+    isLoading: isRemoteReadmeLoading,
+  } = useQuery({
+    queryKey: [BoardScopedQuery.GET_BRICK_README, brickId, readmeUrl],
+    queryFn: () => fetchBrickReadme(readmeUrl ?? ''),
+    enabled: !!readmeUrl,
+  });
+  const isReadmeOffline = remoteReadmeError instanceof ReadmeOfflineError;
+  const isReadmeError = !!remoteReadmeError && !isReadmeOffline;
+
+  const readme = useMemo(() => {
+    if (brickInstance?.readme?.trim()) {
+      return brickInstance.readme;
+    }
+    if (brick?.readme?.trim()) {
+      return brick.readme;
+    }
+    if (remoteReadme?.trim()) {
+      return remoteReadme;
+    }
+    return null;
+  }, [brick, brickInstance, remoteReadme]);
+  const isReadmeLoading = isRemoteReadmeLoading && !readme;
+
+  // The file paths are part of both keys: a Brick that is not installed has
+  // none, and an install adds them without changing the Brick id.
+  const apiDocsPath = brick?.api_docs_path;
   const { data: apiDocs } = useQuery({
-    queryKey: [BoardScopedQuery.GET_BRICK_API_DOCS, brickId],
+    queryKey: [BoardScopedQuery.GET_BRICK_API_DOCS, brickId, apiDocsPath],
     queryFn: () => {
-      if (!brick?.api_docs_path) {
+      if (!apiDocsPath) {
         return null;
       }
-      return getFileContent(brick?.api_docs_path);
+      return getFileContent(apiDocsPath);
     },
     enabled: !!brick,
   });
 
+  const examplePaths = (brick?.code_examples ?? [])
+    .map((example) => example.path)
+    .filter((path): path is string => !!path);
   const { data: examples } = useQuery({
-    queryKey: [BoardScopedQuery.GET_BRICK_EXAMPLES, brickId],
+    queryKey: [BoardScopedQuery.GET_BRICK_EXAMPLES, brickId, examplePaths],
     queryFn: async () => {
       const items =
         brick?.code_examples?.filter((example) => example.path) ?? [];
@@ -229,6 +382,8 @@ export const useBrickDetailLogic = (
   );
 
   const models: BrickDetailModel[] = useMemo(() => {
+    const isEdgeImpulseBrick = supportsEdgeImpulse(brick);
+
     // Builtin arduino models
     const builtInModels: BrickDetailModel[] = (brick?.compatible_models || [])
       .map((m) => getInstalledModel(m.id ?? ''))
@@ -244,9 +399,9 @@ export const useBrickDetailLogic = (
       .map(mapModelToBrickDetailModel);
 
     // Remote edge impulse studio models
-    const currentRemoteEdgeImpulseProject = getEIProjectsByBrickType(
-      brick?.id ?? '',
-    );
+    const currentRemoteEdgeImpulseProject = isEdgeImpulseBrick
+      ? getEIProjectsByBrickType(brick?.id ?? '')
+      : [];
 
     const remoteEgeImpulseModels: BrickDetailModel[] =
       currentRemoteEdgeImpulseProject.map((project: EIProject) => {
@@ -280,11 +435,19 @@ export const useBrickDetailLogic = (
             project.id.toString(),
             i.id.toString(),
           );
+          // The id the board installs a linked impulse as. It keeps the
+          // impulse matched to the brick's model after an uninstall, so it is
+          // spelled as `brickInstance.model` is: encoded by a current daemon,
+          // plain by an older one.
+          const plainId = `ei-model-${project.id}-${i.id}`;
+          const isPlainInUseId = brickInstanceModelId === plainId;
+          const modelId = isPlainInUseId ? plainId : encodeModelId(plainId);
           return {
             id: i.id.toString(),
             name: i.name,
             isInstalled: !!installed,
             installedModelId: installed?.id,
+            modelId,
             // The outdated lookup is keyed the way `app.yaml` names a model,
             // not the way a models response addresses one.
             isOutdated: installed
@@ -329,6 +492,7 @@ export const useBrickDetailLogic = (
     const orphanEdgeImpulseModels = (installedModels || []).reduce((acc, m) => {
       const projectId = m.metadata?.['ei-project-id'];
       if (
+        !isEdgeImpulseBrick ||
         !isUserEdgeImpulseProjectModel(m) ||
         !projectId ||
         m.is_builtin ||
@@ -397,6 +561,7 @@ export const useBrickDetailLogic = (
     ];
   }, [
     brick,
+    brickInstanceModelId,
     getEIProjectsByBrickType,
     getInstalledModel,
     installedModels,
@@ -404,36 +569,51 @@ export const useBrickDetailLogic = (
     huggingFaceModelDownloads,
   ]);
 
+  // Computed once per models and disk state, so a memoised model row receives
+  // the same warning object until something it shows changes.
+  const diskUsageWarnings = useMemo(() => {
+    const warnings = new Map<string, ModelDiskUsageWarning>();
+    if (homeDiskUsed == null || homeDiskTotal == null || homeDiskTotal <= 0) {
+      return warnings;
+    }
+
+    const availableBytes = Math.max(0, homeDiskTotal - homeDiskUsed);
+    const seenModelIds = new Set<string>();
+    for (const model of models) {
+      // The first model with an id wins, as a lookup with `find` would.
+      if (seenModelIds.has(model.id)) {
+        continue;
+      }
+      seenModelIds.add(model.id);
+      if (model.size != null && model.size <= 0) {
+        continue;
+      }
+
+      const remainingBytes = availableBytes - (model.size ?? 0);
+      const lowSpaceThresholdBytes =
+        model.size == null
+          ? UNKNOWN_SIZE_LOW_SPACE_THRESHOLD_BYTES
+          : LOW_SPACE_THRESHOLD_BYTES;
+      if (remainingBytes >= lowSpaceThresholdBytes) {
+        continue;
+      }
+      const isInsufficientSpace = remainingBytes < 0;
+      warnings.set(model.id, {
+        used: bytesToGiB(homeDiskUsed),
+        total: bytesToGiB(homeDiskTotal),
+        available: bytesToGiB(
+          isInsufficientSpace ? availableBytes : remainingBytes,
+        ),
+        severity: isInsufficientSpace ? 'error' : 'warning',
+      });
+    }
+    return warnings;
+  }, [models, homeDiskTotal, homeDiskUsed]);
+
   const diskUsageWarning = useCallback(
-    (modelId: string) => {
-      const diskUsage = { used: homeDiskUsedGB, total: homeDiskTotalGB };
-      const model = models.find((m) => m.id === modelId);
-      if (!model) {
-        return undefined;
-      }
-      const modelSizeGB = (model.size ?? 0) / 1024 ** 3;
-
-      // Show warning if the model size is larger than the available space
-      if (
-        modelSizeGB > 0 &&
-        homeDiskUsedGB &&
-        homeDiskTotalGB &&
-        parseFloat(homeDiskTotalGB) - parseFloat(homeDiskUsedGB) < modelSizeGB
-      ) {
-        return diskUsage;
-      }
-
-      // Otherwise, only show if less than 500MB free
-      if (
-        homeDiskUsedGB &&
-        homeDiskTotalGB &&
-        parseFloat(homeDiskTotalGB) - parseFloat(homeDiskUsedGB) < 0.5
-      ) {
-        return diskUsage;
-      }
-      return undefined;
-    },
-    [models, homeDiskTotalGB, homeDiskUsedGB],
+    (modelId: string): ModelDiskUsageWarning | undefined =>
+      diskUsageWarnings.get(modelId),
+    [diskUsageWarnings],
   );
 
   const updateModelInUse = useCallback(
@@ -483,21 +663,20 @@ export const useBrickDetailLogic = (
 
   const selectInstalledModel = useCallback(
     async (modelId: string): Promise<boolean> => {
-      // In the Add Brick dialog the brick is added to the app only on "Add":
-      // until then the daemon rejects a model update for it. Read from the
-      // cache because "Add" can happen while the download runs.
+      // Before "Add" the daemon rejects a model update for a brick the app
+      // does not have. Read from the cache because "Add" can happen while
+      // the download runs.
       const appBricks = queryClient.getQueryData<AppBrickListItem[]>([
         BoardScopedQuery.APP_BRICKS,
         appId,
       ]);
       if (readOnly || !appBricks?.some((b) => b.id === brickId)) {
-        onModelInstalled?.(modelId);
         return false;
       }
       await updateModelInUse(modelId, true);
       return true;
     },
-    [appId, brickId, onModelInstalled, queryClient, readOnly, updateModelInUse],
+    [appId, brickId, queryClient, readOnly, updateModelInUse],
   );
 
   // Guarded: a brick-details entry that was reset must not come back as a lone
@@ -592,75 +771,75 @@ export const useBrickDetailLogic = (
     [uninstallingModels],
   );
 
-  const removeModel = async (
-    modelId: string,
-    isForced?: boolean,
-  ): Promise<void> => {
-    if (uninstallingModelsRef.current[modelId]) {
-      return;
-    }
-    uninstallingModelsRef.current[modelId] = true;
-    setUninstallingModels((prev) => ({ ...prev, [modelId]: true }));
-    try {
-      const removedModel = getInstalledModel(modelId);
-      const modelName = removedModel?.name;
-      // A user-linked model is listed only while it is downloaded; a declared
-      // one stays on the list as downloadable.
-      const isUserModel = removedModel?.origin === 'user';
-      await deleteAIModel(modelId, isForced);
-      queryClient.setQueryData(
-        [BoardScopedQuery.GET_INSTALLED_MODELS],
-        (prev: AIModelItem[] | undefined) => {
-          return (
-            (prev || [])
-              .filter((model) => !(isUserModel && model.id === modelId))
-              // update the model just downloaded with id `modelId` to have `status: 'not-installed'`
-              .map((model) =>
-                model.id === modelId
-                  ? { ...model, status: 'not-installed' as const }
-                  : model,
-              )
-          );
-        },
-      );
-
-      if (isUserModel) {
-        // It is gone from the board, so no brick can offer it any more — every
-        // cached brick, not just this one.
-        queryClient.setQueriesData(
-          { queryKey: [BoardScopedQuery.GET_BRICK_DETAILS] },
-          (prev: BrickDetails | undefined) =>
-            prev && {
-              ...prev,
-              compatible_models: (prev.compatible_models || []).filter(
-                (m) => m.id !== modelId,
-              ),
-            },
+  const removeModel = useCallback(
+    async (modelId: string, isForced?: boolean): Promise<void> => {
+      if (uninstallingModelsRef.current[modelId]) {
+        return;
+      }
+      uninstallingModelsRef.current[modelId] = true;
+      setUninstallingModels((prev) => ({ ...prev, [modelId]: true }));
+      try {
+        const removedModel = getInstalledModel(modelId);
+        const modelName = removedModel?.name;
+        // A user-linked model is listed only while it is downloaded; a declared
+        // one stays on the list as downloadable.
+        const isUserModel = removedModel?.origin === 'user';
+        await deleteAIModel(modelId, isForced);
+        queryClient.setQueryData(
+          [BoardScopedQuery.GET_INSTALLED_MODELS],
+          (prev: AIModelItem[] | undefined) => {
+            return (
+              (prev || [])
+                .filter((model) => !(isUserModel && model.id === modelId))
+                // update the model just downloaded with id `modelId` to have `status: 'not-installed'`
+                .map((model) =>
+                  model.id === modelId
+                    ? { ...model, status: 'not-installed' as const }
+                    : model,
+                )
+            );
+          },
         );
-      }
 
-      queryClient.invalidateQueries({
-        queryKey: [BoardScopedQuery.GET_INSTALLED_MODELS],
-      });
+        if (isUserModel) {
+          // It is gone from the board, so no brick can offer it any more — every
+          // cached brick, not just this one.
+          queryClient.setQueriesData(
+            { queryKey: [BoardScopedQuery.GET_BRICK_DETAILS] },
+            (prev: BrickDetails | undefined) =>
+              prev && {
+                ...prev,
+                compatible_models: (prev.compatible_models || []).filter(
+                  (m) => m.id !== modelId,
+                ),
+              },
+          );
+        }
 
-      sendAppLabNotification({
-        message: `${modelName} successfully uninstalled`,
-        variant: 'success',
-      });
-    } catch (error) {
-      if (error instanceof Error) {
-        sendAppLabNotification({
-          message: error.message,
-          variant: 'error',
+        queryClient.invalidateQueries({
+          queryKey: [BoardScopedQuery.GET_INSTALLED_MODELS],
         });
-      } else {
-        console.error(error);
+
+        sendAppLabNotification({
+          message: `${modelName} successfully uninstalled`,
+          variant: 'success',
+        });
+      } catch (error) {
+        if (error instanceof Error) {
+          sendAppLabNotification({
+            message: error.message,
+            variant: 'error',
+          });
+        } else {
+          console.error(error);
+        }
+      } finally {
+        uninstallingModelsRef.current[modelId] = false;
+        setUninstallingModels((prev) => ({ ...prev, [modelId]: false }));
       }
-    } finally {
-      uninstallingModelsRef.current[modelId] = false;
-      setUninstallingModels((prev) => ({ ...prev, [modelId]: false }));
-    }
-  };
+    },
+    [getInstalledModel, queryClient],
+  );
 
   const getDownloadInfo = useCallback(
     (projectId: string) => {
@@ -685,18 +864,8 @@ export const useBrickDetailLogic = (
         return;
       }
 
-      let url: string;
-      if (isEdgeImpulseModel(model)) {
-        url = `https://studio.edgeimpulse.com/studio/${model.edgeImpulseProps.projectId}`;
-        if (impulseId) {
-          url += `/impulse/${impulseId}/create-impulse`;
-        }
-      } else {
-        url = getModelPageUrl(
-          model.url || model.metadata?.['source-model-url'] || '',
-        );
-      }
-
+      const url = getAiModelPageUrl(model, impulseId);
+      if (!url) return;
       openExternalLink(url);
     },
     [models, openExternalLink],
@@ -730,12 +899,7 @@ export const useBrickDetailLogic = (
     ],
   );
 
-  // ai_frameworks_compatibility is missing on `arduino-app-cli` versions < 0.14.0
-  const trainNewModelEnabled =
-    (brick?.ai_frameworks_compatibility
-      ? brick.ai_frameworks_compatibility.includes(EDGE_IMPULSE_AI_FRAMEWORK)
-      : !EI_TRAIN_NEW_MODEL_INCOMPATIBLE_BRICK_IDS.includes(brick?.id ?? '')) &&
-    !isReadOnlyApp;
+  const trainNewModelEnabled = supportsEdgeImpulse(brick) && !isReadOnlyApp;
 
   const [trainNewModelDialogOpen, setTrainNewModelDialogOpen] = useState(false);
 
@@ -866,10 +1030,13 @@ export const useBrickDetailLogic = (
     brick,
     isBrickLoading,
     brickInstance,
-    isCustomBrick: brick?.author !== 'Arduino',
+    isCustomBrick: !isBuiltinBrick(brick),
     readOnly,
     addHuggingFaceModelEnabled,
     readme,
+    isReadmeOffline,
+    isReadmeError,
+    isReadmeLoading,
     apiDocs,
     examples,
     models,
@@ -879,16 +1046,20 @@ export const useBrickDetailLogic = (
     diskUsageWarning,
     trainNewModelEnabled,
     isReadOnlyApp,
+    isLockedApp,
     openExternalLink,
     openModelPage,
     onTrainNewModelClick,
     removeModel,
     downloadEIModel,
     downloadGenericModel,
+    cancelModelDownload,
     getDownloadInfo,
     updateModelInUse,
     isModelUninstalling,
     isModelInstalledInApp,
+    version: catalogueVersion,
+    versions,
   };
 };
 

@@ -20,7 +20,7 @@ import {
   PreferenceValue,
 } from '@cloud-editor-mono/ui-components';
 import { renderHook, waitFor } from '@testing-library/react';
-import { act } from 'react-dom/test-utils';
+import { act } from 'react';
 import { BehaviorSubject } from 'rxjs';
 
 import TestProviderWrapper from '../../../../tests-setup';
@@ -161,6 +161,7 @@ vi.mock('@cloud-editor-mono/domain', async () => {
     retrieveFilesList: vi.fn(),
     saveSketchFile: vi.fn(),
     createSketchCompilation: vi.fn(),
+    startSketchCompilationStream: vi.fn(),
     associateSketchWithDevice: vi.fn(),
     getPreferencesSubjectById: vi.fn(),
   };

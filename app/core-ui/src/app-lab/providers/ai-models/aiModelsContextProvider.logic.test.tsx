@@ -6,12 +6,26 @@ import {
 } from '@cloud-editor-mono/infrastructure';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, renderHook, waitFor } from '@testing-library/react';
-import { PropsWithChildren } from 'react';
+import { PropsWithChildren, ReactElement } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { BoardScopedQuery } from '../../boardScopedQuery';
 import { useAiModelsLogic } from './aiModelsContextProvider.logic';
 import { aiModelsMessages } from './messages';
+
+const footerNotifications = vi.hoisted(() => ({ setNotification: vi.fn() }));
+
+vi.mock('../footer-notifications/footerNotificationsContext', async () => {
+  const actual = await vi.importActual<
+    typeof import('../footer-notifications/footerNotificationsContext')
+  >('../footer-notifications/footerNotificationsContext');
+
+  return {
+    ...actual,
+    useFooterNotifications: (): typeof footerNotifications =>
+      footerNotifications,
+  };
+});
 
 vi.mock('../../store/boardLifecycle', async () => {
   const actual = await vi.importActual<
@@ -63,6 +77,7 @@ vi.mock(
       getAIModels: vi.fn(),
       getEIProjects: vi.fn(),
       installAIModel: vi.fn(),
+      installEIModel: vi.fn(),
       downloadAIModel: vi.fn(),
     };
   },
@@ -136,7 +151,7 @@ const replayStream =
   };
 
 const createWrapper = () =>
-  function AiModelsTestWrapper({ children }: PropsWithChildren): JSX.Element {
+  function AiModelsTestWrapper({ children }: PropsWithChildren): ReactElement {
     const client = new QueryClient({
       defaultOptions: { queries: { retry: false } },
     });
@@ -157,6 +172,20 @@ const createWrapper = () =>
 const scriptStream = (events: ScriptedEvent[]): void => {
   domainServices.installAIModel.mockImplementation(replayStream(events));
   domainServices.downloadAIModel.mockImplementation(replayStream(events));
+};
+
+const pendingInstall = (): {
+  promise: Promise<AIModelItem>;
+  resolve: (item: AIModelItem) => void;
+  reject: (error: Error) => void;
+} => {
+  let resolve: (item: AIModelItem) => void = () => undefined;
+  let reject: (error: Error) => void = () => undefined;
+  const promise = new Promise<AIModelItem>((onResolve, onReject) => {
+    resolve = onResolve;
+    reject = onReject;
+  });
+  return { promise, resolve, reject };
 };
 
 beforeEach(() => {
@@ -436,7 +465,7 @@ describe('useAiModelsLogic - downloadAIModelSSE', () => {
       [BoardScopedQuery.GET_INSTALLED_MODELS],
       [notInstalled],
     );
-    const wrapper = ({ children }: PropsWithChildren): JSX.Element => (
+    const wrapper = ({ children }: PropsWithChildren): ReactElement => (
       <QueryClientProvider client={client}>{children}</QueryClientProvider>
     );
 
@@ -858,6 +887,196 @@ describe('useAiModelsLogic - downloadAIModelSSE', () => {
     );
   });
 
+  it.each(['board', 'Hugging Face'])(
+    'cancels only the %s download for a progress key and ignores its late events',
+    async (source) => {
+      const isBoardModel = source === 'board';
+      const downloadService = isBoardModel
+        ? domainServices.installAIModel
+        : domainServices.downloadAIModel;
+      downloadService.mockImplementation(
+        async (_id, _handlers, controller) =>
+          new Promise<void>((resolve) => {
+            controller?.signal.addEventListener('abort', () => resolve());
+          }),
+      );
+      const { result, unmount } = renderHook(() => useAiModelsLogic(), {
+        wrapper: createWrapper(),
+      });
+      const progressKey = 'download-row';
+      const onStarted = vi.fn();
+      const onError = vi.fn();
+      let cancelled: Promise<AIModelItem | undefined> | undefined;
+      await act(async () => {
+        const options = {
+          progressKey,
+          onStarted,
+          onError,
+        };
+        cancelled = isBoardModel
+          ? result.current.installAIModelSSE(MODEL_ID, options)
+          : result.current.downloadAIModelSSE(HF_SOURCE, options);
+        void result.current.installAIModelSSE('other-model');
+      });
+      expect(result.current.currentDownloads?.[progressKey]).toMatchObject({
+        isDownloading: true,
+      });
+      const [, handlers, cancelledController] = downloadService.mock.calls[0];
+      const [, , otherController] =
+        domainServices.installAIModel.mock.calls[isBoardModel ? 1 : 0];
+      await act(async () => {
+        result.current.cancelModelDownload(progressKey);
+        await cancelled;
+      });
+      expect(cancelledController?.signal.aborted).toBe(true);
+      expect(otherController?.signal.aborted).toBe(false);
+      const stopped = {
+        isDownloading: false,
+        error: false,
+        success: false,
+      };
+      expect(result.current.currentDownloads?.[progressKey]).toMatchObject(
+        stopped,
+      );
+      await act(async () => {
+        handlers.onmessage?.({
+          id: '',
+          event: StreamEventType.Progress,
+          data: JSON.stringify({ progress: 90 }),
+        });
+        handlers.onmessage?.({
+          id: '',
+          event: StreamEventType.Done,
+          data: JSON.stringify(DECLARED_MODEL),
+        });
+      });
+      expect(result.current.currentDownloads?.[progressKey]).toMatchObject(
+        stopped,
+      );
+      expect(
+        result.current.currentDownloads?.[progressKey]?.percentage,
+      ).not.toBe(90);
+      expect(result.current.currentDownloads?.['other-model']).toMatchObject({
+        isDownloading: true,
+      });
+      expect(result.current.installedModels).toEqual([]);
+      expect(onStarted).not.toHaveBeenCalled();
+      expect(onError).not.toHaveBeenCalled();
+      expect(notifications.sendAppLabNotification).not.toHaveBeenCalled();
+      const downloads = result.current.currentDownloads;
+      act(() => {
+        result.current.cancelModelDownload(progressKey);
+        result.current.cancelModelDownload('not-active');
+      });
+      expect(result.current.currentDownloads).toBe(downloads);
+      expect(otherController?.signal.aborted).toBe(false);
+      unmount();
+    },
+  );
+
+  it.each(['late success', 'abort error'])(
+    'cancels a linked Edge Impulse install without completing it after %s',
+    async (outcome) => {
+      const pending = pendingInstall();
+      domainServices.installEIModel.mockReturnValueOnce(pending.promise);
+      const { result } = renderHook(() => useAiModelsLogic(), {
+        wrapper: createWrapper(),
+      });
+      let download: Promise<AIModelItem | undefined> | undefined;
+      await act(async () => {
+        download = result.current.downloadImpulse('project', 'impulse');
+      });
+      expect(result.current.currentDownloads?.['project']).toMatchObject({
+        isDownloading: true,
+      });
+      expect(
+        result.current.currentDownloads?.['project']?.percentage,
+      ).toBeUndefined();
+      const controller = domainServices.installEIModel.mock.calls[0][2];
+      expect(controller).toBeInstanceOf(AbortController);
+      act(() => result.current.cancelModelDownload('project'));
+      expect(controller?.signal.aborted).toBe(true);
+      const stopped = {
+        isDownloading: false,
+        error: false,
+        success: false,
+      };
+      expect(result.current.currentDownloads?.['project']).toMatchObject(
+        stopped,
+      );
+      let installed: AIModelItem | undefined;
+      await act(async () => {
+        if (outcome === 'late success') {
+          pending.resolve(DECLARED_MODEL);
+        } else {
+          pending.reject(new DOMException('Cancelled', 'AbortError'));
+        }
+        installed = await download;
+      });
+      expect(installed).toBeUndefined();
+      expect(result.current.currentDownloads?.['project']).toMatchObject(
+        stopped,
+      );
+      expect(result.current.installedModels).toEqual([]);
+      expect(footerNotifications.setNotification).not.toHaveBeenCalled();
+      expect(notifications.sendAppLabNotification).not.toHaveBeenCalled();
+    },
+  );
+
+  it('can cancel a retry after the cancelled Edge Impulse request finally settles', async () => {
+    const previous = pendingInstall();
+    const next = pendingInstall();
+    domainServices.installEIModel
+      .mockReturnValueOnce(previous.promise)
+      .mockReturnValueOnce(next.promise);
+    const { result } = renderHook(() => useAiModelsLogic(), {
+      wrapper: createWrapper(),
+    });
+    let previousDownload: Promise<AIModelItem | undefined> | undefined;
+    await act(async () => {
+      previousDownload = result.current.downloadImpulse('project', 'first');
+    });
+    const previousController = domainServices.installEIModel.mock.calls[0][2];
+    act(() => result.current.cancelModelDownload('project'));
+    expect(previousController?.signal.aborted).toBe(true);
+    let retry: Promise<AIModelItem | undefined> | undefined;
+    const retryFailed = vi.fn();
+    await act(async () => {
+      retry = result.current
+        .downloadImpulse('project', 'second')
+        .catch((error) => {
+          retryFailed(error);
+          return undefined;
+        });
+    });
+    expect(retryFailed).not.toHaveBeenCalled();
+    expect(domainServices.installEIModel).toHaveBeenCalledTimes(2);
+    const retryController = domainServices.installEIModel.mock.calls[1][2];
+    expect(retryController).toBeInstanceOf(AbortController);
+    expect(retryController?.signal.aborted).toBe(false);
+    await act(async () => {
+      previous.resolve(DECLARED_MODEL);
+      expect(await previousDownload).toBeUndefined();
+    });
+    expect(result.current.currentDownloads?.['project']).toMatchObject({
+      isDownloading: true,
+    });
+    act(() => result.current.cancelModelDownload('project'));
+    expect(retryController?.signal.aborted).toBe(true);
+    await act(async () => {
+      next.resolve(DECLARED_MODEL);
+      expect(await retry).toBeUndefined();
+    });
+    expect(result.current.currentDownloads?.['project']).toMatchObject({
+      isDownloading: false,
+      success: false,
+      error: false,
+    });
+    expect(result.current.installedModels).toEqual([]);
+    expect(footerNotifications.setNotification).not.toHaveBeenCalled();
+    expect(notifications.sendAppLabNotification).not.toHaveBeenCalled();
+  });
+
   // The stream is the only thing that says a download finished, and it can stop
   // saying anything: a dropped connection, a daemon restart, or a `done` whose
   // payload does not parse. The model may be on disk either way, so the cache
@@ -867,7 +1086,7 @@ describe('useAiModelsLogic - downloadAIModelSSE', () => {
       defaultOptions: { queries: { retry: false } },
     });
     const invalidate = vi.spyOn(client, 'invalidateQueries');
-    const wrapper = ({ children }: PropsWithChildren): JSX.Element => (
+    const wrapper = ({ children }: PropsWithChildren): ReactElement => (
       <QueryClientProvider client={client}>{children}</QueryClientProvider>
     );
 

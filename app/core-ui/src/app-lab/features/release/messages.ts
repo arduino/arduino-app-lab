@@ -106,4 +106,11 @@ export const releaseMessages = defineMessages({
     defaultMessage: 'Couldn’t install the dependencies of {appName}',
     description: 'Notification shown when the dependency download failed',
   },
+  prepareFailedStorageFull: {
+    id: 'release.prepareFailedStorageFull',
+    defaultMessage:
+      'Couldn’t install the dependencies of {appName}. The board storage is full.',
+    description:
+      'Notification shown when the dependency download failed because the board has not enough free storage',
+  },
 });

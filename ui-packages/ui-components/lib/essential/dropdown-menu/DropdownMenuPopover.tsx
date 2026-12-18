@@ -1,7 +1,11 @@
-import { AriaPopoverProps, Overlay, usePopover } from '@react-aria/overlays';
 import clsx from 'clsx';
 import { useLayoutEffect, useRef, useState } from 'react';
-import { useInteractOutside } from 'react-aria';
+import {
+  AriaPopoverProps,
+  Overlay,
+  useInteractOutside,
+  usePopover,
+} from 'react-aria';
 import { MenuTriggerState } from 'react-stately';
 import { useWindowSize } from 'react-use';
 

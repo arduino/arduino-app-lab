@@ -1,4 +1,4 @@
-import { AppInfo, AppStatus } from '@cloud-editor-mono/infrastructure';
+import { AppStatus } from '@cloud-editor-mono/infrastructure';
 
 export interface AppItemProps {
   id?: string;
@@ -8,8 +8,7 @@ export interface AppItemProps {
   icon?: string;
   status?: AppStatus;
   example?: boolean;
-  byteSize?: number;
-  defaultApp?: AppInfo;
+  isDefault?: boolean;
   onRename?: () => void;
   onDuplicate?: () => void;
   onExport?: () => void;
@@ -21,6 +20,6 @@ export interface AppItemProps {
   releaseBadge?: { label?: string; createdAt?: string };
   onSetAsDefault?: () => void;
   onDelete?: () => void;
-  onMenuOpen?: (isOpen: boolean) => void;
+  onOpen?: () => void;
   isAnimating?: boolean;
 }

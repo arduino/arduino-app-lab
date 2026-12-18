@@ -12,8 +12,6 @@ import {
   IconStatusAttentionWarningOutlineFilled,
   IconStatusInformationItalicOutlineFilled,
 } from '@cloud-editor-mono/images/assets/icons';
-import * as DismissableLayer from '@radix-ui/react-dismissable-layer';
-import { Portal } from '@radix-ui/react-portal';
 import clsx from 'clsx';
 import type React from 'react';
 import {
@@ -21,11 +19,13 @@ import {
   ForwardedRef,
   forwardRef,
   Fragment,
+  ReactElement,
   Ref,
   useCallback,
   useEffect,
   useRef,
 } from 'react';
+import { createPortal } from 'react-dom';
 import type { ExternalToast, ToasterProps } from 'sonner';
 import { toast, Toaster } from 'sonner';
 
@@ -220,7 +220,7 @@ export function SnackbarProvider({
 }: Pick<
   ToasterProps,
   'duration' | 'expand' | 'offset' | 'visibleToasts' | 'pauseWhenPageIsHidden'
->): JSX.Element | null {
+>): ReactElement | null {
   const isMountedRef = useRef(false);
 
   useEffect(() => {
@@ -251,23 +251,21 @@ export function SnackbarProvider({
     return null;
   }
 
-  return (
-    <Portal>
-      {/* Allow composability within Radix portals. */}
-      <DismissableLayer.Root asChild>
-        <Toaster
-          // ! Classname to overcome positioning issues. Only bottom-center is supported.
-          // ! See: https://github.com/emilkowalski/sonner/issues/382
-          className={styles.SnackbarProvider}
-          position="bottom-center"
-          duration={duration}
-          expand={expand}
-          offset={offset}
-          visibleToasts={visibleToasts}
-          pauseWhenPageIsHidden={pauseWhenPageIsHidden}
-        />
-      </DismissableLayer.Root>
-    </Portal>
+  return createPortal(
+    <div data-react-aria-top-layer className={styles['SnackbarLayer']}>
+      <Toaster
+        // ! Classname to overcome positioning issues. Only bottom-center is supported.
+        // ! See: https://github.com/emilkowalski/sonner/issues/382
+        className={styles.SnackbarProvider}
+        position="bottom-center"
+        duration={duration}
+        expand={expand}
+        offset={offset}
+        visibleToasts={visibleToasts}
+        pauseWhenPageIsHidden={pauseWhenPageIsHidden}
+      />
+    </div>,
+    document.body,
   );
 }
 
@@ -299,20 +297,18 @@ export function snackbar({
 }) {
   return toast.custom(
     (t) => (
-      <DismissableLayer.Branch asChild>
-        <Snackbar
-          toastId={t}
-          {...rest}
-          onClose={
-            closeable
-              ? () => {
-                  if (typeof closeable === 'function') closeable();
-                  toast.dismiss(t);
-                }
-              : undefined
-          }
-        />
-      </DismissableLayer.Branch>
+      <Snackbar
+        toastId={t}
+        {...rest}
+        onClose={
+          closeable
+            ? () => {
+                if (typeof closeable === 'function') closeable();
+                toast.dismiss(t);
+              }
+            : undefined
+        }
+      />
     ),
     opts,
   );

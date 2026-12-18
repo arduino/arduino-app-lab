@@ -2,6 +2,7 @@ import {
   getLearnResource as getLearnResourceApi,
   openLinkExternal,
 } from '@cloud-editor-mono/domain/src/services/services-by-app/app-lab';
+import type { NullableRef } from '@cloud-editor-mono/ui-components/lib/common/react';
 import {
   LearnResource,
   mapAssetSources,
@@ -12,7 +13,7 @@ import { useCallback, useEffect, useRef } from 'react';
 
 import { UseLearnDetailLogic } from './learnDetail.type';
 
-function scrollTop(ref: React.RefObject<HTMLDivElement>): void {
+function scrollTop(ref: NullableRef<HTMLDivElement>): void {
   // wait for layout+paint
   requestAnimationFrame(() => {
     requestAnimationFrame(() => {

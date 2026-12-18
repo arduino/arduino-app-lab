@@ -1,9 +1,14 @@
 import { CaretDown } from '@cloud-editor-mono/images/assets/icons';
 import clsx from 'clsx';
-import { useState } from 'react';
 
 import { LinuxCredentialsDialog } from '../../../../../dialogs';
 import { useI18n } from '../../../../../i18n/useI18n';
+import {
+  ButtonAppearance,
+  ButtonSize,
+  ButtonVariant,
+} from '../../../essential/button';
+import { MenuButton } from '../../../essential/menu';
 import { useTooltip } from '../../../essential/tooltip';
 import styles from './board-selection.module.scss';
 import { BoardSelectionProps } from './BoardSelection.type';
@@ -20,8 +25,6 @@ const BoardSelection: React.FC<BoardSelectionProps> = ({
 }: BoardSelectionProps) => {
   const { label, state = 'inactive', icon } = boardItem ?? {};
 
-  const [isDropdownOpen, setIsDropdownOpen] = useState(false);
-
   const { formatMessage } = useI18n();
 
   const { props: tooltipPropsLabel, renderTooltip: renderTooltipLabel } =
@@ -29,15 +32,6 @@ const BoardSelection: React.FC<BoardSelectionProps> = ({
       content: label,
       direction: 'up',
     });
-
-  const {
-    props: tooltipPropsDropdown,
-    renderTooltip: renderTooltipDropdown,
-    setShowTooltip: setShowTooltipDropdown,
-  } = useTooltip({
-    content: formatMessage(messages.switchBoardDropdownButton),
-    direction: 'up',
-  });
 
   return (
     <div className={clsx(styles['container'], styles[state])}>
@@ -56,30 +50,20 @@ const BoardSelection: React.FC<BoardSelectionProps> = ({
 
       {/* switch board dropdown */}
       {!isBoard && (
-        <div className={styles['tooltip-container']} {...tooltipPropsDropdown}>
-          <BoardSwitcher
-            boards={boards}
-            selectedBoard={selectedBoard}
-            selectBoard={selectBoard}
-            useStaticPosition={false}
-            buttonChildren={<CaretDown />}
-            onOpenChange={(isOpen): void => {
-              setIsDropdownOpen(isOpen);
-              setShowTooltipDropdown(false);
-            }}
-            classes={{
-              dropdownMenuButtonWrapper: styles['dropdown-menu-button-wrapper'],
-              dropdownMenuButton: styles['dropdown-menu-button'],
-              dropdownMenuButtonOpen: styles['dropdown-menu-button-open'],
-            }}
+        <BoardSwitcher
+          boards={boards}
+          selectedBoard={selectedBoard}
+          selectBoard={selectBoard}
+        >
+          <MenuButton
+            Icon={CaretDown}
+            label={formatMessage(messages.switchBoardDropdownButton)}
+            size={ButtonSize.XSmall}
+            variant={ButtonVariant.Secondary}
+            appearance={ButtonAppearance.LowContrast}
+            classes={{ button: styles['switch-button'] }}
           />
-          {renderTooltipDropdown(
-            clsx(
-              styles['tooltip-content--dropdown'],
-              isDropdownOpen && styles['dropdown-open'],
-            ),
-          )}
-        </div>
+        </BoardSwitcher>
       )}
       {linuxCredentialsDialog && (
         <LinuxCredentialsDialog logic={linuxCredentialsDialog} />
